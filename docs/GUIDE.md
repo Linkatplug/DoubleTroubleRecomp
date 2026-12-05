@@ -430,8 +430,20 @@ Feuille de route : [ROADMAP.md](ROADMAP.md).
 | **Image trop petite / trop grande** | Résolution de la fenêtre dans le launcher ou F12, ou plein écran (F11). |
 | **Réglages bizarres** | Supprimez `%APPDATA%\DoubleTroubleRecomp\settings.ini` : le jeu repart des valeurs par défaut. |
 
-Pour signaler un problème : ouvrez un ticket sur le dépôt avec votre version de Windows, votre
-carte graphique et le texte du journal.
+Pour signaler un problème : en jeu, **F12 → Signaler un bug**. Choisissez le type de bug, ajoutez un
+commentaire si vous voulez, puis **Écrire le rapport**. Le jeu crée un dossier avec une capture, la
+partie à cet instant et vos réglages (rien n'est envoyé). S'il plante, il écrit un rapport tout seul
+(case **Rapport automatique si le jeu plante**).
+
+Dans le launcher, la carte **Rapports de bug** (sous Sauvegardes) liste les derniers rapports :
+
+- **Rejouer** relance le jeu sur la partie du rapport, au moment du bug ;
+- **Zip** prépare un zip à joindre à votre message ;
+- **Ouvrir** montre le dossier ;
+- **Supprimer** met le rapport à la corbeille.
+
+Ouvrez ensuite un ticket sur le dépôt avec le zip, votre version de Windows et votre carte graphique.
+Le détail du contenu est dans [SETTINGS.md](SETTINGS.md#rapports-de-bug).
 
 ## 14. Mettre à jour, désinstaller
 

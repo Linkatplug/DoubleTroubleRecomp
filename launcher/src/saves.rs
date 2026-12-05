@@ -41,6 +41,10 @@ pub fn list(dir: &Path) -> Listing {
         for e in rd.flatten() {
             let name = e.file_name().to_string_lossy().to_string();
             let Some(slot) = slot_of(&name) else { continue };
+            // 99 : sauvegarde d'un rapport de bug, rejouée par le launcher ; pas une partie du joueur
+            if slot >= 99 {
+                continue;
+            }
             let data = std::fs::read(e.path()).unwrap_or_default();
             let location = data
                 .get(0x730..0x734)

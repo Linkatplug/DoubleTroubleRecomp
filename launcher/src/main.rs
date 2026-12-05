@@ -13,6 +13,7 @@ mod art;
 mod mods;
 mod music;
 mod preview;
+mod reports;
 mod saves;
 mod settings;
 
@@ -837,6 +838,10 @@ struct App {
     player: music::Player,
     music_resume: bool,
     progress: Option<Progress>,
+    /// rapports de bug du jeu, le plus récent d'abord ; suppression à confirmer ; message du dernier geste
+    reports: Vec<reports::Report>,
+    report_confirm: Option<PathBuf>,
+    report_msg: Option<(bool, String)>,
     /// taille de la fenêtre (points egui) au moment où le zoom automatique a été changé : tant qu'elle n'a
     /// pas bougé, on ne recalcule pas (egui la remet à jour une image plus tard, sinon le zoom oscille)
     zoom_wait: Option<(i32, i32)>,
@@ -1014,6 +1019,9 @@ impl App {
             player,
             music_resume: false,
             progress: None,
+            reports: reports::list(),
+            report_confirm: None,
+            report_msg: None,
             zoom_wait: None,
             pos_fix: None,
             tx,
@@ -1885,6 +1893,173 @@ impl App {
         }
     }
 
+    /// rapports de bug : les plus récents, avec de quoi les ouvrir, les zipper, rejouer leur partie ou les jeter
+    fn reports_card(&mut self, ui: &mut egui::Ui) {
+        let en = self.cfg.lang == Lang::En;
+        let tr = |fr: &'static str, e: &'static str| if en { e } else { fr };
+        const SHOWN: usize = 5;
+        let rows: Vec<(PathBuf, String, String, String, Option<u32>, bool)> = self
+            .reports
+            .iter()
+            .take(SHOWN)
+            .map(|r| (r.path.clone(), r.date.clone(), r.kind.clone(), r.comment.clone(), r.location, r.save.is_some()))
+            .collect();
+        let more = self.reports.len().saturating_sub(SHOWN);
+        let thumbs: Vec<Option<egui::TextureHandle>> = rows.iter().map(|r| r.4.and_then(|l| self.thumb(l))).collect();
+        let can_play = self.checks.can_load && self.checks.built && self.checks.game_dir.is_some() && self.busy == Busy::No && !self.game_running;
+        let confirm = self.report_confirm.clone();
+        let msg = self.report_msg.clone();
+        enum Act {
+            Replay(PathBuf),
+            Zip(PathBuf),
+            Open(PathBuf),
+            Ask(PathBuf),
+            Cancel,
+            Trash(PathBuf),
+            OpenAll,
+            Refresh,
+        }
+        let mut act: Option<Act> = None;
+        card(ui, |ui| {
+            title(ui, tr("Rapports de bug", "Bug reports"));
+            ui.label(RichText::new(tr(
+                "En jeu : F12 → Signaler un bug. Rien n'est envoyé : joignez le dossier (ou son zip) à votre message.",
+                "In game: F12 → Report a bug. Nothing is sent: attach the folder (or its zip) to your message.",
+            )).weak());
+            ui.checkbox(&mut self.gs.crash_report, tr("Rapport automatique si le jeu plante", "Automatic report if the game crashes"))
+                .on_hover_text(tr(
+                    "Le jeu écrit un rapport tout seul s'il plante (pas si c'est le pilote de la carte graphique qui plante).",
+                    "The game writes a report by itself if it crashes (not if the graphics driver crashes).",
+                ));
+            if rows.is_empty() {
+                ui.label(RichText::new(tr("Aucun rapport.", "No report.")).weak());
+            }
+            for ((path, date, kind, comment, loc, has_save), tex) in rows.iter().zip(&thumbs) {
+                ui.horizontal(|ui| {
+                    let (r, _) = ui.allocate_exact_size(egui::vec2(96.0, 50.0), egui::Sense::hover());
+                    match tex {
+                        Some(t) => paint_cover(ui.painter(), r, t, 1.0, 0.0),
+                        None => {
+                            ui.painter().rect_filled(r, CornerRadius::ZERO, CARD_DARK);
+                        }
+                    }
+                    ui.painter().rect_stroke(r, CornerRadius::ZERO, Stroke::new(1.5, Color32::BLACK), egui::StrokeKind::Inside);
+                    ui.vertical(|ui| {
+                        ui.label(RichText::new(kind).strong());
+                        let place = loc.map(|l| format!(" · {} {l}", tr("lieu", "location"))).unwrap_or_default();
+                        ui.label(RichText::new(format!("{date}{place}")).weak());
+                        if !comment.is_empty() {
+                            let c: String = comment.chars().take(60).collect();
+                            ui.label(RichText::new(if comment.chars().count() > 60 { format!("« {c}… »") } else { format!("« {c} »") }).small());
+                        }
+                    });
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        if confirm.as_ref() == Some(path) {
+                            if ui.button(tr("Annuler", "Cancel")).clicked() {
+                                act = Some(Act::Cancel);
+                            }
+                            if ui
+                                .button(RichText::new(tr("Mettre à la corbeille", "Move to the bin")).color(BAD))
+                                .clicked()
+                            {
+                                act = Some(Act::Trash(path.clone()));
+                            }
+                        } else {
+                            if ui.small_button(tr("Supprimer", "Delete")).clicked() {
+                                act = Some(Act::Ask(path.clone()));
+                            }
+                            if ui.small_button(tr("Ouvrir", "Open")).clicked() {
+                                act = Some(Act::Open(path.clone()));
+                            }
+                            if ui
+                                .small_button("Zip")
+                                .on_hover_text(tr("Crée un zip du rapport, prêt à joindre à un message.", "Makes a zip of the report, ready to attach to a message."))
+                                .clicked()
+                            {
+                                act = Some(Act::Zip(path.clone()));
+                            }
+                            if *has_save
+                                && can_play
+                                && ui
+                                    .add(egui::Button::new(RichText::new(tr("Rejouer", "Replay")).strong().color(Color32::BLACK)).fill(ACCENT))
+                                    .on_hover_text(tr(
+                                        "Lance le jeu sur la partie enregistrée par le rapport, au moment du bug.",
+                                        "Starts the game on the save stored by the report, at the moment of the bug.",
+                                    ))
+                                    .clicked()
+                            {
+                                act = Some(Act::Replay(path.clone()));
+                            }
+                        }
+                    });
+                });
+            }
+            ui.add_space(4.0);
+            ui.horizontal_wrapped(|ui| {
+                if more > 0 {
+                    ui.label(RichText::new(format!("+ {more} {}", tr("autres", "more"))).weak());
+                }
+                if ui.button(tr("Ouvrir le dossier des rapports", "Open the reports folder")).clicked() {
+                    act = Some(Act::OpenAll);
+                }
+                if ui.button(tr("Actualiser", "Refresh")).clicked() {
+                    act = Some(Act::Refresh);
+                }
+            });
+            if let Some((ok, m)) = &msg {
+                ui.label(RichText::new(m).color(if *ok { OK } else { BAD }));
+            }
+        });
+        let Some(a) = act else { return };
+        match a {
+            Act::Replay(path) => {
+                // la partie du rapport va dans l'emplacement 99 des sauvegardes (caché de la liste), puis --charger 99
+                let Some(dir) = self.saves_dir() else { return };
+                let _ = std::fs::create_dir_all(&dir);
+                let dst = dir.join(format!("SAVEGM.{}", reports::REPLAY_SLOT));
+                match std::fs::copy(path.join("SAVEGM.99"), &dst) {
+                    Ok(_) => {
+                        self.report_msg = None;
+                        self.play_slot(Some(reports::REPLAY_SLOT));
+                    }
+                    Err(e) => self.report_msg = Some((false, format!("SAVEGM.99 : {e}"))),
+                }
+            }
+            Act::Zip(path) => {
+                self.report_msg = Some((true, tr("Création du zip…", "Making the zip…").to_string()));
+                let ui = self.ui_handle();
+                thread::spawn(move || match reports::zip(&path) {
+                    Ok(z) => {
+                        reports::reveal(&z);
+                        ui.log(format!("zip : {}", z.display()));
+                    }
+                    Err(e) => ui.log(format!("!! zip : {e}")),
+                });
+            }
+            Act::Open(path) => saves::open_folder(&path),
+            Act::Ask(path) => self.report_confirm = Some(path),
+            Act::Cancel => self.report_confirm = None,
+            Act::Trash(path) => {
+                self.report_confirm = None;
+                self.report_msg = if reports::trash(&path) {
+                    Some((true, tr("Rapport mis à la corbeille.", "Report moved to the bin.").to_string()))
+                } else {
+                    Some((false, tr("Impossible de supprimer ce rapport.", "Couldn't delete this report.").to_string()))
+                };
+                self.reports = reports::list();
+            }
+            Act::OpenAll => {
+                if let Some(d) = reports::dir() {
+                    saves::open_folder(&d);
+                }
+            }
+            Act::Refresh => {
+                self.report_msg = None;
+                self.reports = reports::list();
+            }
+        }
+    }
+
     fn recheck(&mut self) {
         let Some(root) = self.root.clone() else { return };
         if self.busy != Busy::No {
@@ -2099,6 +2274,7 @@ impl App {
                     }
                     self.reload_saves();
                     self.reload_mods();
+                    self.reports = reports::list();
                     // le joueur a pu changer ses réglages avec F12 : on relit le fichier
                     self.gs = settings::GameSettings::load();
                     self.gs_saved = self.gs.clone();
@@ -2461,6 +2637,8 @@ impl App {
             self.preview_card(ui);
             ui.add_space(10.0);
             self.saves_card(ui);
+            ui.add_space(10.0);
+            self.reports_card(ui);
             return;
         }
 

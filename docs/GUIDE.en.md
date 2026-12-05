@@ -418,8 +418,20 @@ Roadmap: [ROADMAP.en.md](ROADMAP.en.md).
 | **Picture too small / too big** | Window resolution in the launcher or F12, or full screen (F11). |
 | **Odd settings** | Delete `%APPDATA%\DoubleTroubleRecomp\settings.ini`: the game starts again from the defaults. |
 
-To report a problem: open an issue on the repository with your Windows version, graphics card and
-the log text.
+To report a problem: in game, **F12 → Signaler un bug** (Report a bug). Pick the kind of bug, add a
+comment if you like, then **Écrire le rapport** (Write the report). The game creates a folder with a
+screenshot, the game state at that moment and your settings (nothing is sent). If it crashes, it
+writes a report by itself (**Rapport automatique si le jeu plante** box).
+
+In the launcher, the **Bug reports** card (under Saved games) lists the latest reports:
+
+- **Replay** starts the game again on the report's save, at the moment of the bug;
+- **Zip** makes a zip to attach to your message;
+- **Open** shows the folder;
+- **Delete** moves the report to the recycle bin.
+
+Then open an issue on the repository with the zip, your Windows version and your graphics card.
+The folder's contents are detailed in [SETTINGS.en.md](SETTINGS.en.md#bug-reports).
 
 ## 14. Update, uninstall
 

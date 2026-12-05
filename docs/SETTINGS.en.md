@@ -58,6 +58,9 @@ sfx_volume=90
 enabled=1
 dir=
 disabled=
+
+[debug]
+crash_report=1
 ```
 
 ## Keys
@@ -113,6 +116,50 @@ the ear.
 Mods are read at startup: a change to `[mods]` takes effect on the next launch. `hd_pack`, `hd_decors`,
 `hd_sprites` and `hd_panel`, however, apply immediately from the F12 menu; the F10 key toggles `hd_pack` during play, with a
 fade. The mod format is described in [MODS.en.md](MODS.en.md).
+
+### `[debug]`
+
+| Key | Values | Default | Effect |
+|---|---|---|---|
+| `crash_report` | `0` / `1` | `1` | Bug report written by itself if the game crashes (see "Bug reports" below). F12 menu: « Signaler un bug », then « Rapport automatique si le jeu plante ». In the launcher: **Bug reports** card |
+
+## Bug reports
+
+The F12 menu's **Signaler un bug** (Report a bug) button opens a page to pick the kind of bug:
+
+- original graphics;
+- HD graphics;
+- sound;
+- text;
+- area or click;
+- game stuck;
+- crash;
+- other.
+
+A comment can be added. **Écrire le rapport** (Write the report) creates a folder
+`rapports\YYYY-MM-DD_HHMMSS` next to `settings.ini` (on Windows: `%APPDATA%\DoubleTroubleRecomp\rapports`).
+**Ouvrir le dossier** then shows it. Nothing is sent: to report the bug, attach the folder, or a zip of it,
+to your message. The launcher's **Bug reports** card lists the latest reports and can zip them, open them,
+move them to the recycle bin, or **Replay** a report's save.
+
+Folder contents:
+
+| File | Contents |
+|---|---|
+| `rapport.txt` | Kind, comment, date and version, then:<br>- the place: location, scrolling, Bud's position, mouse, the location's clickable areas;<br>- the display settings;<br>- the active mods |
+| `jeu.bmp` | Game picture, 320 × 200, as it was before the menu opened |
+| `ecran.bmp` | Screenshot of the window, HD backgrounds and sprites included. Halved beyond 2560 pixels wide |
+| `SAVEGM.99` | The game at that moment, in the game's save format. To get back to the bug: copy it into the saves folder, then start with `--charger 99` (the launcher's **Replay** button does both) |
+| `settings.ini` | Settings at the time of the report |
+| `memoire.bin` | Game variables (128 KB), for analysis |
+| `plantage.dmp` | Crash only: Windows minidump |
+
+With `crash_report=1`, a "crash or freeze" report is written in two cases:
+
+- an unhandled exception: the report gives the code, address and module;
+- a stop of the recompiled game.
+
+A crash inside the graphics driver escapes Windows and leaves no report. It remains visible in the Event Viewer.
 
 ## Command line
 
