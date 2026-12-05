@@ -6,6 +6,7 @@
 #include <string.h>
 #include "menu.h"
 #include "menu_font.h"
+#include "zones.h"
 #include "rt.h"
 #ifdef _WIN32
 #include <direct.h>
@@ -29,6 +30,7 @@ void settings_defaults(void) {
     settings.aspect_43 = 1;
     settings.vsync = 0;
     settings.wide_fill = 1;
+    settings.hotspots = 1;
     settings.hd_pack = 1;
     settings.hd_decors = 1;
     settings.hd_sprites = 1;
@@ -57,6 +59,7 @@ static const struct {
     {"display", "aspect_43", &settings.aspect_43, 0, 1, NULL},
     {"display", "vsync", &settings.vsync, 0, 1, NULL},
     {"display", "wide_fill", &settings.wide_fill, 0, 1, NULL},
+    {"display", "hotspots", &settings.hotspots, 0, 1, NULL},
     {"display", "hd_pack", &settings.hd_pack, 0, 1, NULL},
     {"display", "hd_decors", &settings.hd_decors, 0, 1, NULL},
     {"display", "hd_sprites", &settings.hd_sprites, 0, 1, NULL},
@@ -426,6 +429,7 @@ static Item items[] = {
     {"Format d'origine 4:3", IT_SWITCH, &settings.aspect_43, 0, 1, 1, NULL},
     {"Bords flous (écran large)", IT_SWITCH, &settings.wide_fill, 0, 1, 1, NULL},
     {"Synchro verticale", IT_SWITCH, &settings.vsync, 0, 1, 1, NULL},
+    {"Zones cliquables (Espace)", IT_SWITCH, &settings.hotspots, 0, 1, 1, NULL},
     {"Pack HD (mods)", IT_SWITCH, &settings.hd_pack, 0, 1, 1, NULL},
     {"     Décors HD", IT_SWITCH, &settings.hd_decors, 0, 1, 1, NULL},
     {"     Personnages et objets HD", IT_SWITCH, &settings.hd_sprites, 0, 1, 1, NULL},
@@ -435,8 +439,8 @@ static Item items[] = {
 #define N_ITEMS ((int)(sizeof items / sizeof items[0]))
 #define FIRST_DISPLAY 4
 #define ITEM_SCALE 5
-#define ITEM_HD 10
-#define ITEM_HD_LAST 13                  /* Décors, personnages et objets, barre d'actions : sous l'interrupteur du pack */
+#define ITEM_HD 11
+#define ITEM_HD_LAST 14                  /* Décors, personnages et objets, barre d'actions : sous l'interrupteur du pack */
 
 static int sel, button, dragging = -1, last_mx = -1, last_my = -1;
 
@@ -454,9 +458,9 @@ static int sel, button, dragging = -1, last_mx = -1, last_my = -1;
 #define BTN_GAP 24
 
 static int row_y(int i) {
-    if (i < FIRST_DISPLAY) return 146 + i * ROW_H;
-    if (i < N_ITEMS - 1) return 304 + (i - FIRST_DISPLAY) * ROW_H;
-    return 618;
+    if (i < FIRST_DISPLAY) return 138 + i * ROW_H;
+    if (i < N_ITEMS - 1) return 286 + (i - FIRST_DISPLAY) * ROW_H;
+    return 624;
 }
 
 static int button_x(int b) {
@@ -647,8 +651,8 @@ void menu_draw(uint32_t *px) {
     outline_rect(PANEL_X0, PANEL_Y0, PANEL_X1, PANEL_Y1, 22, 2, C_BORDER, 255);
     text(&font_title, PANEL_X0 + 44, PANEL_Y0 + 26, "Réglages", C_ACCENT, 255);
     round_rect(PANEL_X0 + 44, 114, PANEL_X1 - 44, 116, 1, C_BORDER, 255);
-    text(&font_small, PANEL_X0 + 44, 124, "SON", C_MUTED, 255);
-    text(&font_small, PANEL_X0 + 44, 280, "AFFICHAGE", C_MUTED, 255);
+    text(&font_small, PANEL_X0 + 44, 120, "SON", C_MUTED, 255);
+    text(&font_small, PANEL_X0 + 44, 266, "AFFICHAGE", C_MUTED, 255);
 
     for (i = 0; i < N_ITEMS; i++) {
         const Item *it = &items[i];
@@ -685,7 +689,7 @@ void menu_draw(uint32_t *px) {
     }
     {
         const char *hint = "Flèches : choisir et régler   ·   Entrée : valider   ·   Échap : reprendre";
-        text(&font_small, (MENU_W - text_width(&font_small, hint)) / 2, PANEL_Y1 - 38, hint, C_MUTED, 255);
+        text(&font_small, (MENU_W - text_width(&font_small, hint)) / 2, PANEL_Y1 - 26, hint, C_MUTED, 255);
     }
 }
 
@@ -697,4 +701,33 @@ void menu_draw_toast(uint32_t *px, const char *msg) {
     round_rect(x1 - w, y1 - h, x1, y1, h / 2.f, C_PANEL, 220);
     outline_rect(x1 - w, y1 - h, x1, y1, h / 2.f, 1.5f, C_BORDER, 255);
     text(&font_small, x1 - w + 18, y1 - h + 9, msg, C_TEXT, 255);
+}
+
+void menu_draw_zones(uint32_t *px, const Zone *z, int n, float gx, float gy, float sx, float sy) {
+    static const uint32_t col[4] = { RGB(255, 216, 74), RGB(64, 224, 255), RGB(106, 255, 122), RGB(255, 106, 216) };
+    static const char *const lab[4] = { "décor", "sortie", "objet", "personnage" };
+    int i, k, seen[4] = {0};
+    fb = px;
+    memset(px, 0, (size_t)MENU_W * MENU_H * 4);
+    for (i = n - 1; i >= 0; i--) {                         /* personnages et objets par-dessus les zones fixes */
+        float x0 = gx + z[i].x * sx, y0 = gy + z[i].y * sy, x1 = gx + (z[i].x + z[i].w) * sx, y1 = gy + (z[i].y + z[i].h) * sy;
+        uint32_t c = col[z[i].kind & 3];
+        round_rect(x0, y0, x1, y1, 4, c, 40);
+        outline_rect(x0, y0, x1, y1, 4, 2, c, 230);
+        seen[z[i].kind & 3] = 1;
+    }
+    {                                                      /* légende : seulement les types présents */
+        int w = 36, h = font_small.height + 18, x, x1 = MENU_W - 24, y1 = MENU_H - 24;
+        for (k = 0; k < 4; k++) if (seen[k]) w += 22 + text_width(&font_small, lab[k]) + 18;
+        if (w == 36) return;
+        round_rect(x1 - w, y1 - h, x1, y1, h / 2.f, C_PANEL, 220);
+        outline_rect(x1 - w, y1 - h, x1, y1, h / 2.f, 1.5f, C_BORDER, 255);
+        x = x1 - w + 18;
+        for (k = 0; k < 4; k++) {
+            if (!seen[k]) continue;
+            round_rect(x, y1 - h / 2.f - 6, x + 12, y1 - h / 2.f + 6, 3, col[k], 255);
+            x += 22;
+            x += text(&font_small, x, y1 - h + 9, lab[k], C_TEXT, 255) + 18;
+        }
+    }
 }

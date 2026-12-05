@@ -71,6 +71,37 @@
 /* souris */
 #define ADR_SOURIS_X              0x46880u     /* position lue par int 33h fonction 3, en pixels 320×200 (pour mémoire) */
 #define ADR_SOURIS_Y              0x46882u
+/* zones cliquables du lieu courant (tables remplies au chargement du lieu, lues par les tests « sous la souris »
+ * 0x1631c, 0x16450 et 0x206dc ; dword par entrée ; x en coordonnées de la pièce, écran = x - ADR_DEFILEMENT ;
+ * le jeu ne cherche rien sous la ligne TUCKER_ZONES_Y_MAX) */
+#define ADR_LIEU                  0x4680cu     /* dword : lieu courant */
+#define TUCKER_ZONES_Y_MAX        140
+#define ADR_ZONES_NB              0x472f0u     /* zones fixes (DATA4.C) : nombre, 10 au plus */
+#define ADR_ZONES_X               0x472f4u
+#define ADR_ZONES_Y               0x4731cu
+#define ADR_ZONES_L               0x47344u
+#define ADR_ZONES_H               0x4736cu
+#define ADR_ZONES_LIEU            0x473bcu     /* lieu de destination : non nul pour une sortie */
+#define TUCKER_ZONES_MAX          10
+#define ADR_OBJETS_NB             0x47704u     /* objets du lieu (DATA3.C) : nombre */
+#define ADR_OBJETS_ACTIF          0x4b364u     /* octet par objet : affiché */
+#define ADR_OBJETS_TEXTE          0x4b378u     /* dword par objet : texte, 0 = pas cliquable */
+#define ADR_OBJETS_GRAPHISME      0x474d4u     /* dword par objet : numéro de graphisme (DATA.C) */
+#define TUCKER_OBJETS_MAX         20
+#define ADR_GRAPH_X               0x48484u     /* dword par graphisme : rectangle dans la pièce */
+#define ADR_GRAPH_Y               0x48c54u
+#define ADR_GRAPH_L               0x49424u
+#define ADR_GRAPH_H               0x49bf4u
+#define TUCKER_GRAPH_MAX          500
+#define ADR_PERSOS_NB             0x4fb30u     /* personnages du lieu (CHARPOS.C) : nombre, 8 au plus */
+#define ADR_PERSOS_X              0x4f9d0u
+#define ADR_PERSOS_Y              0x4f9f0u
+#define ADR_PERSOS_L              0x4fa10u
+#define ADR_PERSOS_H              0x4fa30u
+#define ADR_PERSOS_DRAPEAU        0x4fa90u     /* dword : drapeau à tester (0 = toujours présent)… */
+#define ADR_PERSOS_DRAPEAU_VAL    0x4fab0u     /* …présent si drapeaux[drapeau] vaut ceci */
+#define ADR_DRAPEAUX              0x47800u     /* dword par drapeau du jeu */
+#define TUCKER_PERSOS_MAX         8
 /* parties sauvegardées */
 #define ADR_LIEU_DEMANDE          0x468c8u     /* dword : lieu où aller au prochain tour (0 = aucun) ; 1 au démarrage */
 #define ADR_NB_PARTIES            0x46820u     /* octet : nombre de parties (NOFILES.DTA, octet 0) */

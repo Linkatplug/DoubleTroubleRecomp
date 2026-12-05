@@ -4,6 +4,7 @@
  *   --dossier D  dossier des images, défaut frames
  *   --wav F      enregistre le son mixé dans F (WAV 44,1 kHz stéréo)
  *   --clic I,X,Y clic gauche à l'image I en (X, Y) (coordonnées 320×200), répétable
+ *   --memoire F  écrit la mémoire du jeu (16 premiers Mo) dans F à la dernière image (recherche de variables)
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -20,6 +21,7 @@ static struct { unsigned at; int x, y; } clicks[64];
 static int nclicks;
 static FILE *wav_out;
 static uint32_t wav_bytes;
+static const char *mem_out;
 
 int host_init(int argc, char **argv) {
     int i;
@@ -27,6 +29,7 @@ int host_init(int argc, char **argv) {
         if (!strcmp(argv[i], "--images")) max_frames = (unsigned)atoi(argv[i + 1]);
         else if (!strcmp(argv[i], "--tous")) every = (unsigned)atoi(argv[i + 1]);
         else if (!strcmp(argv[i], "--dossier")) outdir = argv[i + 1];
+        else if (!strcmp(argv[i], "--memoire")) mem_out = argv[i + 1];
         else if (!strcmp(argv[i], "--wav")) {
             static const uint8_t hdr[44] = {0};
             wav_out = fopen(argv[i + 1], "wb");
@@ -96,7 +99,13 @@ void host_frame(void) {
         snprintf(p, sizeof p, "%s/img_%05u.bmp", outdir, frame);
         write_bmp(p);
     }
-    if (frame >= max_frames) host_quit = 1;
+    if (frame >= max_frames) {
+        if (mem_out) {
+            FILE *f = fopen(mem_out, "wb");
+            if (f) { fwrite(M, 1, 16u << 20, f); fclose(f); }
+        }
+        host_quit = 1;
+    }
 }
 
 void host_pump(void) {}

@@ -14,6 +14,7 @@
 #include "cpu.h"
 #include "rt.h"
 #include "menu.h"
+#include "zones.h"
 #include "gfx.h"
 #include "hd.h"
 #include "hd_sprites.h"
@@ -34,6 +35,8 @@ static uint64_t press_until[3];             /* un appui reste visible au moins 8
 #define FULL_SMOOTH 45                      /* images régulières (< 100 ms d'écart) avant le plein écran du démarrage */
 static int full_wait;                       /* plein écran demandé, en attente de ces images (voir host_init) */
 #define FADE_S 0.4                          /* durée du fondu de F10 (secondes) */
+static int zones_held, zones_n = -1;        /* Espace maintenu : zones cliquables montrées ; dernières zones dessinées */
+static Zone zones_last[ZONES_MAX];
 static uint64_t fade_t0;                    /* début du fondu de F10, 0 : pas de fondu */
 static int redraw = 1;                      /* l'image doit être redessinée même si le jeu n'a rien changé */
 
@@ -424,6 +427,24 @@ void host_frame(void) {
     }
     if (hds_poll()) redraw = 1;                           /* une image de sprites HD vient d'être chargée */
     if (SDL_GetWindowFlags(win) & (SDL_WINDOW_MINIMIZED | SDL_WINDOW_HIDDEN)) { redraw = 1; return; }
+    if (zones_held) {                                     /* cadres redessinés seulement si les zones ou la fenêtre changent */
+        Zone z[ZONES_MAX];
+        int n;
+        n = zones_read(z, ZONES_MAX);
+        if (redraw || n != zones_n || memcmp(z, zones_last, (size_t)n * sizeof *z)) {
+            int w, h;
+            float k, kx, ky;
+            GfxRect g, o;
+            out_size(&w, &h, &k);
+            g = gfx_fit(w, h, 320, game_h); o = gfx_fit(w, h, 4, 3);
+            kx = (float)MENU_W / (float)o.w; ky = (float)MENU_H / (float)o.h;
+            menu_draw_zones(ovl_px, z, n, (g.x - o.x) * kx, (g.y - o.y) * ky, g.w * kx / 320.f, g.h * ky / 200.f);
+            gfx_set_overlay(ovl_px, MENU_W, MENU_H);
+            memcpy(zones_last, z, (size_t)n * sizeof *z); zones_n = n;
+            toast_t0 = 0;
+            redraw = 1;
+        }
+    }
     if (!redraw && !toast_t0 && !fade_t0 && !memcmp(last_fb, src, sizeof last_fb) && !memcmp(last_dac, vga_dac, sizeof last_dac))
         return;
     redraw = 0;
@@ -467,7 +488,7 @@ void host_frame(void) {
         if (t >= FADE_S) fade_t0 = 0;
         gfx_snapshot_alpha(fade_t0 ? (float)(1.0 - t / FADE_S) : 0.f);
     }
-    present(0, toast);
+    present(0, zones_held ? 1.f : toast);
 }
 
 /* F10 : pack HD activé / désactivé en jeu (même réglage que « Pack HD (mods) » dans F12), avec un fondu */
@@ -513,6 +534,7 @@ static void menu_modal(void) {
         menu_open((int)(sw * k), (int)(sh * k), (int)(uw * k), (int)(uh * k));
     }
     toast_t0 = 0;
+    zones_held = 0;
     host_audio_lock(); audio_hold = 1; host_audio_unlock();
     SDL_ShowCursor(SDL_ENABLE);
     while (open && !host_quit) {
@@ -579,7 +601,10 @@ void host_pump(void) {
     while (SDL_PollEvent(&e)) {
         switch (e.type) {
         case SDL_QUIT: host_quit = 1; break;
-        case SDL_WINDOWEVENT: redraw = 1; break;          /* exposée, redimensionnée, restaurée… */
+        case SDL_WINDOWEVENT:                             /* exposée, redimensionnée, restaurée… */
+            if (e.window.event == SDL_WINDOWEVENT_FOCUS_LOST) zones_held = 0;   /* Espace relâché hors de la fenêtre */
+            redraw = 1;
+            break;
         case SDL_MOUSEMOTION: game_mouse(e.motion.x, e.motion.y); break;
         case SDL_MOUSEBUTTONDOWN: case SDL_MOUSEBUTTONUP: {
             int bit = e.button.button == SDL_BUTTON_LEFT ? 1 : e.button.button == SDL_BUTTON_RIGHT ? 2 : 4;
@@ -603,6 +628,10 @@ void host_pump(void) {
             }
             if (e.key.keysym.scancode == SDL_SCANCODE_F12) {
                 if (e.type == SDL_KEYDOWN && !e.key.repeat) menu_modal();
+                break;
+            }
+            if (e.key.keysym.scancode == SDL_SCANCODE_SPACE && settings.hotspots) {   /* le jeu n'utilise pas Espace */
+                if ((e.type == SDL_KEYDOWN) != zones_held) { zones_held = e.type == SDL_KEYDOWN; zones_n = -1; redraw = 1; }
                 break;
             }
             if (e.type == SDL_KEYUP && e.key.keysym.scancode == SDL_SCANCODE_ESCAPE && swallow_esc_up) {
