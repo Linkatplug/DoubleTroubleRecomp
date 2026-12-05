@@ -11,6 +11,11 @@ mods, sans jamais modifier ni redistribuer les fichiers originaux.
 > ⚠️ Projet en cours de développement. **Vous devez posséder le jeu original** : ce dépôt ne
 > contient aucun fichier du jeu, ni aucun code généré à partir de ses exécutables.
 
+### 📖 [Guide complet : installer, compiler et jouer](docs/GUIDE.md)
+
+Tout est expliqué pas à pas, d'un PC vide jusqu'au jeu en 4K : outils à installer, launcher,
+filtres, pack HD, mods, sauvegardes, dépannage. Aussi sur le [wiki](https://git.linkatplug.be/linkatplug/DoubleTroubleRecomp/wiki).
+
 ---
 
 ## État
@@ -23,8 +28,9 @@ mods, sans jamais modifier ni redistribuer les fichiers originaux.
 | Jeu : lieux, interface, verbes, déplacements | ✅ jouable, en test |
 | Son : mixeur SDL2, émulation du pilote AIL (bruitages, musique, voix) | 🚧 |
 | Cinématiques | 🚧 |
-| Menu de réglages | 📋 prévu |
-| Upscale, filtres, pack HD | 📋 prévu |
+| Menu de réglages en jeu (F12), `settings.ini` partagé avec le launcher | ✅ |
+| Rendu OpenGL, filtres (net, lissé, xBR, CRT), format 4:3 | ✅ |
+| Mods et pack HD des décors (Upscayl ou outil au choix) | ✅ |
 
 La feuille de route complète est dans [docs/ROADMAP.md](docs/ROADMAP.md).
 
@@ -57,8 +63,9 @@ build/tucker.exe
 
 Le launcher graphique fait tout à votre place : choisir le jeu (dossier, lecteur ou image `.iso`
 montée automatiquement), vérifier les prérequis, installer `capstone` ou télécharger SDL2 en un
-clic, générer et compiler, puis lancer le jeu avec ses options (son, plein écran, intro, taille).
-Il est en français et en anglais.
+clic, générer et compiler, puis lancer le jeu. Il règle aussi l'affichage et le son (avec un
+aperçu des filtres), gère les sauvegardes, les mods et crée le pack HD. Il est en français et en
+anglais.
 
 ```bat
 cd launcher
@@ -112,9 +119,12 @@ build\tucker.exe --son
 | `--intro` | ne joue que l'intro |
 | `--echelle N` | taille de la fenêtre (défaut 3 : 960×720) |
 | `--plein` | démarre en plein écran |
+| `--filtre NOM` | `nearest`, `smooth`, `xbr` ou `crt` |
+| `--sans-mods`, `--sans-hd` | sans mods, sans décors HD |
 | `-v` | journal détaillé |
 
-**F11** ou **Alt+Entrée** : plein écran.
+**F11** ou **Alt+Entrée** : plein écran. **F12** : menu des réglages. Toutes les options et
+clés de réglage : [docs/SETTINGS.md](docs/SETTINGS.md). Mods et pack HD : [docs/MODS.md](docs/MODS.md).
 
 ## Arborescence
 
@@ -125,7 +135,8 @@ tools/
   recomp.py          traducteur x86 → C
 runtime/             runtime C (CPU, DOS, matériel, son, hôtes, remplacements)
 launcher/            launcher graphique (Rust, egui)
-docs/                feuille de route, notes techniques
+docs/                guide, réglages, mods, feuille de route
+mods/                vos mods et packs HD (créés chez vous, exclus du dépôt)
 ```
 
 ## Cadre légal

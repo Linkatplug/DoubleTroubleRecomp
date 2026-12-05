@@ -11,6 +11,11 @@ SDL2. The goal is to bring the game back to life: sharp and smooth on big screen
 > ⚠️ Work in progress. **You must own the original game**: this repository contains no game files
 > and no code generated from its executables.
 
+### 📖 [Complete guide: install, build and play](docs/GUIDE.en.md)
+
+Everything step by step, from an empty PC to the game in 4K: tools to install, launcher, filters, HD
+pack, mods, saved games, troubleshooting. Also on the [wiki](https://git.linkatplug.be/linkatplug/DoubleTroubleRecomp/wiki).
+
 ---
 
 ## Status
@@ -23,8 +28,9 @@ SDL2. The goal is to bring the game back to life: sharp and smooth on big screen
 | Game: locations, interface, verbs, walking | ✅ playable, in testing |
 | Sound: SDL2 mixer, AIL driver emulation (effects, music, speech) | 🚧 |
 | Cutscenes | 🚧 |
-| Settings menu | 📋 planned |
-| Upscaling, filters, HD pack | 📋 planned |
+| In-game settings menu (F12), `settings.ini` shared with the launcher | ✅ |
+| OpenGL rendering, filters (sharp, smooth, xBR, CRT), 4:3 format | ✅ |
+| Mods and HD background pack (Upscayl or any tool) | ✅ |
 
 The full roadmap is in [docs/ROADMAP.en.md](docs/ROADMAP.en.md).
 
@@ -55,8 +61,8 @@ build/tucker.exe
 
 The graphical launcher does everything for you: pick the game (folder, drive, or `.iso` image,
 mounted automatically), check the requirements, install `capstone` or download SDL2 in one click,
-generate and build, then start the game with its options (sound, fullscreen, intro, scale). It is
-available in French and English.
+generate and build, then start the game. It also sets display and sound (with a filter preview),
+manages saved games and mods, and creates the HD pack. It is available in French and English.
 
 ```bat
 cd launcher
@@ -110,9 +116,12 @@ build\tucker.exe --son
 | `--intro` | plays the intro only |
 | `--echelle N` | window scale (default 3: 960×720) |
 | `--plein` | starts fullscreen |
+| `--filtre NAME` | `nearest`, `smooth`, `xbr` or `crt` |
+| `--sans-mods`, `--sans-hd` | no mods, no HD backgrounds |
 | `-v` | verbose log |
 
-**F11** or **Alt+Enter**: toggle fullscreen.
+**F11** or **Alt+Enter**: toggle fullscreen. **F12**: settings menu. All options and settings
+keys: [docs/SETTINGS.md](docs/SETTINGS.md). Mods and HD pack: [docs/MODS.md](docs/MODS.md) (in French).
 
 ## Layout
 
@@ -123,7 +132,8 @@ tools/
   recomp.py          x86 → C translator
 runtime/             C runtime (CPU, DOS, hardware, sound, hosts, overrides)
 launcher/            graphical launcher (Rust, egui)
-docs/                roadmap, technical notes
+docs/                guide, settings, mods, roadmap
+mods/                your mods and HD packs (made locally, excluded from the repo)
 ```
 
 ## Legal
