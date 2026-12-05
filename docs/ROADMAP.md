@@ -72,9 +72,13 @@ jamais modifier les originaux.
 - [ ] Mod « traduction française complète » : la version française du CD n'est traduite qu'en
       partie (verbes, objets et **voix** en français, mais ~80 % des textes de dialogue en anglais) ;
       le mod complète `PT1TEXT.C` à `PT3TEXT.C` (dossier `files/`) pour que les bulles suivent les voix
-- [ ] Version originale anglaise : vérifier si l'ISO US passe telle quelle (même exécutable ou non,
-      adresses de `overrides.txt`, formats des fichiers) ; sinon, une table par version dans le même
-      projet plutôt qu'un fork, si les écarts restent limités
+- [ ] Autres versions (anglaise, allemande, espagnole, polonaise) dans **le même projet**, pas un fork.
+      Constat (2026-12-05) : chaque langue a son propre `TUCKER.EXE` (283 à 285 Ko, code décalé) ;
+      les textes y sont dans des `.ENC` (simple XOR 0x80 des `.C`, même format) ; la version
+      espagnole n'a pas de voix (texte seul). Le recompilateur est générique, mais `runtime/` code en dur
+      les adresses de la version française (~20 fonctions remplacées, des dizaines de variables) :
+      il faut une table d'adresses par version, retrouvée par signature d'octets, et la détection de
+      la version à l'installation (empreinte de `TUCKER.EXE`)
 - [ ] Traductions de la communauté (autres langues, même principe que le mod français)
 - [ ] Polices agrandies, mode contraste élevé
 

@@ -69,9 +69,12 @@ INTRO.EXE stays local (`build/`). Mods replace files at runtime, never touching 
 - [ ] "Complete French translation" mod: the French CD release is only partly translated (verbs,
       objects and **voices** in French, but ~80% of the dialogue text in English); the mod completes
       `PT1TEXT.C` to `PT3TEXT.C` (`files/` folder) so the bubbles match the voices
-- [ ] Original English version: check whether the US ISO works as is (same executable or not,
-      `overrides.txt` addresses, file formats); otherwise a per-version table in this project rather
-      than a fork, if the differences stay small
+- [ ] Other versions (English, German, Spanish, Polish) in **this project**, not a fork.
+      Findings (2026-12-05): each language has its own `TUCKER.EXE` (283 to 285 KB, shifted code);
+      text lives in `.ENC` files (a plain XOR 0x80 of the `.C` files, same format); the Spanish
+      release has no voices (text only). The recompiler is generic, but `runtime/` hard-codes the
+      French version's addresses (~20 replaced functions, dozens of variables): it needs a per-version
+      address table, found by byte signatures, and version detection at install time (`TUCKER.EXE` hash)
 - [ ] Community translations (other languages, same approach as the French mod)
 - [ ] Larger fonts, high-contrast mode
 
