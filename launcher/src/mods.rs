@@ -19,6 +19,8 @@ pub struct Mod {
     pub hd_sprites_complete: bool,
     /// modèle Upscayl du pack (mod.ini model=, sinon déduit du nom hd_upscayl[_modèle])
     pub model: Option<String>,
+    /// barre d'actions en HD (hd/PANEL1.png) : absente des packs créés avant qu'elle soit prise en charge
+    pub has_panel: bool,
     pub files: usize,
 }
 
@@ -108,6 +110,7 @@ pub fn list(mods_dir: &Path) -> Vec<Mod> {
                         hd_sprites_complete: count_png(&path.join("hd").join("SHEETS")) > 0
                             && count_png(&path.join("hd").join("SPRITES")) >= SPR_FILES,
                         model: if model.is_empty() { model_from_id(&id) } else { Some(model) },
+                        has_panel: path.join("hd").join("PANEL1.png").is_file(),
                         files: count_files(&path.join("files")),
                         id,
                         path,
@@ -266,6 +269,25 @@ mod tests {
 /// dossier du mod créé pour un modèle : hd_upscayl pour le modèle par défaut, hd_upscayl_<modèle> sinon
 pub fn pack_id(model: &str) -> String {
     if model == DEFAULT_MODEL { "hd_upscayl".into() } else { format!("hd_upscayl_{model}") }
+}
+
+/// dossier du pack composé (un modèle par partie)
+pub const MIXED_PACK: &str = "hd_perso";
+
+/// mod.ini d'un pack composé, réécrit à chaque création : pas de clé model= (Réparer et « + sprites » ne savent
+/// pas quel modèle reprendre), les modèles de chaque partie sont dans la description
+pub fn write_mod_ini_mixed(mod_dir: &Path, parts: &str) {
+    let _ = std::fs::create_dir_all(mod_dir);
+    let _ = std::fs::write(
+        mod_dir.join("mod.ini"),
+        format!(
+            "[mod]
+name=Pack HD composé (Upscayl)
+author=créé par le launcher
+             description=Agrandi ×4 avec Upscayl, un modèle par partie : {parts}
+"
+        ),
+    );
 }
 
 /// écrit mod.ini s'il n'existe pas encore

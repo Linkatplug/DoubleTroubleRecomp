@@ -19,3 +19,6 @@
 
 # Police Bangers : SIL OFL 1.1
 launcher/assets/fonts/*.ttf binary
+
+# Musiques du launcher (créées avec Suno par LinkAtPlug)
+*.mp3  binary

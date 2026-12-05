@@ -1,0 +1,121 @@
+//! Musique du launcher : « Double Trouble » (VF et VUS, créées avec Suno par LinkAtPlug), jouée en boucle par
+//! le lecteur MCI de Windows (winmm.dll, décodage MP3 fourni par le système) : aucune dépendance de plus.
+//! Les MP3 sont embarqués dans l'exécutable et copiés au premier besoin dans %APPDATA%\DoubleTroubleRecomp\music.
+
+use std::path::PathBuf;
+
+#[link(name = "winmm")]
+extern "system" {
+    fn mciSendStringW(command: *const u16, ret: *mut u16, ret_len: u32, hwnd: isize) -> u32;
+}
+
+/// envoie une commande MCI ; 0 = réussite
+fn mci(cmd: &str) -> u32 {
+    let w: Vec<u16> = cmd.encode_utf16().chain(std::iter::once(0)).collect();
+    // SAFETY : chaîne UTF-16 terminée par 0, pas de tampon de retour
+    unsafe { mciSendStringW(w.as_ptr(), std::ptr::null_mut(), 0, 0) }
+}
+
+const ALIAS: &str = "dtr_music";
+
+/// (étiquette, nom de fichier, contenu) : 0 = VF, 1 = VUS
+pub const TRACKS: [(&str, &str, &[u8]); 2] = [
+    ("VF", "double-trouble-vf.mp3", include_bytes!("../assets/music/double-trouble-vf.mp3")),
+    ("VUS", "double-trouble-vus.mp3", include_bytes!("../assets/music/double-trouble-vus.mp3")),
+];
+
+pub struct Player {
+    pub track: usize,
+    pub playing: bool,
+    /// volume en %, 0 à 100
+    pub volume: u32,
+    open: bool,
+}
+
+impl Player {
+    pub fn new(track: usize, volume: u32) -> Self {
+        Self { track: track.min(TRACKS.len() - 1), playing: false, volume: volume.min(100), open: false }
+    }
+
+    /// MCI compte de 0 à 1000
+    pub fn set_volume(&mut self, volume: u32) {
+        self.volume = volume.min(100);
+        if self.open {
+            mci(&format!("setaudio {ALIAS} volume to {}", self.volume * 10));
+        }
+    }
+
+    /// copie du MP3 sur le disque (MCI lit un fichier), refaite si la taille ne correspond pas
+    fn file(&self) -> Option<PathBuf> {
+        let (_, name, data) = TRACKS[self.track];
+        let dir = PathBuf::from(std::env::var_os("APPDATA")?).join("DoubleTroubleRecomp").join("music");
+        let path = dir.join(name);
+        if std::fs::metadata(&path).map(|m| m.len() as usize) .ok() != Some(data.len()) {
+            std::fs::create_dir_all(&dir).ok()?;
+            std::fs::write(&path, data).ok()?;
+        }
+        Some(path)
+    }
+
+    fn ensure_open(&mut self) -> bool {
+        if self.open {
+            return true;
+        }
+        let Some(path) = self.file() else { return false };
+        mci(&format!("close {ALIAS}"));
+        self.open = mci(&format!("open \"{}\" type mpegvideo alias {ALIAS}", path.display())) == 0;
+        if self.open {
+            mci(&format!("setaudio {ALIAS} volume to {}", self.volume * 10));
+        }
+        self.open
+    }
+
+    /// lecture en boucle, reprise là où la pause l'a laissée
+    pub fn play(&mut self) {
+        if self.ensure_open() {
+            self.playing = mci(&format!("play {ALIAS} repeat")) == 0;
+        }
+    }
+
+    pub fn pause(&mut self) {
+        if self.open {
+            mci(&format!("pause {ALIAS}"));
+        }
+        self.playing = false;
+    }
+
+    pub fn toggle(&mut self) {
+        if self.playing {
+            self.pause()
+        } else {
+            self.play()
+        }
+    }
+
+    /// change de version ; continue de jouer si la musique jouait
+    pub fn set_track(&mut self, track: usize) {
+        if track == self.track || track >= TRACKS.len() {
+            return;
+        }
+        let was = self.playing;
+        self.close();
+        self.track = track;
+        if was {
+            self.play();
+        }
+    }
+
+    fn close(&mut self) {
+        if self.open {
+            mci(&format!("close {ALIAS}"));
+            self.open = false;
+        }
+        self.playing = false;
+    }
+}
+
+impl Drop for Player {
+    fn drop(&mut self) {
+        self.close();
+    }
+}

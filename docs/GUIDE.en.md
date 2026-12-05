@@ -279,11 +279,13 @@ The action bar (verbs and background) goes HD too; texts stay the game's own. Th
 1. Install [Upscayl](https://upscayl.org) ([step by step](TEXTURES.en.md#1-install-upscayl)). While
    it's missing, the launcher shows a yellow "Upscayl is not installed" box.
 2. In the launcher, **Mods & HD backgrounds** card, "Create an HD pack with Upscayl": pick a model,
-   keep **Backgrounds, cutscenes and bar** ticked, then **Create pack**. The 148 images (122
+   keep **Backgrounds**, **Cutscenes** and **Action bar** ticked, then **Create pack**. The 148 images (122
    backgrounds, 24 cutscene pictures, the action bar) are upscaled ×4 in a few minutes. **Characters
    and objects** (experimental, unticked by default) adds several thousand images and takes much
    longer. Everything goes into `mods\hd_upscayl` (or `mods\hd_upscayl_<model>`),
-   with **one model for the whole pack**. For an existing background pack: **+ HD sprites** button
+   with **one model for the whole pack**. Untick **One model for everything** to pick a model per
+   part (composed pack, in `mods\hd_perso`). The **Stop** button (next to it, or in the bottom bar)
+   interrupts the creation; **Repair** then redoes the empty pictures. For an existing background pack: **+ HD sprites** button
    on its line. The 24 still pictures of the cutscenes (pyramid, maps, newspapers…) are made with the
    backgrounds. **Close games and 3D applications while the pack is made**: Upscayl puts a heavy load
    on the graphics card. If pictures are missing after a crash, **Repair** button on the pack's line.
@@ -305,7 +307,8 @@ Command line: `python tools\hd_export.py C:\Games\TUCKER mods\hd_upscayl\hd --up
 
 ### With the tool of your choice
 
-1. Launcher: **Export original images**. The backgrounds (320×200 PNGs) go to `mods\_decors_originaux`
+1. Launcher: **Export original images** (a window sums up what will happen; **Stop** interrupts
+   the export). The backgrounds (320×200 PNGs) go to `mods\_decors_originaux`
    (the `_` makes the game ignore that folder), then the characters and objects into its `SHEETS` and
    `SPRITES` subfolders (2-3 minutes). The folder opens at the end.
 2. Upscale them with anything you like: Upscayl, chaiNNer, waifu2x, Topaz, hand retouching…

@@ -285,11 +285,13 @@ créées **sur votre PC à partir de votre copie** : rien n'est téléchargé ni
 1. Installez [Upscayl](https://upscayl.org) ([pas à pas](TEXTURES.md#1-installer-upscayl)). Tant
    qu'il manque, le launcher affiche un encadré jaune « Upscayl n'est pas installé ».
 2. Dans le launcher, carte **Mods et décors HD**, section « Créer un pack HD avec Upscayl » :
-   choisissez un modèle, gardez **Décors, cinématiques et barre** coché, puis **Créer le pack**.
+   choisissez un modèle, laissez **Décors**, **Cinématiques** et **Barre d'actions** cochés, puis **Créer le pack**.
    Les 148 images (122 décors, 24 images de cinématique, la barre d'actions) sont agrandies ×4 en
    quelques minutes. **Personnages et objets** (expérimental, décoché par défaut) ajoute plusieurs
    milliers d'images et prend nettement plus longtemps. Le tout va dans `mods\hd_upscayl` (ou
-   `mods\hd_upscayl_<modèle>`), avec **un seul modèle pour tout le pack**.
+   `mods\hd_upscayl_<modèle>`), avec **un seul modèle pour tout le pack**. Décochez **Même modèle pour
+   tout** pour choisir un modèle par partie (pack composé, dans `mods\hd_perso`). Le bouton **Arrêter**
+   (à côté, ou dans la barre du bas) interrompt la création ; **Réparer** reprend ensuite les images vides.
    Pour un pack de décors déjà fait : bouton **+ sprites HD** sur sa ligne. Les 24 images fixes des
    cinématiques (pyramide, cartes, journaux…) sont faites avec les décors.
    **Fermez les jeux et applications 3D pendant la création** : Upscayl sollicite fortement la carte
@@ -313,7 +315,8 @@ En ligne de commande : `python tools\hd_export.py C:\Jeux\TUCKER mods\hd_upscayl
 
 ### Avec l'outil de votre choix
 
-1. Launcher : **Exporter les images d'origine**. Les décors (PNG 320×200) arrivent dans
+1. Launcher : **Exporter les images d'origine** (une fenêtre résume ce qui va se passer ; **Arrêter**
+   interrompt l'export). Les décors (PNG 320×200) arrivent dans
    `mods\_decors_originaux` (le `_` fait que le jeu ignore ce dossier), puis les personnages et objets
    dans ses sous-dossiers `SHEETS` et `SPRITES` (2 à 3 minutes). Le dossier s'ouvre à la fin.
 2. Agrandissez-les avec ce que vous voulez : Upscayl, chaiNNer, waifu2x, Topaz, retouche à la main…
