@@ -301,8 +301,9 @@ fn read(dir: &Path, rel: &str) -> Option<Vec<u8>> {
     std::fs::read(dir.join(rel)).ok()
 }
 
-/// décors utilisés en fond de bannière (partie jeu 320×140, sans le panneau)
-const BACKDROPS: &[&str] = &["LOC01", "LOC20", "LOC10", "LOC50", "DICKDIGS", "LOC40A", "CLIO1"];
+/// décors utilisés en fond de bannière et dans l'aperçu (partie jeu 320×140, sans le panneau) : seulement
+/// des lieux (LOC*), les seuls décors qu'un pack HD fournit
+const BACKDROPS: &[&str] = &["LOC01", "LOC20", "LOC10", "LOC50", "LOC24", "LOC40A", "LOC43"];
 
 /// (nom du PCX, image) des décors trouvés
 pub fn backdrops(dir: &Path) -> Vec<(&'static str, Rgba)> {
@@ -317,6 +318,24 @@ pub fn backdrops(dir: &Path) -> Vec<(&'static str, Rgba)> {
 }
 
 impl Rgba {
+    /// partie utile de l'image en coordonnées 0..1 (x0, y0, x1, y1) : sans les bandes entièrement noires
+    /// sur les bords (le magasin de pêche, LOC10, est encadré de noir)
+    pub fn frame(&self) -> [f32; 4] {
+        let lit = |x: usize, y: usize| {
+            let i = (y * self.w + x) * 4;
+            self.px[i].max(self.px[i + 1]).max(self.px[i + 2]) > 12
+        };
+        let col = |x: usize| (0..self.h).any(|y| lit(x, y));
+        let row = |y: usize| (0..self.w).any(|x| lit(x, y));
+        let (Some(x0), Some(y0)) = ((0..self.w).find(|&x| col(x)), (0..self.h).find(|&y| row(y))) else {
+            return [0.0, 0.0, 1.0, 1.0];
+        };
+        let x1 = (0..self.w).rev().find(|&x| col(x)).unwrap_or(self.w - 1) + 1;
+        let y1 = (0..self.h).rev().find(|&y| row(y)).unwrap_or(self.h - 1) + 1;
+        let (w, h) = (self.w as f32, self.h as f32);
+        [x0 as f32 / w, y0 as f32 / h, x1 as f32 / w, y1 as f32 / h]
+    }
+
     /// garde les `num`/`den` premières lignes (partie jeu d'un décor HD plein écran)
     pub fn top(mut self, num: usize, den: usize) -> Self {
         self.h = self.h * num / den;

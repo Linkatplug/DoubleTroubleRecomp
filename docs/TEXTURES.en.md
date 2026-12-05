@@ -287,7 +287,7 @@ without deleting it).
 
 1. Launcher: **Refresh**, then check that your mod is ticked, along with **Enable mods**, **HD
    pack** and **Backgrounds**.
-2. **Welcome to Barryville** card (the preview): it shows a room with your pack, using the same
+2. **Preview** card: it shows a room with your pack, using the same
    filters as the game. Tick **Compare** to see the original and your pack side by side, and untick
    **Zoom ×4** for the whole picture.
 3. **PLAY**. In game, **F12** opens the settings: "Pack HD (mods)" turns the whole pack on or off,

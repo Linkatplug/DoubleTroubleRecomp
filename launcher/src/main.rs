@@ -503,7 +503,12 @@ fn play_button(ui: &mut egui::Ui, label: &str, enabled: bool) -> egui::Response 
 
 /// dessine une texture en « cover » (recadrée pour remplir le rectangle), pixels 1:1,2 comme sur un écran 4:3
 fn paint_cover(p: &egui::Painter, rect: Rect, tex: &egui::TextureHandle, alpha: f32, drift: f32) {
-    let s = tex.resolution_vec2();
+    paint_cover_in(p, rect, tex, Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)), alpha, drift)
+}
+
+/// même chose en ne gardant que la partie `frame` de la texture (coordonnées 0..1)
+fn paint_cover_in(p: &egui::Painter, rect: Rect, tex: &egui::TextureHandle, frame: Rect, alpha: f32, drift: f32) {
+    let s = tex.resolution_vec2() * frame.size();
     let tex_aspect = s.x / (s.y * 1.2);
     let rect_aspect = rect.width() / rect.height();
     let uv = if rect_aspect > tex_aspect {
@@ -515,6 +520,7 @@ fn paint_cover(p: &egui::Painter, rect: Rect, tex: &egui::TextureHandle, alpha: 
         let left = (1.0 - w) * (0.5 + 0.5 * drift);
         Rect::from_min_max(egui::pos2(left, 0.0), egui::pos2(left + w, 1.0))
     };
+    let uv = Rect::from_min_max(frame.lerp_inside(uv.min.to_vec2()), frame.lerp_inside(uv.max.to_vec2()));
     p.image(tex.id(), rect, uv, Color32::from_white_alpha((alpha.clamp(0.0, 1.0) * 255.0) as u8));
 }
 
@@ -533,6 +539,8 @@ struct Art {
     backdrops: Vec<egui::TextureHandle>,
     /// mêmes décors en RGBA, pour l'aperçu des filtres
     raw: Vec<art::Rgba>,
+    /// partie utile de chaque décor pour la bannière (sans bandes noires), coordonnées 0..1
+    frames: Vec<Rect>,
     names: Vec<&'static str>,
     /// décors HD des mods actifs (même ordre que `raw`), et leur clé de chargement
     hd_raw: Vec<Option<art::Rgba>>,
@@ -744,6 +752,15 @@ impl App {
         let found = art::backdrops(&dir);
         self.art.names = found.iter().map(|(n, _)| *n).collect();
         self.art.raw = found.into_iter().map(|(_, img)| img).collect();
+        self.art.frames = self
+            .art
+            .raw
+            .iter()
+            .map(|img| {
+                let [x0, y0, x1, y1] = img.frame();
+                Rect::from_min_max(egui::pos2(x0, y0), egui::pos2(x1, y1))
+            })
+            .collect();
         self.art.backdrops = self
             .art
             .raw
@@ -1149,7 +1166,7 @@ impl App {
         let running = self.game_running;
         let names = if en { ["Sharp", "Smooth", "xBR", "CRT"] } else { ["Net", "Lissé", "xBR", "CRT"] };
         card(ui, |ui| {
-            title(ui, if en { "Welcome to Barryville" } else { "Bienvenue à Barryville" });
+            title(ui, if en { "Preview" } else { "Aperçu" });
             ui.horizontal_wrapped(|ui| {
                 ui.add_enabled_ui(!running, |ui| {
                     ui.horizontal_wrapped(|ui| {
@@ -1244,14 +1261,6 @@ impl App {
             } else if hd {
                 tag(rect.min + egui::vec2(8.0, 8.0), egui::Align2::LEFT_TOP, "HD", ACCENT, Color32::BLACK);
             }
-            let zoom = if self.cfg.preview_zoom {
-                if en { "Zoom ×4, as in a 1280-pixel-wide window." } else { "Zoom ×4, comme dans une fenêtre de 1280 pixels de large." }
-            } else if en {
-                "Whole picture."
-            } else {
-                "Image entière."
-            };
-            ui.label(RichText::new(format!("{zoom} {}", if en { "Same filters as the game." } else { "Mêmes filtres que le jeu." })).weak());
         });
     }
 
@@ -1589,9 +1598,10 @@ impl App {
             let phase = t % per;
             let fade = ((phase - (per - 1.5)) / 1.5).clamp(0.0, 1.0);
             let drift = |kk: usize, ph: f32| ((ph / per) * 2.0 - 1.0) * if kk % 2 == 0 { 1.0 } else { -1.0 };
-            paint_cover(&p, rect, tex(k % n), 1.0, drift(k, phase));
+            let frame = |i: usize| self.art.frames.get(i).copied().unwrap_or(Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)));
+            paint_cover_in(&p, rect, tex(k % n), frame(k % n), 1.0, drift(k, phase));
             if fade > 0.0 {
-                paint_cover(&p, rect, tex((k + 1) % n), fade, drift(k + 1, phase - per));
+                paint_cover_in(&p, rect, tex((k + 1) % n), frame((k + 1) % n), fade, drift(k + 1, phase - per));
             }
             // 25 images/s suffisent pour un glissement lent ; figé : aucun redessin programmé
             if animate {

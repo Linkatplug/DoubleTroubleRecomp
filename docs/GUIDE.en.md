@@ -165,7 +165,7 @@ shows up on the other (file `%APPDATA%\DoubleTroubleRecomp\settings.ini`).
 
 Other cards on the main page:
 
-- **Welcome to Barryville**: a preview of a background with the chosen filter, computed like in the
+- **Preview**: a preview of a background with the chosen filter, computed like in the
   game. With an active HD pack, the preview shows the HD background ("HD" badge). Backgrounds change
   every 7 seconds.
   - **Zoom ×4**: ticked, a detail at the size of a 1280-pixel-wide window; unticked, the whole picture.
