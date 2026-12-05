@@ -26,7 +26,7 @@ jamais modifier les originaux.
 - [x] Mods (`mods/`) et pack HD des décors (Upscayl ou outil au choix)
 - [x] Launcher (Rust) : jeu, prérequis, compilation, réglages, aperçu des filtres, sauvegardes, mods
 - [x] Guide complet FR/EN, wiki
-- [ ] Sprites HD *(en cours : décodage des `.SPR`)*
+- [x] Sprites HD : personnages, objets, curseur (`tools/hd_export.py --planches --sprites`)
 - [ ] Cinématiques : son en flux de l'intro, séquences *(en cours)*
 - [ ] Partie complète de bout en bout, sans plantage
 
@@ -40,7 +40,8 @@ jamais modifier les originaux.
 - [x] **Filtres au choix** : net, lissé (facteur entier, bords adoucis), xBR, CRT
 - [x] **Pack HD des décors** : décors agrandis (Upscayl ou outil au choix), chargés à la place des
       originaux, créés depuis le launcher
-- [ ] **Sprites HD** : personnages et objets (`.SPR`, `BUD_*`, `SCROBJ*`, `PANOBJS*`) *(en cours)*
+- [x] **Sprites HD** : personnages et objets (`.SPR`, `BUD_*`, `SCROBJ*`, `PANOBJS*`), couleurs
+      suivant la palette du jeu, réglage séparé dans F12
 - [ ] **Basculement original ↔ HD en jeu avec F10**, avec un fondu (même effet que « Décors HD »
       dans F12, enregistré dans `hd_pack`). Le jeu n'utilise F10 qu'en mode débogage : l'hôte
       l'intercepte et ne la transmet pas

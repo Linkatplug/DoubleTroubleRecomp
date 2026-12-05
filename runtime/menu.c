@@ -28,6 +28,8 @@ void settings_defaults(void) {
     settings.aspect_43 = 1;
     settings.vsync = 0;
     settings.hd_pack = 1;
+    settings.hd_decors = 1;
+    settings.hd_sprites = 1;
     settings.mods_enabled = 1;
     settings.mods_dir[0] = 0;
     settings.mods_disabled[0] = 0;
@@ -50,6 +52,8 @@ static const struct {
     {"display", "aspect_43", &settings.aspect_43, 0, 1, NULL},
     {"display", "vsync", &settings.vsync, 0, 1, NULL},
     {"display", "hd_pack", &settings.hd_pack, 0, 1, NULL},
+    {"display", "hd_decors", &settings.hd_decors, 0, 1, NULL},
+    {"display", "hd_sprites", &settings.hd_sprites, 0, 1, NULL},
     {"audio", "master_volume", &settings.vol[VOL_GENERAL], 0, 100, NULL},
     {"audio", "music_volume", &settings.vol[VOL_MUSIQUE], 0, 100, NULL},
     {"audio", "voice_volume", &settings.vol[VOL_VOIX], 0, 100, NULL},
@@ -407,13 +411,16 @@ static Item items[] = {
     {"Filtre d'image", IT_CHOICE, &settings.filter, 0, FILTER_COUNT - 1, 1, filter_labels},
     {"Format d'origine 4:3", IT_SWITCH, &settings.aspect_43, 0, 1, 1, NULL},
     {"Synchro verticale", IT_SWITCH, &settings.vsync, 0, 1, 1, NULL},
-    {"Décors HD (mods)", IT_SWITCH, &settings.hd_pack, 0, 1, 1, NULL},
+    {"Pack HD (mods)", IT_SWITCH, &settings.hd_pack, 0, 1, 1, NULL},
+    {"     Décors HD", IT_SWITCH, &settings.hd_decors, 0, 1, 1, NULL},
+    {"     Personnages et objets HD", IT_SWITCH, &settings.hd_sprites, 0, 1, 1, NULL},
     {NULL, IT_BUTTONS, NULL, 0, 1, 1, NULL},
 };
 #define N_ITEMS ((int)(sizeof items / sizeof items[0]))
 #define FIRST_DISPLAY 4
 #define ITEM_SCALE 5
 #define ITEM_HD 9
+#define ITEM_HD_LAST 11                  /* Décors HD, Personnages et objets HD : sous l'interrupteur du pack */
 
 static int sel, button, dragging = -1, max_scale = 4, last_mx = -1, last_my = -1;
 
@@ -422,7 +429,7 @@ static int sel, button, dragging = -1, max_scale = 4, last_mx = -1, last_my = -1
 #define PANEL_X1 810
 #define PANEL_Y0 40
 #define PANEL_Y1 700
-#define ROW_H 40
+#define ROW_H 34
 #define CTRL_X0 (PANEL_X0 + 330)
 #define CTRL_X1 (PANEL_X1 - 44)
 #define SLIDER_X1 (CTRL_X1 - 84)
@@ -431,9 +438,9 @@ static int sel, button, dragging = -1, max_scale = 4, last_mx = -1, last_my = -1
 #define BTN_GAP 24
 
 static int row_y(int i) {
-    if (i < FIRST_DISPLAY) return 154 + i * ROW_H;
-    if (i < N_ITEMS - 1) return 352 + (i - FIRST_DISPLAY) * ROW_H;
-    return 610;
+    if (i < FIRST_DISPLAY) return 146 + i * ROW_H;
+    if (i < N_ITEMS - 1) return 316 + (i - FIRST_DISPLAY) * ROW_H;
+    return 618;
 }
 
 static int button_x(int b) {
@@ -592,8 +599,8 @@ void menu_draw(uint32_t *px) {
     outline_rect(PANEL_X0, PANEL_Y0, PANEL_X1, PANEL_Y1, 22, 2, C_BORDER, 255);
     text(&font_title, PANEL_X0 + 44, PANEL_Y0 + 26, "Réglages", C_ACCENT, 255);
     round_rect(PANEL_X0 + 44, 114, PANEL_X1 - 44, 116, 1, C_BORDER, 255);
-    text(&font_small, PANEL_X0 + 44, 128, "SON", C_MUTED, 255);
-    text(&font_small, PANEL_X0 + 44, 326, "AFFICHAGE", C_MUTED, 255);
+    text(&font_small, PANEL_X0 + 44, 124, "SON", C_MUTED, 255);
+    text(&font_small, PANEL_X0 + 44, 292, "AFFICHAGE", C_MUTED, 255);
 
     for (i = 0; i < N_ITEMS; i++) {
         const Item *it = &items[i];
@@ -615,7 +622,8 @@ void menu_draw(uint32_t *px) {
             round_rect(PANEL_X0 + 20, y + 10, PANEL_X0 + 24, y + ROW_H - 10, 2, C_ACCENT, 255);
         }
         {
-            int dim = (i == ITEM_SCALE && settings.fullscreen) || (i == ITEM_HD && !menu_hd_available);
+            int dim = (i == ITEM_SCALE && settings.fullscreen) || (i >= ITEM_HD && i <= ITEM_HD_LAST && !menu_hd_available)
+                      || (i > ITEM_HD && i <= ITEM_HD_LAST && !settings.hd_pack);
             int lw = text(&font_normal, PANEL_X0 + 44, y + (ROW_H - font_normal.height) / 2, it->label,
                           dim ? C_MUTED : C_TEXT, 255);
             if (i == ITEM_HD && !menu_hd_available)

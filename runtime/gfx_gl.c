@@ -5,8 +5,9 @@
  *   lissé  : « sharp bilinear » : agrandissement entier puis bilinéaire sur le reste (pas de flou, pas de pixels inégaux)
  *   xBR    : détection de contours façon xBR niveau 2, rendue ×4 dans une texture intermédiaire, puis « lissé »
  *   CRT    : lignes de balayage dont l'épaisseur dépend de la luminosité, masque à grille, légère courbure
- * Pack HD : les images HD du décor sont dessinées d'abord, puis l'image du jeu par-dessus, dont le canal alpha
- * (masque de hd.c) vaut 0 là où le décor d'origine est visible. Le CRT ignore le pack HD.
+ * Pack HD : les images HD du décor sont dessinées d'abord, puis les sprites HD (personnages, objets : un
+ * rectangle texturé par sprite, avec un masque qui cache ce que le jeu a dessiné par-dessus), puis l'image du
+ * jeu, dont le canal alpha vaut 0 là où le décor ou un sprite d'origine est visible. Le CRT ignore le pack HD.
  * Puis voile (menu) et surimpression. Toutes les couleurs passent par la palette VGA déjà convertie par l'hôte. */
 #include <stdio.h>
 #include <string.h>
@@ -31,7 +32,12 @@
     X(PFNGLDELETEVERTEXARRAYSPROC, glDeleteVertexArrays) X(PFNGLGENFRAMEBUFFERSPROC, glGenFramebuffers) \
     X(PFNGLBINDFRAMEBUFFERPROC, glBindFramebuffer) X(PFNGLFRAMEBUFFERTEXTURE2DPROC, glFramebufferTexture2D) \
     X(PFNGLCHECKFRAMEBUFFERSTATUSPROC, glCheckFramebufferStatus) X(PFNGLDELETEFRAMEBUFFERSPROC, glDeleteFramebuffers) \
-    X(PFNGLACTIVETEXTUREPROC, glActiveTexture) X(PFNGLGENERATEMIPMAPPROC, glGenerateMipmap)
+    X(PFNGLACTIVETEXTUREPROC, glActiveTexture) X(PFNGLGENERATEMIPMAPPROC, glGenerateMipmap) \
+    X(PFNGLCOMPRESSEDTEXIMAGE2DPROC, glCompressedTexImage2D)
+
+#ifndef GL_COMPRESSED_RGBA_S3TC_DXT5_EXT
+#define GL_COMPRESSED_RGBA_S3TC_DXT5_EXT 0x83F3
+#endif
 
 #define X(type, name) static type p_##name;
 GL_FUNCS
@@ -46,6 +52,17 @@ static const char *VS =
     "    v_uv = vec2(p.x * 0.5 + 0.5, 0.5 - p.y * 0.5 * u_flip);\n"   /* ligne 0 de la texture en haut de l'écran ; */
                                                                     /* u_flip = -1 pour une texture intermédiaire */
     "    gl_Position = vec4(p, 0.0, 1.0);\n"
+    "}\n";
+
+/* Sprite HD : rectangle u_rect (pixels d'origine 320×200) dans le rectangle du jeu */
+static const char *VS_SPR =
+    "uniform vec4 u_rect;\n"
+    "out vec2 v_uv;\n"
+    "void main() {\n"
+    "    vec2 c = vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1));\n"
+    "    vec2 p = u_rect.xy + c * u_rect.zw;\n"
+    "    v_uv = c;\n"
+    "    gl_Position = vec4(p.x / 160.0 - 1.0, 1.0 - p.y / 100.0, 0.0, 1.0);\n"
     "}\n";
 
 #define FS_HEAD \
@@ -100,6 +117,24 @@ static const char *FS_HD = FS_HEAD
     "    else if (i == 2) c = textureGrad(u_hd2, uv, dx, dy);\n"
     "    else c = textureGrad(u_hd3, uv, dx, dy);\n"
     "    o_color = vec4(c.rgb * u_color.rgb, 1.0);\n"
+    "}\n";
+
+/* Sprite HD : u_uv = rectangle dans l'image HD. Atlas (un texel par pixel d'origine, rectangle u_mrect) :
+ * a = masque, 0 là où le jeu a dessiné autre chose par-dessus (premier plan, autre sprite, texte) ;
+ * rgb = correction de couleur (palette du jeu à cet instant - palette de l'export) codée (c + 1) / 2,
+ * interpolée entre pixels d'origine comme l'image HD l'est : la couleur suit la palette de la pièce et
+ * les fondus. */
+static const char *FS_SPR = FS_HEAD
+    "uniform sampler2D u_mask;\n"
+    "uniform vec4 u_uv;\n"
+    "uniform vec4 u_mrect;\n"
+    "void main() {\n"
+    "    vec2 h = 0.5 / vec2(textureSize(u_src, 0));\n"   /* pas de texel voisin de la planche au bord */
+    "    vec4 c = texture(u_src, clamp(mix(u_uv.xy, u_uv.zw, v_uv), u_uv.xy + h, u_uv.zw - h));\n"
+    "    vec2 p = v_uv * u_mrect.zw;\n"
+    "    vec2 q = (u_mrect.xy + clamp(p, vec2(0.5), u_mrect.zw - 0.5)) / vec2(textureSize(u_mask, 0));\n"
+    "    vec4 k = texture(u_mask, q);\n"
+    "    o_color = vec4(clamp(c.rgb + k.rgb * 2.0 - 1.0, 0.0, 1.0), c.a * k.a);\n"
     "}\n";
 
 /* Contours façon xBR (niveau 2) : pour chacun des 4 coins du pixel E, on compare deux sommes pondérées de
@@ -195,7 +230,7 @@ static const char *FS_CRT = FS_HEAD
     "}\n";
 
 /* ------------------------------------------------------------------ état */
-enum { PG_NEAREST, PG_SMOOTH, PG_XBR, PG_CRT, PG_OVERLAY, PG_SOLID, PG_HD, PG_COUNT };
+enum { PG_NEAREST, PG_SMOOTH, PG_XBR, PG_CRT, PG_OVERLAY, PG_SOLID, PG_HD, PG_SPR, PG_COUNT };
 typedef struct { GLuint id; GLint src, src_size, out_size, alpha, color, flip; } Prog;
 static float pass_flip = 1.f;    /* -1 : la cible est une texture intermédiaire (lue ensuite à l'endroit) */
 static Prog prog[PG_COUNT];
@@ -205,6 +240,12 @@ static int game_w = 320, game_h = 200;
 static GLuint tex_hd[GFX_HD_PARTS];
 static int hd_w[GFX_HD_PARTS];
 static struct { int active, parts, offset; float tint[3]; } hd;
+/* sprites HD */
+static GLuint spr_tex[GFX_SPR_TEX], tex_mask;
+static int has_dxt;                      /* GL_EXT_texture_compression_s3tc */
+static GfxSprite spr_list[GFX_SPR_MAX];
+static int spr_n;
+static GLint spr_u_rect, spr_u_uv, spr_u_mrect, spr_u_mask;
 
 static GLuint compile(GLenum type, const char *body) {
     const char *src[2] = {"#version 330 core\nprecision highp float;\n", body};
@@ -223,8 +264,8 @@ static GLuint compile(GLenum type, const char *body) {
     return s;
 }
 
-static int make_prog(Prog *p, const char *fs) {
-    GLuint v = compile(GL_VERTEX_SHADER, VS), f = compile(GL_FRAGMENT_SHADER, fs);
+static int make_prog(Prog *p, const char *vs, const char *fs) {
+    GLuint v = compile(GL_VERTEX_SHADER, vs), f = compile(GL_FRAGMENT_SHADER, fs);
     GLint ok = 0;
     if (!v || !f) return 0;
     p->id = p_glCreateProgram();
@@ -262,18 +303,29 @@ static GLuint make_tex(int w, int h, GLint filter) {
 }
 
 int gfx_init(void) {
-    const char *const fs[PG_COUNT] = {FS_NEAREST, FS_SMOOTH, FS_XBR, FS_CRT, FS_OVERLAY, FS_SOLID, FS_HD};
+    const char *const fs[PG_COUNT] = {FS_NEAREST, FS_SMOOTH, FS_XBR, FS_CRT, FS_OVERLAY, FS_SOLID, FS_HD, FS_SPR};
     int i;
 #define X(type, name) \
     if (!(p_##name = (type)SDL_GL_GetProcAddress(#name))) { fprintf(stderr, "[gfx] fonction GL absente : %s\n", #name); return 0; }
     GL_FUNCS
 #undef X
     for (i = 0; i < PG_COUNT; i++)
-        if (!make_prog(&prog[i], fs[i])) { fprintf(stderr, "[gfx] shader %d invalide\n", i); return 0; }
+        if (!make_prog(&prog[i], i == PG_SPR ? VS_SPR : VS, fs[i])) { fprintf(stderr, "[gfx] shader %d invalide\n", i); return 0; }
+    spr_u_rect = p_glGetUniformLocation(prog[PG_SPR].id, "u_rect");
+    spr_u_uv = p_glGetUniformLocation(prog[PG_SPR].id, "u_uv");
+    spr_u_mrect = p_glGetUniformLocation(prog[PG_SPR].id, "u_mrect");
+    spr_u_mask = p_glGetUniformLocation(prog[PG_SPR].id, "u_mask");
     p_glGenVertexArrays(1, &vao);
     tex_game = make_tex(game_w, game_h, GL_LINEAR);
     tex_ovl = make_tex(MENU_W, MENU_H, GL_LINEAR);
     tex_xbr = make_tex(game_w * XBR_SCALE, game_h * XBR_SCALE, GL_LINEAR);
+    glGenTextures(1, &tex_mask);
+    glBindTexture(GL_TEXTURE_2D, tex_mask);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, GFX_MASK_W, GFX_MASK_H, 0, GL_RGBA, GL_UNSIGNED_BYTE, NULL);
     p_glGenFramebuffers(1, &fbo_xbr);
     p_glBindFramebuffer(GL_FRAMEBUFFER, fbo_xbr);
     p_glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, tex_xbr, 0);
@@ -284,6 +336,7 @@ int gfx_init(void) {
     p_glBindFramebuffer(GL_FRAMEBUFFER, 0);
     glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
     if (rt_cfg.verbose) fprintf(stderr, "[gfx] OpenGL %s, %s\n", glGetString(GL_VERSION), glGetString(GL_RENDERER));
+    has_dxt = SDL_GL_ExtensionSupported("GL_EXT_texture_compression_s3tc");
     return 1;
 }
 
@@ -296,6 +349,8 @@ void gfx_shutdown(void) {
     if (tex_ovl) glDeleteTextures(1, &tex_ovl);
     if (tex_xbr) glDeleteTextures(1, &tex_xbr);
     for (i = 0; i < GFX_HD_PARTS; i++) if (tex_hd[i]) glDeleteTextures(1, &tex_hd[i]);
+    for (i = 0; i < GFX_SPR_TEX; i++) if (spr_tex[i]) glDeleteTextures(1, &spr_tex[i]);
+    if (tex_mask) glDeleteTextures(1, &tex_mask);
     if (vao) p_glDeleteVertexArrays(1, &vao);
 }
 
@@ -355,6 +410,88 @@ static void draw_hd(GfxRect g, int out_h) {
     glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
 }
 
+int gfx_spr_tex_load(const uint32_t *argb, int w, int h) {
+    GLint max = 0;
+    int i;
+    glGetIntegerv(GL_MAX_TEXTURE_SIZE, &max);
+    if (w > max || h > max) { fprintf(stderr, "[gfx] image de sprites %dx%d trop grande (max %d)\n", w, h, max); return 0; }
+    for (i = 0; i < GFX_SPR_TEX && spr_tex[i]; i++) {}
+    if (i == GFX_SPR_TEX) return 0;
+    glGenTextures(1, &spr_tex[i]);
+    glBindTexture(GL_TEXTURE_2D, spr_tex[i]);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_BGRA, GL_UNSIGNED_BYTE, argb);
+    p_glGenerateMipmap(GL_TEXTURE_2D);
+    return i + 1;
+}
+
+int gfx_spr_dxt_supported(void) { return has_dxt; }
+
+int gfx_spr_tex_load_dxt5(const uint8_t *data, int w, int h, int levels) {
+    GLint max = 0;
+    int i, l;
+    glGetIntegerv(GL_MAX_TEXTURE_SIZE, &max);
+    if (!has_dxt || w > max || h > max) return 0;
+    for (i = 0; i < GFX_SPR_TEX && spr_tex[i]; i++) {}
+    if (i == GFX_SPR_TEX) return 0;
+    glGenTextures(1, &spr_tex[i]);
+    glBindTexture(GL_TEXTURE_2D, spr_tex[i]);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, levels > 1 ? GL_LINEAR_MIPMAP_LINEAR : GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, levels - 1);
+    for (l = 0; l < levels; l++) {
+        GLsizei n = (GLsizei)(((w + 3) / 4) * ((h + 3) / 4) * 16);
+        p_glCompressedTexImage2D(GL_TEXTURE_2D, l, GL_COMPRESSED_RGBA_S3TC_DXT5_EXT, w, h, 0, n, data);
+        data += n;
+        w = w > 1 ? w / 2 : 1; h = h > 1 ? h / 2 : 1;
+    }
+    return i + 1;
+}
+
+void gfx_spr_tex_free(int tex) {
+    if (tex < 1 || tex > GFX_SPR_TEX || !spr_tex[tex - 1]) return;
+    glDeleteTextures(1, &spr_tex[tex - 1]);
+    spr_tex[tex - 1] = 0;
+}
+
+void gfx_spr_frame(const GfxSprite *list, int n, const uint8_t *atlas, int mask_rows) {
+    spr_n = n < 0 ? 0 : n > GFX_SPR_MAX ? GFX_SPR_MAX : n;
+    if (spr_n) memcpy(spr_list, list, (size_t)spr_n * sizeof *list);
+    if (spr_n && mask_rows > 0) {
+        glBindTexture(GL_TEXTURE_2D, tex_mask);
+        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, GFX_MASK_W, mask_rows > GFX_MASK_H ? GFX_MASK_H : mask_rows,
+                        GL_RGBA, GL_UNSIGNED_BYTE, atlas);
+    }
+}
+
+static void draw_sprites(GfxRect g, int out_h) {
+    const Prog *p = &prog[PG_SPR];
+    int i;
+    glViewport(g.x, out_h - g.y - g.h, g.w, g.h);
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    p_glUseProgram(p->id);
+    p_glActiveTexture(GL_TEXTURE1);
+    glBindTexture(GL_TEXTURE_2D, tex_mask);
+    p_glUniform1i(spr_u_mask, 1);
+    p_glActiveTexture(GL_TEXTURE0);
+    p_glUniform1i(p->src, 0);
+    for (i = 0; i < spr_n; i++) {
+        const GfxSprite *s = &spr_list[i];
+        if (s->tex < 1 || s->tex > GFX_SPR_TEX || !spr_tex[s->tex - 1]) continue;
+        glBindTexture(GL_TEXTURE_2D, spr_tex[s->tex - 1]);
+        p_glUniform4f(spr_u_rect, s->x, s->y, s->w, s->h);
+        p_glUniform4f(spr_u_uv, s->u0, s->v0, s->u1, s->v1);
+        p_glUniform4f(spr_u_mrect, (float)s->mx, (float)s->my, s->w, s->h);
+        glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+    }
+}
+
 GfxRect gfx_fit(int out_w, int out_h, int aw, int ah) {
     GfxRect r;
     if ((long long)out_w * ah > (long long)out_h * aw) { r.h = out_h; r.w = (int)((long long)out_h * aw / ah); }
@@ -385,9 +522,10 @@ void gfx_draw(int out_w, int out_h, int filter, int game_aspect_h, float veil, f
     glViewport(0, 0, out_w, out_h);
     glClearColor(0, 0, 0, 1);
     glClear(GL_COLOR_BUFFER_BIT);
-    if (hd.active && filter != FILTER_CRT) {
-        draw_hd(g, out_h);
-        glEnable(GL_BLEND);    /* image du jeu par-dessus, transparente là où le décor HD la remplace */
+    if ((hd.active || spr_n) && filter != FILTER_CRT) {
+        if (hd.active) draw_hd(g, out_h);
+        if (spr_n) draw_sprites(g, out_h);
+        glEnable(GL_BLEND);    /* image du jeu par-dessus, transparente là où le décor ou un sprite HD la remplace */
         glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     }
     switch (filter) {

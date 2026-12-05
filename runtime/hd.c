@@ -208,6 +208,8 @@ int hd_compose(const uint8_t *fb, const uint8_t *dac, uint8_t *mask, HdFrame *ou
         for (i = 0; i < s->parts; i++) png_ptr[i] = s->png[i];
         for (i = 0; i < s->parts; i++) out->png[i] = png_ptr[i];
         out->offset = best_off;
+        out->bg = s->pix + best_off;
+        out->bg_stride = w;
     }
     return 1;
 }

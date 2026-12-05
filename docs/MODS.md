@@ -14,13 +14,15 @@ mods/
       LOC01.png            décor HD de LOC01.PCX
       LOC03A.png           pièce en plusieurs morceaux : un PNG par morceau
       LOC03B.png
+      SHEETS/BUD_1.png     planche de sprites HD (personnages, objets, curseur)
+      SPRITES/A01_04.png   sprites HD d'un fichier SPR
   voix_fr/
     files/
       SPEECH/SAM0001.WAV   remplace le fichier du jeu de même chemin
 ```
 
 - `files/` : chaque fichier remplace celui du jeu qui a le même chemin relatif. La casse est indifférente. Tout fichier que le jeu ouvre en lecture peut être remplacé : images, sons, textes, etc.
-- `hd/` : images HD des décors (voir plus bas). Le nom est celui du PCX d'origine, avec l'extension `.png`.
+- `hd/` : images HD des décors (voir plus bas). Le nom est celui du PCX d'origine, avec l'extension `.png`. `hd/SHEETS/` et `hd/SPRITES/` : sprites HD (voir « Sprites HD »).
 - Les mods sont appliqués dans l'ordre alphabétique de leur nom de dossier. Pour un même fichier, **le dernier l'emporte**. Préfixez par exemple `10_`, `20_` pour fixer l'ordre.
 - Un dossier dont le nom commence par `_` ou `.` est ignoré, ce qui permet de mettre un mod de côté.
 - `[mods] disabled=nom1,nom2` désactive des mods sans les déplacer. `[mods] enabled=0` ou `--sans-mods` les désactive tous.
@@ -45,7 +47,7 @@ description=Décors agrandis ×4 avec Real-ESRGAN
 
 ## Pack HD
 
-Le pack HD remplace à l'écran les **décors** du jeu par des images haute définition, à n'importe quelle résolution. Le jeu continue de tourner en 320×200 : personnages, objets animés, curseur, panneau d'actions et textes restent les siens et sont posés par-dessus le décor HD.
+Le pack HD remplace à l'écran les **décors** du jeu par des images haute définition, à n'importe quelle résolution, et, si le pack en fournit, les **sprites** : personnages, objets animés, curseur (voir « Sprites HD »). Le jeu continue de tourner en 320×200 : le panneau d'actions, les textes et ce que le pack ne fournit pas restent les siens et sont posés par-dessus.
 
 ### Fonctionnement
 
@@ -54,7 +56,7 @@ Le pack HD remplace à l'écran les **décors** du jeu par des images haute déf
 3. Chaque pixel de l'écran identique au pixel du décor d'origine laisse voir l'image HD. Les autres pixels (personnages, objets, panneau) restent ceux du jeu.
 4. Les fondus de palette (entrée et sortie de pièce, nuit…) sont appliqués à l'image HD.
 
-Le moteur n'a besoin d'aucune connaissance du jeu, et un pack incomplet fonctionne : un décor sans PNG reste en 320×200. Les filtres `nearest`, `smooth` et `xbr` s'appliquent à la couche du jeu. Le filtre `crt` affiche l'image d'origine, sans le pack HD. L'option « Décors HD (mods) » du menu F12 (clé `hd_pack`) active ou coupe le pack en cours de partie.
+Le moteur n'a besoin d'aucune connaissance du jeu, et un pack incomplet fonctionne : un décor sans PNG reste en 320×200. Les filtres `nearest`, `smooth` et `xbr` s'appliquent à la couche du jeu. Le filtre `crt` affiche l'image d'origine, sans le pack HD. Dans le menu F12, « Pack HD (mods) » (clé `hd_pack`) active ou coupe tout le pack en cours de partie ; en dessous, « Décors HD » (`hd_decors`) et « Personnages et objets HD » (`hd_sprites`) coupent une partie seulement, par exemple pour garder les décors HD avec les sprites d'origine.
 
 ### Règles pour les images
 
@@ -62,7 +64,7 @@ Le moteur n'a besoin d'aucune connaissance du jeu, et un pack incomplet fonction
 - Taille libre, ratio 16:10 : 1280×800 (×4) est un bon choix, 2560×1600 fonctionne aussi. Toutes les images d'une même pièce doivent avoir la même taille.
 - PNG 8 ou 16 bits : RVB, RVBA, niveaux de gris ou palette, non entrelacé. Le canal alpha est ignoré.
 - Si un mod remplace un PCX par `files/`, l'image HD de même nom est calée sur le PCX remplacé : un mod qui redessine un décor doit fournir aussi son PNG HD, ou être utilisé sans pack HD.
-- Les zones où le jeu dessine des objets animés avec leur propre fond (horloge, lampe…) restent en basse résolution : c'est le jeu qui y dessine.
+- Les zones où le jeu dessine des objets animés avec leur propre fond (horloge, lampe…) restent en basse résolution sans sprites HD : c'est le jeu qui y dessine.
 
 ### Créer un pack avec Upscayl
 
@@ -84,9 +86,41 @@ python tools/hd_export.py ..\extracted\iso\TUCKER export_png
 
 Cette commande exporte les décors en PNG 320×200. Agrandissez-les avec l'outil de votre choix (retouche à la main, waifu2x, ESRGAN…), puis déposez-les dans `mods/<nom>/hd/` sous le même nom. `--echelle 2` ou `--echelle 4` produit directement un agrandissement Scale2x, sans flou, pour essayer un pack tout de suite. `--motif` choisit les fichiers (par défaut `LOC*`).
 
+## Sprites HD
+
+Les sprites (personnages, objets, curseur) sont dessinés par le jeu à partir de deux sortes d'images, que le moteur reconnaît au moment du dessin :
+
+- les **planches PCX** découpées par le jeu (`BUD_1.PCX` à `BUD_6.PCX` pour Bud, `SCROBJ*.PCX` pour les objets des pièces, `POINTER.PCX` pour le curseur…) : image HD `hd/SHEETS/NOM.png`, même cadrage que la planche 320×200 (1280×800 pour ×4) ;
+- les **fichiers SPR** (animations des autres personnages, `A01_04.SPR`…) : leurs images sont rangées dans une planche dont la mise en page est fixée par le moteur, `hd/SPRITES/NOM.png` (et `NOM_P1.png`, `NOM_P2.png`… si elle dépasse une page de 1024×1024). Seul `hd_export.py` sait produire cette mise en page.
+
+### Fonctionnement
+
+1. Chaque sprite dessiné par le jeu est noté avec sa planche et son rectangle d'origine.
+2. À chaque image, le moteur cherche, pixel par pixel, le dernier sprite encore visible : ce qui a été dessiné par-dessus ensuite (premier plan, autre sprite, texte) reste au jeu.
+3. Le sprite HD est dessiné sur le décor HD à la place du sprite d'origine. Ses couleurs suivent la palette du jeu à cet instant : les planches d'objets servent à toutes les pièces d'une partie, chacune avec sa palette, et les fondus changent la palette. L'écart entre la palette de l'export et celle du jeu est corrigé par indice d'origine, et lissé sur l'image HD.
+4. Un objet dessiné avec son propre fond (rectangle opaque) rend au décor HD la partie de ce fond qui a la couleur du décor d'origine.
+5. Les images HD sont lues et compressées (DXT5) par un fil de chargement : un sprite qui apparaît est dessiné en basse résolution le temps du chargement (quelques dizaines de millisecondes), sans à-coup. Les planches les moins récemment vues sont libérées au-delà de 48 Mo de textures.
+
+Un sprite sans image HD reste tel que le jeu l'a dessiné. Une image HD dont la taille ne correspond pas à l'export (autre mise en page) est ignorée, avec un message « à réexporter » dans le journal.
+
+### Créer les sprites HD
+
+```
+python tools/hd_export.py ..\extracted\iso\TUCKER mods\hd_upscayl\hd --sans-decors --planches --sprites --upscayl
+```
+
+- `--planches [MOTIF]` exporte les planches PCX dans `SHEETS/`. Motif par défaut : `BUD_*,BUDL00_*,PEG_*,MAC_*,SCROBJ*,PANOBJS*,POINTER,CHARSET*,CHAR2,CLIO*,COGS*`.
+- `--sprites [MOTIF]` exporte les fichiers SPR dans `SPRITES/` (par défaut tous).
+- `--sans-decors` n'exporte pas les décors (déjà faits).
+- Les pixels transparents sont exportés avec la couleur de leurs voisins, pour que l'agrandissement ne fasse pas de liseré sombre ; le canal alpha garde la transparence.
+- Il faut `numpy` (`pip install numpy`).
+- **Utilisez le même modèle Upscayl que pour les décors**, dans le même mod : deux modèles différents n'agrandissent pas les couleurs de la même façon, et le fond des objets se verrait en rectangle sur le décor.
+- Les planches d'objets ont leur propre palette, différente de celle des pièces : l'agrandissement est fait avec cette palette, puis corrigé en jeu. Le résultat est fidèle pour les couleurs, un peu moins pour les contours des objets dont la palette diffère beaucoup.
+
 ## Pour le launcher
 
 - Lister les mods : sous-dossiers de `mods/` dont le nom ne commence ni par `_` ni par `.`, avec `mod.ini` pour le nom affiché. Un mod a des décors HD s'il contient `hd/*.png`.
 - Activer ou désactiver un mod : écrire la liste dans `[mods] disabled` de `settings.ini`. La liste est prise en compte au lancement suivant.
-- Pack HD on/off : clé `[display] hd_pack`, également réglable en jeu (F12).
+- Pack HD on/off : clé `[display] hd_pack`, également réglable en jeu (F12). Sous-réglages : `hd_decors` (décors HD) et `hd_sprites` (personnages et objets HD), sans effet si `hd_pack=0`.
+- Un mod a des sprites HD s'il contient `hd/SHEETS/*.png` ou `hd/SPRITES/*.png`.
 - Options pour une seule session : `--mods DOSSIER`, `--sans-mods`, `--sans-hd`.

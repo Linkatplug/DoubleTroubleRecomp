@@ -17,6 +17,8 @@ typedef struct {
     const char *png[HD_MAX_PARTS]; /* chemins des PNG HD */
     int offset;                    /* défilement : colonne d'origine affichée à gauche de l'écran */
     float tint[3];                 /* multiplicateur de couleur (fondus) */
+    const uint8_t *bg;             /* décor d'origine sous l'écran (indices), ligne y = bg + y * bg_stride */
+    int bg_stride;
 } HdFrame;
 
 void hd_set_enabled(int on);

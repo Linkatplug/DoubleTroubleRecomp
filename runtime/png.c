@@ -87,21 +87,17 @@ static int codes(Inflate *s, const Huff *lit, const Huff *dist) {
     }
 }
 
-static int block_fixed(Inflate *s) {
-    static Huff lit, dist;
-    static int built;
-    if (!built) {
-        uint8_t l[320];
-        int i;
-        for (i = 0; i < 144; i++) l[i] = 8;
-        for (; i < 256; i++) l[i] = 9;
-        for (; i < 280; i++) l[i] = 7;
-        for (; i < 288; i++) l[i] = 8;
-        huff_build(&lit, l, 288);
-        for (i = 0; i < 30; i++) l[i] = 5;
-        huff_build(&dist, l, 30);
-        built = 1;
-    }
+static int block_fixed(Inflate *s) {   /* tables construites à chaque bloc : aucun état partagé (fil de chargement) */
+    Huff lit, dist;
+    uint8_t l[320];
+    int i;
+    for (i = 0; i < 144; i++) l[i] = 8;
+    for (; i < 256; i++) l[i] = 9;
+    for (; i < 280; i++) l[i] = 7;
+    for (; i < 288; i++) l[i] = 8;
+    huff_build(&lit, l, 288);
+    for (i = 0; i < 30; i++) l[i] = 5;
+    huff_build(&dist, l, 30);
     return codes(s, &lit, &dist);
 }
 

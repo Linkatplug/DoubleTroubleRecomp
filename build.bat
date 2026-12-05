@@ -22,12 +22,12 @@ if not exist build\obj mkdir build\obj
 
 set CFLAGS=/nologo /O2 /GS- /W3 /wd4146 /wd4244 /wd4018 /wd4102 /wd4101 /wd4189 /MP /utf-8 /Iruntime /Ibuild\gen_tucker /Ibuild\gen_intro /I%SDL%\include /D_CRT_SECURE_NO_WARNINGS /Fobuild\obj\
 cl %CFLAGS% /c runtime\cpu.c runtime\fpu.c runtime\loader.c runtime\dos.c runtime\machine.c runtime\audio.c runtime\ail.c runtime\menu.c runtime\mods.c runtime\hd.c runtime\png.c runtime\sprites.c runtime\overrides.c runtime\main.c build\gen_tucker\*.c build\gen_intro\*.c || exit /b 1
-cl %CFLAGS% /c runtime\host_headless.c runtime\host_sdl.c runtime\gfx_gl.c || exit /b 1
+cl %CFLAGS% /c runtime\host_headless.c runtime\host_sdl.c runtime\gfx_gl.c runtime\hd_sprites.c runtime\dxt.c || exit /b 1
 
 if not exist build\lib mkdir build\lib
 lib /nologo /OUT:build\lib\jeu.lib build\obj\cpu.obj build\obj\fpu.obj build\obj\loader.obj build\obj\dos.obj build\obj\machine.obj build\obj\audio.obj build\obj\ail.obj build\obj\menu.obj build\obj\mods.obj build\obj\hd.obj build\obj\png.obj build\obj\sprites.obj build\obj\overrides.obj build\obj\main.obj build\obj\tucker_*.obj build\obj\intro_*.obj || exit /b 1
 
 link /nologo /STACK:67108864 /OUT:build\tucker_headless.exe build\obj\host_headless.obj build\lib\jeu.lib || exit /b 1
-link /nologo /STACK:67108864 /SUBSYSTEM:CONSOLE /OUT:build\tucker.exe build\obj\host_sdl.obj build\obj\gfx_gl.obj build\lib\jeu.lib %SDL%\lib\x64\SDL2.lib opengl32.lib || exit /b 1
+link /nologo /STACK:67108864 /SUBSYSTEM:CONSOLE /OUT:build\tucker.exe build\obj\host_sdl.obj build\obj\gfx_gl.obj build\obj\hd_sprites.obj build\obj\dxt.obj build\lib\jeu.lib %SDL%\lib\x64\SDL2.lib opengl32.lib || exit /b 1
 copy /y %SDL%\lib\x64\SDL2.dll build\ >nul
 echo OK : build\tucker.exe et build\tucker_headless.exe

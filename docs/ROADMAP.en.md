@@ -25,7 +25,7 @@ INTRO.EXE stays local (`build/`). Mods replace files at runtime, never touching 
 - [x] Mods (`mods/`) and HD background pack (Upscayl or any tool)
 - [x] Launcher (Rust): game, requirements, build, settings, filter preview, saved games, mods
 - [x] Complete guide in French and English, wiki
-- [ ] HD sprites *(in progress: decoding `.SPR` files)*
+- [x] HD sprites: characters, objects, cursor (`tools/hd_export.py --planches --sprites`)
 - [ ] Cutscenes: streamed intro audio, sequences *(in progress)*
 - [ ] Full playthrough from start to end, without crashes
 
@@ -38,7 +38,8 @@ INTRO.EXE stays local (`build/`). Mods replace files at runtime, never touching 
 - [x] **Selectable filters**: sharp, smooth (integer scale, softened edges), xBR, CRT
 - [x] **HD background pack**: backgrounds upscaled (Upscayl or any tool), loaded instead of the
       originals, created from the launcher
-- [ ] **HD sprites**: characters and objects (`.SPR`, `BUD_*`, `SCROBJ*`, `PANOBJS*`) *(in progress)*
+- [x] **HD sprites**: characters and objects (`.SPR`, `BUD_*`, `SCROBJ*`, `PANOBJS*`), colors
+      following the game palette, separate switch in F12
 - [ ] **Original ↔ HD toggle in game with F10**, with a crossfade (same as "HD backgrounds" in
       F12, saved in `hd_pack`). The game only uses F10 in debug mode: the host intercepts it and
       does not pass it on

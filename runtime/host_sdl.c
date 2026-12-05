@@ -16,6 +16,7 @@
 #include "menu.h"
 #include "gfx.h"
 #include "hd.h"
+#include "hd_sprites.h"
 #include "mods.h"
 #include "png.h"
 
@@ -109,7 +110,7 @@ static void apply_display(void) {
         SDL_SetWindowPosition(win, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
     }
     if (settings.vsync != done_vsync) SDL_GL_SetSwapInterval(settings.vsync ? 1 : 0);
-    hd_set_enabled(settings.hd_pack);
+    hd_set_enabled(settings.hd_pack && settings.hd_decors);
     redraw = 1;
     done_scale = settings.window_scale; done_fmt = settings.aspect_43; done_full = settings.fullscreen;
     done_vsync = settings.vsync;
@@ -265,6 +266,7 @@ int host_init(int argc, char **argv) {
     if (!ovl_px) return 0;
     apply_display();
     init_mods();
+    hds_init();
     menu_draw_toast(ovl_px, "F12 : réglages");
     gfx_set_overlay(ovl_px, MENU_W, MENU_H);
     SDL_ShowCursor(SDL_DISABLE);                         /* le jeu dessine son propre curseur */
@@ -284,6 +286,7 @@ int host_init(int argc, char **argv) {
 
 void host_shutdown(void) {
     if (adev) SDL_CloseAudioDevice(adev);
+    hds_shutdown();
     gfx_shutdown();
     hd_reset();
     mods_shutdown();
@@ -307,8 +310,9 @@ void host_frame(void) {
     uint32_t pal[256];
     const uint8_t *src = M + VGA_BASE;
     float toast = 0;
-    int i, hd_on = 0;
-    HdFrame hf;
+    int i, hd_on = 0, nspr;
+    HdFrame hf = {0};
+    if (hds_poll()) redraw = 1;                           /* une image de sprites HD vient d'être chargée */
     if (SDL_GetWindowFlags(win) & (SDL_WINDOW_MINIMIZED | SDL_WINDOW_HIDDEN)) { redraw = 1; return; }
     if (!redraw && !toast_t0 && !memcmp(last_fb, src, sizeof last_fb) && !memcmp(last_dac, vga_dac, sizeof last_dac))
         return;
@@ -323,7 +327,10 @@ void host_frame(void) {
         if (hf.set_id != hd_loaded_id) { hd_loaded_id = hf.set_id; hd_loaded_ok = load_hd_set(&hf); }
         hd_on = hd_loaded_ok;
     }
-    if (hd_on) for (i = 0; i < 320 * 200; i++) px[i] = (pal[src[i]] & 0xffffffu) | (uint32_t)mask[i] << 24;
+    if (!hd_on) memset(mask, 255, sizeof mask);
+    nspr = hds_compose(src, vga_dac, mask, hd_on ? hf.bg : NULL, hf.bg_stride,
+                       settings.filter != FILTER_CRT && settings.hd_pack && settings.hd_sprites);
+    if (hd_on || nspr) for (i = 0; i < 320 * 200; i++) px[i] = (pal[src[i]] & 0xffffffu) | (uint32_t)mask[i] << 24;
     else for (i = 0; i < 320 * 200; i++) px[i] = pal[src[i]];
     gfx_set_game(px, 320, 200);
     gfx_hd_frame(hd_on, hd_on ? hf.parts : 0, hd_on ? hf.offset : 0, hd_on ? hf.tint : NULL);

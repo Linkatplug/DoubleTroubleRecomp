@@ -30,6 +30,8 @@ filter=xbr
 aspect_43=1
 vsync=0
 hd_pack=1
+hd_decors=1
+hd_sprites=1
 
 [audio]
 master_volume=100
@@ -54,7 +56,9 @@ disabled=
 | `filter` | `nearest`, `smooth`, `xbr`, `crt` | `nearest` | Filtre d'image (voir ci-dessous) |
 | `aspect_43` | `0` / `1` | `1` | `1` : image 320×200 étirée en 4:3, comme sur un écran VGA. `0` : pixels carrés (16:10) |
 | `vsync` | `0` / `1` | `0` | Synchronisation verticale |
-| `hd_pack` | `0` / `1` | `1` | Décors HD fournis par les mods (voir [MODS.md](MODS.md)). Sans effet si aucun mod ne fournit d'images HD, et avec le filtre `crt` |
+| `hd_pack` | `0` / `1` | `1` | Pack HD fourni par les mods (voir [MODS.md](MODS.md)) : interrupteur général des deux clés suivantes. Sans effet si aucun mod ne fournit d'images HD, et avec le filtre `crt` |
+| `hd_decors` | `0` / `1` | `1` | Décors HD du pack |
+| `hd_sprites` | `0` / `1` | `1` | Personnages, objets et curseur HD du pack (sprites) |
 
 Filtres :
 
@@ -84,7 +88,7 @@ Les volumes sont des pourcentages de curseur. Le mixeur applique une courbe quad
 | `dir` | chemin | vide | Dossier des mods. Vide : `mods` à côté de l'exécutable, sinon `mods` dans le dossier parent (cas de `build\tucker.exe`), sinon `mods` dans le dossier courant |
 | `disabled` | noms séparés par des virgules | vide | Mods (noms de dossiers) à ignorer, par exemple `disabled=hd_upscayl,voix_fr` |
 
-Les mods sont lus au démarrage : un changement de `[mods]` prend effet au lancement suivant. `hd_pack`, lui, s'applique tout de suite depuis le menu F12. Le format des mods est décrit dans [MODS.md](MODS.md).
+Les mods sont lus au démarrage : un changement de `[mods]` prend effet au lancement suivant. `hd_pack`, `hd_decors` et `hd_sprites`, eux, s'appliquent tout de suite depuis le menu F12. Le format des mods est décrit dans [MODS.md](MODS.md).
 
 ## Ligne de commande
 

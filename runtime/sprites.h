@@ -20,7 +20,7 @@
 
 #define SPR_PAGE_W 1024          /* largeur maximale d'une page de planche SPR, en pixels d'origine */
 #define SPR_PAGE_H 1024
-#define SPR_PAD 4                /* marge transparente autour de chaque image dans une planche SPR */
+#define SPR_PAD 8                /* marge transparente autour de chaque image dans une planche SPR */
 
 typedef struct {
     char key[40];                /* image HD sans extension, relative à hd/ (SPRITES\A01_01, SHEETS\BUD_1) */

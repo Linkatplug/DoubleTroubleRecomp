@@ -18,7 +18,9 @@ typedef struct {
     int filter;             /* FILTER_* */
     int aspect_43;          /* 1 = 320×200 étiré en 4:3 comme sur un écran VGA, 0 = pixels carrés */
     int vsync;              /* 0/1 */
-    int hd_pack;            /* 0/1 : décors HD des mods (pack HD) */
+    int hd_pack;            /* 0/1 : pack HD des mods (interrupteur général des deux suivants) */
+    int hd_decors;          /* 0/1 : décors HD */
+    int hd_sprites;         /* 0/1 : personnages et objets HD (sprites) */
     int mods_enabled;       /* 0/1 : 0 = aucun mod (ni fichiers remplacés, ni pack HD) */
     char mods_dir[260];     /* dossier des mods ; vide = « mods » à côté de l'exécutable */
     char mods_disabled[512];/* noms de mods désactivés, séparés par des virgules */

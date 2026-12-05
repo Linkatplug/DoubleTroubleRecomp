@@ -19,3 +19,25 @@ void gfx_draw(int out_w, int out_h, int filter, int game_aspect_h, float veil, f
 int gfx_hd_load(int part, const uint32_t *argb, int w, int h);   /* 0 si l'image est trop grande pour le GPU */
 /* état de l'image suivante : offset = colonne d'origine affichée à gauche ; tint = facteur de couleur (fondus) */
 void gfx_hd_frame(int active, int parts, int offset, const float tint[3]);
+
+/* Sprites HD : une texture par image HD (planche de sprites), puis la liste des sprites de l'image suivante,
+ * dessinés dans l'ordre sur le décor, sous l'image du jeu. */
+#define GFX_SPR_TEX 128                  /* textures de sprites chargées en même temps */
+#define GFX_SPR_MAX 160                  /* sprites par image */
+#define GFX_MASK_W 1024                  /* atlas : un texel RGBA par pixel d'origine */
+#define GFX_MASK_H 1024
+typedef struct {
+    int tex;                             /* poignée de gfx_spr_tex_load */
+    float x, y, w, h;                    /* rectangle à l'écran, en pixels d'origine 320×200 */
+    float u0, v0, u1, v1;                /* même rectangle dans la texture (0..1) */
+    int mx, my;                          /* coin du sprite dans l'atlas (w × h texels) */
+} GfxSprite;
+int gfx_spr_tex_load(const uint32_t *argb, int w, int h);   /* poignée > 0, ou 0 (trop grande, plus de place) */
+/* même chose avec une image déjà compressée en DXT5 (dxt5_mips), si gfx_spr_dxt_supported() */
+int gfx_spr_dxt_supported(void);
+int gfx_spr_tex_load_dxt5(const uint8_t *data, int w, int h, int levels);
+void gfx_spr_tex_free(int tex);
+/* atlas : GFX_MASK_W texels de large (octets R, G, B, A), mask_rows lignes utiles ; par pixel d'origine,
+ * A = 255 si le sprite HD peut s'y montrer, RGB = (correction de couleur + 255) / 2, la correction étant
+ * couleur de la palette du jeu - couleur de l'export ; n = 0 : pas de sprite HD */
+void gfx_spr_frame(const GfxSprite *list, int n, const uint8_t *atlas, int mask_rows);
