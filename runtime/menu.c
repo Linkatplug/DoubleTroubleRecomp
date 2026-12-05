@@ -27,30 +27,42 @@ void settings_defaults(void) {
     settings.filter = FILTER_NEAREST;
     settings.aspect_43 = 1;
     settings.vsync = 0;
+    settings.hd_pack = 1;
+    settings.mods_enabled = 1;
+    settings.mods_dir[0] = 0;
+    settings.mods_disabled[0] = 0;
 }
 
 static int clampi(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v; }
 
-/* une entrée par clé du fichier ; names : valeurs textuelles (sinon entier) */
+/* une entrée par clé du fichier ; names : valeurs textuelles (sinon entier) ; str : clé texte libre */
 static const struct {
     const char *section, *key;
     int *val;
     int lo, hi;
     const char *const *names;
+    char *str;
+    size_t str_n;
 } keys[] = {
     {"display", "fullscreen", &settings.fullscreen, 0, 1, NULL},
     {"display", "window_scale", &settings.window_scale, 1, 16, NULL},
     {"display", "filter", &settings.filter, 0, FILTER_COUNT - 1, filter_names},
     {"display", "aspect_43", &settings.aspect_43, 0, 1, NULL},
     {"display", "vsync", &settings.vsync, 0, 1, NULL},
+    {"display", "hd_pack", &settings.hd_pack, 0, 1, NULL},
     {"audio", "master_volume", &settings.vol[VOL_GENERAL], 0, 100, NULL},
     {"audio", "music_volume", &settings.vol[VOL_MUSIQUE], 0, 100, NULL},
     {"audio", "voice_volume", &settings.vol[VOL_VOIX], 0, 100, NULL},
     {"audio", "sfx_volume", &settings.vol[VOL_BRUITAGES], 0, 100, NULL},
+    {"mods", "enabled", &settings.mods_enabled, 0, 1, NULL},
+    {"mods", "dir", NULL, 0, 0, NULL, settings.mods_dir, sizeof settings.mods_dir},
+    {"mods", "disabled", NULL, 0, 0, NULL, settings.mods_disabled, sizeof settings.mods_disabled},
 };
 #define N_KEYS ((int)(sizeof keys / sizeof keys[0]))
 
 static int file_val[N_KEYS], override_val[N_KEYS], overridden[N_KEYS];
+static char file_str[N_KEYS][512], override_str[N_KEYS][512];
+int menu_hd_available;
 
 static char *trim(char *s) {
     char *e;
@@ -60,16 +72,25 @@ static char *trim(char *s) {
     return s;
 }
 
-static int find_key(const char *k) {
+/* clé « nom » (section quelconque) ou « section.nom » ; section != NULL : dans cette section seulement */
+static int find_key_in(const char *section, const char *k) {
     int i;
-    for (i = 0; i < N_KEYS; i++) if (!strcmp(k, keys[i].key)) return i;
+    const char *dot = section ? NULL : strchr(k, '.');
+    for (i = 0; i < N_KEYS; i++) {
+        if (dot) {
+            if (strlen(keys[i].section) == (size_t)(dot - k) && !strncmp(k, keys[i].section, (size_t)(dot - k)) &&
+                !strcmp(dot + 1, keys[i].key)) return i;
+        } else if (!strcmp(k, keys[i].key) && (!section || !strcmp(section, keys[i].section))) return i;
+    }
     return -1;
 }
+static int find_key(const char *k) { return find_key_in(NULL, k); }
 
 /* valeur textuelle → entier borné ; -1 si invalide */
 static int parse_value(int i, const char *v, int *out) {
     char *end;
     long n;
+    if (keys[i].str) return 0;
     if (keys[i].names) {
         int j;
         for (j = 0; j <= keys[i].hi; j++) if (!strcmp(v, keys[i].names[j])) { *out = j; return 1; }
@@ -103,19 +124,27 @@ const char *settings_default_path(void) {
     return "settings.ini";
 }
 
+static void set_str(int i, const char *v) { snprintf(keys[i].str, keys[i].str_n, "%s", v); }
+
 int settings_load(const char *path) {
-    char line[512];
+    char line[700], section[64] = "";
     int i;
     FILE *f = fopen(path, "r");
-    for (i = 0; i < N_KEYS; i++) file_val[i] = *keys[i].val;
+    for (i = 0; i < N_KEYS; i++) {
+        if (keys[i].str) snprintf(file_str[i], sizeof file_str[i], "%s", keys[i].str);
+        else file_val[i] = *keys[i].val;
+    }
     if (!f) return 0;
     while (fgets(line, sizeof line, f)) {
-        char *eq = strchr(line, '='), *k = trim(line);
+        char *k = trim(line), *eq;
         int v;
-        if (!eq || *k == '#' || *k == ';' || *k == '[') continue;
+        if (*k == '[') { char *e = strchr(k, ']'); if (e) *e = 0; snprintf(section, sizeof section, "%s", k + 1); continue; }
+        if (!(eq = strchr(k, '=')) || *k == '#' || *k == ';') continue;
         *eq = 0;
-        i = find_key(trim(k));
-        if (i >= 0 && parse_value(i, trim(eq + 1), &v)) *keys[i].val = file_val[i] = v;
+        i = find_key_in(section, trim(k));
+        if (i < 0) continue;
+        if (keys[i].str) { set_str(i, trim(eq + 1)); snprintf(file_str[i], sizeof file_str[i], "%s", keys[i].str); }
+        else if (parse_value(i, trim(eq + 1), &v)) *keys[i].val = file_val[i] = v;
     }
     fclose(f);
     return 1;
@@ -123,8 +152,14 @@ int settings_load(const char *path) {
 
 int settings_override(const char *key, const char *value) {
     int i = find_key(key), v;
-    if (i < 0 || !parse_value(i, value, &v)) return 0;
-    *keys[i].val = override_val[i] = v;
+    if (i < 0) return 0;
+    if (keys[i].str) {
+        set_str(i, value);
+        snprintf(override_str[i], sizeof override_str[i], "%s", keys[i].str);
+    } else {
+        if (!parse_value(i, value, &v)) return 0;
+        *keys[i].val = override_val[i] = v;
+    }
     overridden[i] = 1;
     return 1;
 }
@@ -144,7 +179,7 @@ static void make_parent_dir(const char *path) {
  * seules les valeurs des clés connues changent ; les clés absentes sont ajoutées à leur section. */
 #define MAX_LINES 400
 int settings_save(const char *path) {
-    static char lines[MAX_LINES][512];
+    static char lines[MAX_LINES][600];
     int n = 0, i, j, written[N_KEYS] = {0};
     char cur_section[64] = "";
     FILE *f = fopen(path, "r");
@@ -161,17 +196,19 @@ int settings_save(const char *path) {
     }
     /* valeur à écrire : celle du joueur, sauf réglage imposé en ligne de commande et inchangé depuis */
 #define OUT_VAL(i) (overridden[i] && *keys[i].val == override_val[i] ? file_val[i] : *keys[i].val)
+#define OUT_STR(i) (overridden[i] && !strcmp(keys[i].str, override_str[i]) ? file_str[i] : keys[i].str)
     for (i = 0; i < n; i++) {
-        char tmp[512], *k, *eq;
+        char tmp[600], *k, *eq;
         snprintf(tmp, sizeof tmp, "%s", lines[i]);
         k = trim(tmp);
         if (*k == '[') { char *e = strchr(k, ']'); if (e) *e = 0; snprintf(cur_section, sizeof cur_section, "%s", k + 1); continue; }
         if (*k == '#' || *k == ';' || !(eq = strchr(k, '='))) continue;
         *eq = 0;
-        j = find_key(trim(k));
-        if (j >= 0) {
-            char v[64];
-            format_value(j, OUT_VAL(j), v, sizeof v);
+        j = find_key_in(cur_section, trim(k));
+        if (j >= 0 && !written[j]) {
+            char v[512];
+            if (keys[j].str) snprintf(v, sizeof v, "%s", OUT_STR(j));
+            else format_value(j, OUT_VAL(j), v, sizeof v);
             snprintf(lines[i], sizeof lines[0], "%s=%s", keys[j].key, v);
             written[j] = 1;
         }
@@ -179,10 +216,10 @@ int settings_save(const char *path) {
     /* clés manquantes : à la fin de leur section, ou dans une nouvelle section en fin de fichier */
     for (j = 0; j < N_KEYS; j++) {
         int at = -1, in = 0;
-        char v[64];
+        char v[512];
         if (written[j]) continue;
         for (i = 0; i < n; i++) {
-            char tmp[512], *k;
+            char tmp[600], *k;
             snprintf(tmp, sizeof tmp, "%s", lines[i]);
             k = trim(tmp);
             if (*k == '[') {
@@ -200,12 +237,14 @@ int settings_save(const char *path) {
         }
         if (n + 1 > MAX_LINES) break;
         memmove(lines[at + 1], lines[at], (size_t)(n - at) * sizeof lines[0]);
-        format_value(j, OUT_VAL(j), v, sizeof v);
+        if (keys[j].str) snprintf(v, sizeof v, "%s", OUT_STR(j));
+        else format_value(j, OUT_VAL(j), v, sizeof v);
         snprintf(lines[at], sizeof lines[0], "%s=%s", keys[j].key, v);
         n++;
         written[j] = 1;
     }
 #undef OUT_VAL
+#undef OUT_STR
     f = fopen(path, "w");
     if (!f) { make_parent_dir(path); f = fopen(path, "w"); }
     if (!f) return 0;
@@ -368,11 +407,13 @@ static Item items[] = {
     {"Filtre d'image", IT_CHOICE, &settings.filter, 0, FILTER_COUNT - 1, 1, filter_labels},
     {"Format d'origine 4:3", IT_SWITCH, &settings.aspect_43, 0, 1, 1, NULL},
     {"Synchro verticale", IT_SWITCH, &settings.vsync, 0, 1, 1, NULL},
+    {"Décors HD (mods)", IT_SWITCH, &settings.hd_pack, 0, 1, 1, NULL},
     {NULL, IT_BUTTONS, NULL, 0, 1, 1, NULL},
 };
 #define N_ITEMS ((int)(sizeof items / sizeof items[0]))
 #define FIRST_DISPLAY 4
 #define ITEM_SCALE 5
+#define ITEM_HD 9
 
 static int sel, button, dragging = -1, max_scale = 4, last_mx = -1, last_my = -1;
 
@@ -380,7 +421,7 @@ static int sel, button, dragging = -1, max_scale = 4, last_mx = -1, last_my = -1
 #define PANEL_X0 150
 #define PANEL_X1 810
 #define PANEL_Y0 40
-#define PANEL_Y1 680
+#define PANEL_Y1 700
 #define ROW_H 40
 #define CTRL_X0 (PANEL_X0 + 330)
 #define CTRL_X1 (PANEL_X1 - 44)
@@ -392,7 +433,7 @@ static int sel, button, dragging = -1, max_scale = 4, last_mx = -1, last_my = -1
 static int row_y(int i) {
     if (i < FIRST_DISPLAY) return 154 + i * ROW_H;
     if (i < N_ITEMS - 1) return 352 + (i - FIRST_DISPLAY) * ROW_H;
-    return 570;
+    return 610;
 }
 
 static int button_x(int b) {
@@ -574,9 +615,11 @@ void menu_draw(uint32_t *px) {
             round_rect(PANEL_X0 + 20, y + 10, PANEL_X0 + 24, y + ROW_H - 10, 2, C_ACCENT, 255);
         }
         {
-            int dim = i == ITEM_SCALE && settings.fullscreen;
-            text(&font_normal, PANEL_X0 + 44, y + (ROW_H - font_normal.height) / 2, it->label,
-                 dim ? C_MUTED : C_TEXT, 255);
+            int dim = (i == ITEM_SCALE && settings.fullscreen) || (i == ITEM_HD && !menu_hd_available);
+            int lw = text(&font_normal, PANEL_X0 + 44, y + (ROW_H - font_normal.height) / 2, it->label,
+                          dim ? C_MUTED : C_TEXT, 255);
+            if (i == ITEM_HD && !menu_hd_available)
+                text(&font_small, PANEL_X0 + 44 + lw + 14, y + (ROW_H - font_small.height) / 2, "aucun pack installé", C_MUTED, 255);
             switch (it->type) {
             case IT_SLIDER: draw_slider(y, it, active); break;
             case IT_SWITCH: draw_switch(y, *it->val, active); break;

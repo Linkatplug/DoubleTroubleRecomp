@@ -5,6 +5,8 @@
  *   lissé  : « sharp bilinear » : agrandissement entier puis bilinéaire sur le reste (pas de flou, pas de pixels inégaux)
  *   xBR    : détection de contours façon xBR niveau 2, rendue ×4 dans une texture intermédiaire, puis « lissé »
  *   CRT    : lignes de balayage dont l'épaisseur dépend de la luminosité, masque à grille, légère courbure
+ * Pack HD : les images HD du décor sont dessinées d'abord, puis l'image du jeu par-dessus, dont le canal alpha
+ * (masque de hd.c) vaut 0 là où le décor d'origine est visible. Le CRT ignore le pack HD.
  * Puis voile (menu) et surimpression. Toutes les couleurs passent par la palette VGA déjà convertie par l'hôte. */
 #include <stdio.h>
 #include <string.h>
@@ -29,7 +31,7 @@
     X(PFNGLDELETEVERTEXARRAYSPROC, glDeleteVertexArrays) X(PFNGLGENFRAMEBUFFERSPROC, glGenFramebuffers) \
     X(PFNGLBINDFRAMEBUFFERPROC, glBindFramebuffer) X(PFNGLFRAMEBUFFERTEXTURE2DPROC, glFramebufferTexture2D) \
     X(PFNGLCHECKFRAMEBUFFERSTATUSPROC, glCheckFramebufferStatus) X(PFNGLDELETEFRAMEBUFFERSPROC, glDeleteFramebuffers) \
-    X(PFNGLACTIVETEXTUREPROC, glActiveTexture)
+    X(PFNGLACTIVETEXTUREPROC, glActiveTexture) X(PFNGLGENERATEMIPMAPPROC, glGenerateMipmap)
 
 #define X(type, name) static type p_##name;
 GL_FUNCS
@@ -58,7 +60,7 @@ static const char *VS =
 static const char *FS_NEAREST = FS_HEAD
     "void main() {\n"
     "    ivec2 p = ivec2(clamp(floor(v_uv * u_src_size), vec2(0.0), u_src_size - 1.0));\n"
-    "    o_color = vec4(texelFetch(u_src, p, 0).rgb, 1.0);\n"
+    "    o_color = texelFetch(u_src, p, 0);\n"
     "}\n";
 
 /* agrandissement entier implicite, interpolation limitée à la bordure entre deux pixels source */
@@ -69,7 +71,7 @@ static const char *FS_SMOOTH = FS_HEAD
     "    vec2 c = fract(t) - 0.5;\n"
     "    vec2 r = 0.5 - 0.5 / k;\n"
     "    vec2 f = (c - clamp(c, -r, r)) * k + 0.5;\n"
-    "    o_color = vec4(texture(u_src, (floor(t) + f) / u_src_size).rgb, 1.0);\n"
+    "    o_color = texture(u_src, (floor(t) + f) / u_src_size);\n"
     "}\n";
 
 static const char *FS_OVERLAY = FS_HEAD
@@ -81,12 +83,31 @@ static const char *FS_OVERLAY = FS_HEAD
 static const char *FS_SOLID = FS_HEAD
     "void main() { o_color = u_color; }\n";
 
+/* Décor HD : jusqu'à 4 images côte à côte (320 colonnes d'origine chacune), décalées de u_offset colonnes.
+ * Les dérivées sont prises sur la coordonnée continue, pour que le niveau de mipmap ne saute pas au raccord. */
+static const char *FS_HD = FS_HEAD
+    "uniform sampler2D u_hd0, u_hd1, u_hd2, u_hd3;\n"
+    "uniform float u_offset;\n"
+    "uniform int u_parts;\n"
+    "void main() {\n"
+    "    float gx = (v_uv.x * 320.0 + u_offset) / 320.0;\n"
+    "    int i = clamp(int(floor(gx)), 0, u_parts - 1);\n"
+    "    vec2 uv = vec2(gx - float(i), v_uv.y);\n"
+    "    vec2 dx = dFdx(vec2(gx, v_uv.y)), dy = dFdy(vec2(gx, v_uv.y));\n"
+    "    vec4 c;\n"
+    "    if (i == 0) c = textureGrad(u_hd0, uv, dx, dy);\n"
+    "    else if (i == 1) c = textureGrad(u_hd1, uv, dx, dy);\n"
+    "    else if (i == 2) c = textureGrad(u_hd2, uv, dx, dy);\n"
+    "    else c = textureGrad(u_hd3, uv, dx, dy);\n"
+    "    o_color = vec4(c.rgb * u_color.rgb, 1.0);\n"
+    "}\n";
+
 /* Contours façon xBR (niveau 2) : pour chacun des 4 coins du pixel E, on compare deux sommes pondérées de
  * différences de couleur le long des deux diagonales ; si le contour traverse le coin, on mélange E avec
  * le voisin le plus proche, suivant une droite à 45°, ou à 30°/60° quand le contour se prolonge. */
 static const char *FS_XBR = FS_HEAD
     "vec3 Y[25];\n"
-    "vec3 P[25];\n"
+    "vec4 P[25];\n"
     "vec3 yuv(vec3 c) {\n"
     "    return vec3(dot(c, vec3(0.299, 0.587, 0.114)), dot(c, vec3(-0.169, -0.331, 0.5)), dot(c, vec3(0.5, -0.419, -0.081)));\n"
     "}\n"
@@ -104,10 +125,10 @@ static const char *FS_XBR = FS_HEAD
     "    for (int j = -2; j <= 2; j++)\n"
     "        for (int i = -2; i <= 2; i++) {\n"
     "            int k = (i + 2) + (j + 2) * 5;\n"
-    "            P[k] = texelFetch(u_src, clamp(base + ivec2(i, j), ivec2(0), mx), 0).rgb;\n"
-    "            Y[k] = yuv(P[k]);\n"
+    "            P[k] = texelFetch(u_src, clamp(base + ivec2(i, j), ivec2(0), mx), 0);\n"
+    "            Y[k] = yuv(P[k].rgb);\n"
     "        }\n"
-    "    vec3 res = P[12];\n"
+    "    vec4 res = P[12];\n"
     "    for (int r = 0; r < 4; r++) {\n"
     "        if (r == 0) { AX = ivec2(1, 0); AY = ivec2(0, 1); }\n"
     "        else if (r == 1) { AX = ivec2(0, 1); AY = ivec2(-1, 0); }\n"
@@ -127,10 +148,10 @@ static const char *FS_XBR = FS_HEAD
     "        float a = smoothstep(1.5 - w, 1.5 + w, fp.x + fp.y);\n"
     "        if (left) a = max(a, smoothstep(1.0 - w, 1.0 + w, 0.5 * fp.x + fp.y));\n"
     "        if (up) a = max(a, smoothstep(1.0 - w, 1.0 + w, fp.x + 0.5 * fp.y));\n"
-    "        vec3 px = df(E, F) <= df(E, H) ? P[F] : P[H];\n"
+    "        vec4 px = df(E, F) <= df(E, H) ? P[F] : P[H];\n"
     "        res = mix(res, px, a);\n"
     "    }\n"
-    "    o_color = vec4(res, 1.0);\n"
+    "    o_color = res;\n"
     "}\n";
 
 /* Écran cathodique : calcul en lumière linéaire, deux lignes source voisines dont le faisceau (gaussien)
@@ -174,13 +195,16 @@ static const char *FS_CRT = FS_HEAD
     "}\n";
 
 /* ------------------------------------------------------------------ état */
-enum { PG_NEAREST, PG_SMOOTH, PG_XBR, PG_CRT, PG_OVERLAY, PG_SOLID, PG_COUNT };
+enum { PG_NEAREST, PG_SMOOTH, PG_XBR, PG_CRT, PG_OVERLAY, PG_SOLID, PG_HD, PG_COUNT };
 typedef struct { GLuint id; GLint src, src_size, out_size, alpha, color, flip; } Prog;
 static float pass_flip = 1.f;    /* -1 : la cible est une texture intermédiaire (lue ensuite à l'endroit) */
 static Prog prog[PG_COUNT];
 static GLuint vao, tex_game, tex_ovl, tex_xbr, fbo_xbr;
 static int game_w = 320, game_h = 200;
 #define XBR_SCALE 4
+static GLuint tex_hd[GFX_HD_PARTS];
+static int hd_w[GFX_HD_PARTS];
+static struct { int active, parts, offset; float tint[3]; } hd;
 
 static GLuint compile(GLenum type, const char *body) {
     const char *src[2] = {"#version 330 core\nprecision highp float;\n", body};
@@ -238,7 +262,7 @@ static GLuint make_tex(int w, int h, GLint filter) {
 }
 
 int gfx_init(void) {
-    const char *const fs[PG_COUNT] = {FS_NEAREST, FS_SMOOTH, FS_XBR, FS_CRT, FS_OVERLAY, FS_SOLID};
+    const char *const fs[PG_COUNT] = {FS_NEAREST, FS_SMOOTH, FS_XBR, FS_CRT, FS_OVERLAY, FS_SOLID, FS_HD};
     int i;
 #define X(type, name) \
     if (!(p_##name = (type)SDL_GL_GetProcAddress(#name))) { fprintf(stderr, "[gfx] fonction GL absente : %s\n", #name); return 0; }
@@ -271,6 +295,7 @@ void gfx_shutdown(void) {
     if (tex_game) glDeleteTextures(1, &tex_game);
     if (tex_ovl) glDeleteTextures(1, &tex_ovl);
     if (tex_xbr) glDeleteTextures(1, &tex_xbr);
+    for (i = 0; i < GFX_HD_PARTS; i++) if (tex_hd[i]) glDeleteTextures(1, &tex_hd[i]);
     if (vao) p_glDeleteVertexArrays(1, &vao);
 }
 
@@ -282,6 +307,52 @@ void gfx_set_game(const uint32_t *argb, int w, int h) {
 void gfx_set_overlay(const uint32_t *argb, int w, int h) {
     glBindTexture(GL_TEXTURE_2D, tex_ovl);
     glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, w, h, GL_BGRA, GL_UNSIGNED_BYTE, argb);
+}
+
+int gfx_hd_load(int part, const uint32_t *argb, int w, int h) {
+    GLint max = 0;
+    if (part < 0 || part >= GFX_HD_PARTS) return 0;
+    hd_w[part] = 0;
+    glGetIntegerv(GL_MAX_TEXTURE_SIZE, &max);
+    if (w > max || h > max) { fprintf(stderr, "[gfx] image HD %dx%d trop grande (max %d)\n", w, h, max); return 0; }
+    if (!tex_hd[part]) glGenTextures(1, &tex_hd[part]);
+    glBindTexture(GL_TEXTURE_2D, tex_hd[part]);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_BGRA, GL_UNSIGNED_BYTE, argb);
+    p_glGenerateMipmap(GL_TEXTURE_2D);
+    hd_w[part] = w;
+    return 1;
+}
+
+void gfx_hd_frame(int active, int parts, int offset, const float tint[3]) {
+    int i;
+    hd.active = active && parts > 0 && parts <= GFX_HD_PARTS;
+    for (i = 0; hd.active && i < parts; i++) if (!hd_w[i]) hd.active = 0;
+    hd.parts = parts;
+    hd.offset = offset;
+    for (i = 0; i < 3; i++) hd.tint[i] = tint ? tint[i] : 1.f;
+}
+
+static void draw_hd(GfxRect g, int out_h) {
+    static const char *names[GFX_HD_PARTS] = {"u_hd0", "u_hd1", "u_hd2", "u_hd3"};
+    const Prog *p = &prog[PG_HD];
+    int i;
+    glViewport(g.x, out_h - g.y - g.h, g.w, g.h);
+    p_glUseProgram(p->id);
+    for (i = 0; i < GFX_HD_PARTS; i++) {
+        p_glActiveTexture(GL_TEXTURE0 + i);
+        glBindTexture(GL_TEXTURE_2D, tex_hd[i < hd.parts ? i : 0]);
+        p_glUniform1i(p_glGetUniformLocation(p->id, names[i]), i);
+    }
+    p_glActiveTexture(GL_TEXTURE0);
+    p_glUniform1f(p_glGetUniformLocation(p->id, "u_offset"), (float)hd.offset);
+    p_glUniform1i(p_glGetUniformLocation(p->id, "u_parts"), hd.parts);
+    p_glUniform4f(p->color, hd.tint[0], hd.tint[1], hd.tint[2], 1.f);
+    if (p->flip >= 0) p_glUniform1f(p->flip, 1.f);
+    glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
 }
 
 GfxRect gfx_fit(int out_w, int out_h, int aw, int ah) {
@@ -314,21 +385,30 @@ void gfx_draw(int out_w, int out_h, int filter, int game_aspect_h, float veil, f
     glViewport(0, 0, out_w, out_h);
     glClearColor(0, 0, 0, 1);
     glClear(GL_COLOR_BUFFER_BIT);
+    if (hd.active && filter != FILTER_CRT) {
+        draw_hd(g, out_h);
+        glEnable(GL_BLEND);    /* image du jeu par-dessus, transparente là où le décor HD la remplace */
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    }
     switch (filter) {
     case FILTER_SMOOTH: pass(&prog[PG_SMOOTH], tex_game, game_w, game_h, g, out_h); break;
     case FILTER_CRT: pass(&prog[PG_CRT], tex_game, game_w, game_h, g, out_h); break;
     case FILTER_XBR: {
         GfxRect f = {0, 0, game_w * XBR_SCALE, game_h * XBR_SCALE};
+        GLboolean blend = glIsEnabled(GL_BLEND);
+        glDisable(GL_BLEND);   /* l'alpha est recopié tel quel dans la texture intermédiaire */
         p_glBindFramebuffer(GL_FRAMEBUFFER, fbo_xbr);
         pass_flip = -1.f;
         pass(&prog[PG_XBR], tex_game, game_w, game_h, f, f.h);
         pass_flip = 1.f;
         p_glBindFramebuffer(GL_FRAMEBUFFER, 0);
+        if (blend) glEnable(GL_BLEND);
         pass(&prog[PG_SMOOTH], tex_xbr, f.w, f.h, g, out_h);
         break;
     }
     default: pass(&prog[PG_NEAREST], tex_game, game_w, game_h, g, out_h); break;
     }
+    glDisable(GL_BLEND);
     if (veil > 0 || overlay_alpha > 0) {
         glEnable(GL_BLEND);
         glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);

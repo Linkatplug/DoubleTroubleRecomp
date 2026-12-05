@@ -11,6 +11,8 @@
 #include <time.h>
 #include "cpu.h"
 #include "rt.h"
+#include "mods.h"
+#include "hd.h"
 
 RtConfig rt_cfg;
 
@@ -57,18 +59,26 @@ static int is_save_name(const char *base) {
     return !strncmp(base, "SAVEGM.", 7) || !strcmp(base, "NOFILES.DTA");
 }
 
-/* nom DOS -> chemin hôte ; renvoie 0 si introuvable (lecture) */
-int dos_map_path(const char *dos, char *out, size_t n, int for_write) {
-    char p[260], *s, *base;
-    const char *dirs[3];
-    int i;
+/* nom DOS -> chemin relatif dans le dossier du jeu, en majuscules (« C:\TUCKER\speech\x.wav » -> « SPEECH\X.WAV ») */
+static char *game_rel(const char *dos, char *p, size_t n) {
+    char *s;
     size_t k;
-    for (k = 0; dos[k] && k + 1 < sizeof p; k++) p[k] = (char)toupper((unsigned char)(dos[k] == '/' ? '\\' : dos[k]));
+    for (k = 0; dos[k] && k + 1 < n; k++) p[k] = (char)toupper((unsigned char)(dos[k] == '/' ? '\\' : dos[k]));
     p[k] = 0;
     s = p;
     if (s[0] && s[1] == ':') s += 2;
     while (*s == '\\') s++;
     if (!strncmp(s, "TUCKER\\", 7)) s += 7;
+    return s;
+}
+
+/* nom DOS -> chemin hôte ; renvoie 0 si introuvable (lecture). Ordre : sauvegardes, mods, jeu installé, CD, racine */
+int dos_map_path(const char *dos, char *out, size_t n, int for_write) {
+    char p[260], *s, *base;
+    const char *dirs[3];
+    int i;
+    size_t k;
+    s = game_rel(dos, p, sizeof p);
     base = strrchr(s, '\\');
     base = base ? base + 1 : s;
     if (is_save_name(base)) {
@@ -77,6 +87,10 @@ int dos_map_path(const char *dos, char *out, size_t n, int for_write) {
     }
     if (for_write) return 0;
     if (!strcmp(s, "G.IN") && rt_cfg.mute) return 0;
+    if (mods_find_file(s, out, n)) {
+        if (rt_cfg.verbose) fprintf(stderr, "[mods] %s -> %s\n", s, out);
+        return 1;
+    }
     dirs[0] = rt_cfg.hd_dir; dirs[1] = rt_cfg.cd_dir; dirs[2] = rt_cfg.root_dir;
     for (i = 0; i < 3; i++) {
         FILE *f;
@@ -114,6 +128,10 @@ static void dos_open(int create) {
             dos_error(2); return;
         }
         f = fopen(path, "rb");
+        if (f) {
+            char rel[260];
+            hd_file_opened(game_rel(name, rel, sizeof rel), path);
+        }
     }
     if (!f) { dos_error(2); return; }
     h = alloc_handle(f, create || mode != 0);
@@ -475,6 +493,7 @@ void dos_reset(void) {
     int i;
     for (i = 5; i < NFILES; i++) if (files[i]) { fclose(files[i]); files[i] = NULL; }
     memset(file_writable, 0, sizeof file_writable);
+    hd_reset();
     memset(sel_tab_base, 0, sizeof sel_tab_base);
     memset(sel_used, 0, sizeof sel_used);
     memset(pm_vec_off, 0, sizeof pm_vec_off);

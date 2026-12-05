@@ -14,9 +14,9 @@ Le jeu (`build\tucker.exe`), son menu en jeu (touche **F12**) et le launcher lis
 ## Format
 
 - Texte UTF-8, une clé par ligne : `cle=valeur`.
-- Les sections `[display]` et `[audio]` servent seulement à ranger. Les noms de clés sont uniques, quelle que soit la section.
+- Sections : `[display]`, `[audio]`, `[mods]`. Une clé n'est reconnue que dans sa section. En ligne de commande (`--set`), on peut écrire `cle` ou `section.cle` (par exemple `mods.dir`).
 - Les lignes qui commencent par `#` ou `;` sont des commentaires.
-- Quand le jeu enregistre, il ne réécrit que la valeur de ses propres clés. L'ordre, les commentaires et les clés qu'il ne connaît pas restent intacts. Le launcher peut donc ajouter les siennes (par exemple `hd_pack`, ou une section `[mods]`) sans qu'elles soient effacées.
+- Quand le jeu enregistre, il ne réécrit que la valeur de ses propres clés. L'ordre, les commentaires et les clés qu'il ne connaît pas restent intacts. Le launcher peut donc ajouter les siennes sans qu'elles soient effacées.
 - Une clé absente ou invalide prend sa valeur par défaut. Une valeur numérique hors limites est ramenée dans les limites.
 - Le jeu enregistre à la fermeture du menu F12 et après un passage en plein écran avec F11.
 
@@ -29,12 +29,18 @@ window_scale=3
 filter=xbr
 aspect_43=1
 vsync=0
+hd_pack=1
 
 [audio]
 master_volume=100
 music_volume=80
 voice_volume=100
 sfx_volume=90
+
+[mods]
+enabled=1
+dir=
+disabled=
 ```
 
 ## Clés
@@ -48,6 +54,7 @@ sfx_volume=90
 | `filter` | `nearest`, `smooth`, `xbr`, `crt` | `nearest` | Filtre d'image (voir ci-dessous) |
 | `aspect_43` | `0` / `1` | `1` | `1` : image 320×200 étirée en 4:3, comme sur un écran VGA. `0` : pixels carrés (16:10) |
 | `vsync` | `0` / `1` | `0` | Synchronisation verticale |
+| `hd_pack` | `0` / `1` | `1` | Décors HD fournis par les mods (voir [MODS.md](MODS.md)). Sans effet si aucun mod ne fournit d'images HD, et avec le filtre `crt` |
 
 Filtres :
 
@@ -69,6 +76,16 @@ Les booléens acceptent aussi `true`/`false` et `on`/`off`. Le jeu réécrit tou
 
 Les volumes sont des pourcentages de curseur. Le mixeur applique une courbe quadratique pour que le curseur paraisse régulier à l'oreille.
 
+### `[mods]`
+
+| Clé | Valeurs | Défaut | Effet |
+|---|---|---|---|
+| `enabled` | `0` / `1` | `1` | `0` : aucun mod n'est chargé (ni fichiers remplacés, ni décors HD) |
+| `dir` | chemin | vide | Dossier des mods. Vide : `mods` à côté de l'exécutable, sinon `mods` dans le dossier parent (cas de `build\tucker.exe`), sinon `mods` dans le dossier courant |
+| `disabled` | noms séparés par des virgules | vide | Mods (noms de dossiers) à ignorer, par exemple `disabled=hd_upscayl,voix_fr` |
+
+Les mods sont lus au démarrage : un changement de `[mods]` prend effet au lancement suivant. `hd_pack`, lui, s'applique tout de suite depuis le menu F12. Le format des mods est décrit dans [MODS.md](MODS.md).
+
 ## Ligne de commande
 
 Les options d'affichage valent **pour la session seulement**. Elles ne sont pas écrites dans le fichier, sauf si le joueur change ensuite ce réglage dans le menu F12. Le launcher peut donc imposer une valeur au lancement sans écraser le choix fait en jeu. Pour changer un réglage durablement, il doit écrire dans `settings.ini`.
@@ -82,13 +99,16 @@ Les options d'affichage valent **pour la session seulement**. Elles ne sont pas 
 | `--filtre NOM` | `filter=NOM` |
 | `--format43 0\|1` | `aspect_43=0\|1` |
 | `--vsync 0\|1` | `vsync=0\|1` |
-| `--set cle=valeur` | N'importe quelle clé du tableau, par exemple `--set music_volume=50` |
+| `--mods DOSSIER` | `[mods] dir=DOSSIER` (`--mods ""` : détection automatique) |
+| `--sans-mods` | `[mods] enabled=0` |
+| `--sans-hd` | `hd_pack=0` |
+| `--set cle=valeur` | N'importe quelle clé du tableau, par exemple `--set music_volume=50` ou `--set mods.disabled=hd_upscayl` |
 
 Une option avec une valeur invalide est ignorée, et un message part sur la sortie d'erreur.
 
 Autres options du jeu, inchangées :
 
-- `--cd`, `--exe`, `--hd`, `--root`, `--saves` : dossiers et fichiers du jeu ;
+- `--cd`, `--exe`, `--hd`, `--root`, `--saves` : dossiers et fichiers du jeu (`--hd` est le dossier d'installation du jeu, sans rapport avec le pack HD) ;
 - `--son` ;
 - `--sans-intro` ;
 - `--intro` ;

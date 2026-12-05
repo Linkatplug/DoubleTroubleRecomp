@@ -18,6 +18,10 @@ typedef struct {
     int filter;             /* FILTER_* */
     int aspect_43;          /* 1 = 320×200 étiré en 4:3 comme sur un écran VGA, 0 = pixels carrés */
     int vsync;              /* 0/1 */
+    int hd_pack;            /* 0/1 : décors HD des mods (pack HD) */
+    int mods_enabled;       /* 0/1 : 0 = aucun mod (ni fichiers remplacés, ni pack HD) */
+    char mods_dir[260];     /* dossier des mods ; vide = « mods » à côté de l'exécutable */
+    char mods_disabled[512];/* noms de mods désactivés, séparés par des virgules */
 } Settings;
 
 extern Settings settings;
@@ -31,6 +35,7 @@ int settings_save(const char *path);          /* réécrit les valeurs en gardan
  * sauf si le joueur le change ensuite dans le menu. 0 si clé ou valeur inconnue. */
 int settings_override(const char *key, const char *value);
 void settings_apply_audio(void);              /* settings.vol → audio_volume / audio_master */
+extern int menu_hd_available;                 /* nombre d'images HD fournies par les mods (0 : option grisée) */
 
 typedef enum { MK_UP, MK_DOWN, MK_LEFT, MK_RIGHT, MK_OK, MK_BACK, MK_HOME, MK_END } MenuKey;
 

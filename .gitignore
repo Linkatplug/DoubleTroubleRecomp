@@ -36,6 +36,9 @@ SAVEGM.*
 *.raw
 *.ENC
 
+# Mods et packs HD (images dérivées du jeu) : jamais dans le dépôt
+mods/
+
 # Dépendances tierces téléchargées (SDL2, etc.)
 third_party/
 

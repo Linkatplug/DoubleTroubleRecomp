@@ -3,16 +3,21 @@
  * Réglages lus et écrits dans settings.ini (%APPDATA%\DoubleTroubleRecomp\ par défaut, ou --config FICHIER),
  * partagé avec le launcher. Options d'affichage en ligne de commande (valables pour la session, voir docs/SETTINGS.md) :
  *   --echelle N   --plein   --fenetre   --filtre nearest|smooth|xbr|crt   --format43 0|1   --vsync 0|1
- *   --set cle=valeur   --config FICHIER */
+ *   --set cle=valeur   --config FICHIER
+ * Mods (voir docs/MODS.md) : --mods DOSSIER   --sans-mods   --sans-hd */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
 #define SDL_MAIN_HANDLED
 #include <SDL.h>
 #include "cpu.h"
 #include "rt.h"
 #include "menu.h"
 #include "gfx.h"
+#include "hd.h"
+#include "mods.h"
+#include "png.h"
 
 int host_quit;
 static SDL_Window *win;
@@ -103,6 +108,7 @@ static void apply_display(void) {
         SDL_SetWindowPosition(win, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
     }
     if (settings.vsync != done_vsync) SDL_GL_SetSwapInterval(settings.vsync ? 1 : 0);
+    hd_set_enabled(settings.hd_pack);
     done_scale = settings.window_scale; done_fmt = settings.aspect_43; done_full = settings.fullscreen;
     done_vsync = settings.vsync;
 }
@@ -161,6 +167,9 @@ static void parse_options(int argc, char **argv) {
         else if (!strcmp(a, "--filtre") && v) { if (!settings_override("filter", v)) usage_option(a, v); i++; }
         else if (!strcmp(a, "--format43") && v) { if (!settings_override("aspect_43", v)) usage_option(a, v); i++; }
         else if (!strcmp(a, "--vsync") && v) { if (!settings_override("vsync", v)) usage_option(a, v); i++; }
+        else if (!strcmp(a, "--mods") && v) { settings_override("mods.dir", v); i++; }
+        else if (!strcmp(a, "--sans-mods")) settings_override("mods.enabled", "0");
+        else if (!strcmp(a, "--sans-hd")) settings_override("hd_pack", "0");
         else if (!strcmp(a, "--set") && v) {                 /* --set cle=valeur, pour n'importe quelle clé */
             char kv[128], *eq;
             snprintf(kv, sizeof kv, "%s", v);
@@ -170,6 +179,54 @@ static void parse_options(int argc, char **argv) {
             i++;
         }
     }
+}
+
+/* ------------------------------------------------------------------ mods */
+static int is_dir(const char *p) {
+    struct stat st;
+    return stat(p, &st) == 0 && (st.st_mode & S_IFDIR);
+}
+
+/* dossier des mods : réglage mods.dir, sinon « mods » à côté de l'exécutable (ou du dossier build\), sinon ./mods */
+static void init_mods(void) {
+    char dir[600];
+    if (!settings.mods_enabled) { fprintf(stderr, "[mods] désactivés\n"); return; }
+    if (settings.mods_dir[0]) snprintf(dir, sizeof dir, "%s", settings.mods_dir);
+    else {
+        char *base = SDL_GetBasePath();
+        snprintf(dir, sizeof dir, "mods");
+        if (base) {
+            char a[600], b[600];
+            snprintf(a, sizeof a, "%smods", base);
+            snprintf(b, sizeof b, "%s..%cmods", base, base[strlen(base) - 1]);
+            if (is_dir(a)) snprintf(dir, sizeof dir, "%s", a);
+            else if (is_dir(b)) snprintf(dir, sizeof dir, "%s", b);
+            SDL_free(base);
+        }
+    }
+    if (rt_cfg.verbose) fprintf(stderr, "[mods] dossier %s\n", dir);
+    mods_init(dir, settings.mods_disabled);
+    menu_hd_available = mods_hd_count();
+}
+
+/* textures du décor HD courant ; rechargées quand hd.c change de jeu d'images */
+static int hd_loaded_id = -1, hd_loaded_ok;
+
+static int load_hd_set(const HdFrame *f) {
+    int i;
+    for (i = 0; i < f->parts; i++) {
+        int w, h;
+        const char *err = NULL;
+        uint64_t t = SDL_GetPerformanceCounter();
+        uint32_t *img = png_load(f->png[i], &w, &h, &err);
+        if (!img) { fprintf(stderr, "[hd] %s : %s\n", f->png[i], err ? err : "illisible"); return 0; }
+        if (!gfx_hd_load(i, img, w, h)) { free(img); return 0; }
+        free(img);
+        if (rt_cfg.verbose)
+            fprintf(stderr, "[hd] %s : %dx%d (%.0f ms)\n", f->png[i], w, h,
+                    (double)(SDL_GetPerformanceCounter() - t) * 1000.0 / (double)SDL_GetPerformanceFrequency());
+    }
+    return 1;
 }
 
 /* ------------------------------------------------------------------ cycle de vie */
@@ -205,6 +262,7 @@ int host_init(int argc, char **argv) {
     ovl_px = (uint32_t *)malloc((size_t)MENU_W * MENU_H * 4);
     if (!ovl_px) return 0;
     apply_display();
+    init_mods();
     menu_draw_toast(ovl_px, "F12 : réglages");
     gfx_set_overlay(ovl_px, MENU_W, MENU_H);
     SDL_ShowCursor(SDL_DISABLE);                         /* le jeu dessine son propre curseur */
@@ -225,6 +283,8 @@ int host_init(int argc, char **argv) {
 void host_shutdown(void) {
     if (adev) SDL_CloseAudioDevice(adev);
     gfx_shutdown();
+    hd_reset();
+    mods_shutdown();
     free(ovl_px);
     if (glctx) SDL_GL_DeleteContext(glctx);
     if (win) SDL_DestroyWindow(win);
@@ -238,16 +298,24 @@ uint64_t host_time_us(void) {
 /* ------------------------------------------------------------------ image */
 void host_frame(void) {
     static uint32_t px[320 * 200];
+    static uint8_t mask[320 * 200];
     uint32_t pal[256];
     const uint8_t *src = M + VGA_BASE;
     float toast = 0;
-    int i;
+    int i, hd_on = 0;
+    HdFrame hf;
     for (i = 0; i < 256; i++) {
         uint32_t r = vga_dac[i * 3] & 63, g = vga_dac[i * 3 + 1] & 63, b = vga_dac[i * 3 + 2] & 63;
         pal[i] = 0xff000000u | (r << 2 | r >> 4) << 16 | (g << 2 | g >> 4) << 8 | (b << 2 | b >> 4);
     }
-    for (i = 0; i < 320 * 200; i++) px[i] = pal[src[i]];
+    if (settings.filter != FILTER_CRT && hd_compose(src, vga_dac, mask, &hf)) {
+        if (hf.set_id != hd_loaded_id) { hd_loaded_id = hf.set_id; hd_loaded_ok = load_hd_set(&hf); }
+        hd_on = hd_loaded_ok;
+    }
+    if (hd_on) for (i = 0; i < 320 * 200; i++) px[i] = (pal[src[i]] & 0xffffffu) | (uint32_t)mask[i] << 24;
+    else for (i = 0; i < 320 * 200; i++) px[i] = pal[src[i]];
     gfx_set_game(px, 320, 200);
+    gfx_hd_frame(hd_on, hd_on ? hf.parts : 0, hd_on ? hf.offset : 0, hd_on ? hf.tint : NULL);
     if (toast_t0) {                                       /* bulle « F12 : réglages » : 4 s, puis fondu d'1 s */
         double t = (double)(SDL_GetPerformanceCounter() - toast_t0) / (double)freq;
         if (t >= 5.0) toast_t0 = 0;
