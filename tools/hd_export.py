@@ -44,12 +44,16 @@ import struct
 import subprocess
 import sys
 import tempfile
+import time
 import zlib
 
 # mise en page des planches SPR : doit rester identique à make_layout() de runtime/sprites.c
 SPR_PAGE_W = 1024
 SPR_PAGE_H = 1024
 SPR_PAD = 8
+UPSCAYL_TUILES = (128, 64)    # taille des tuiles Upscayl, puis reprise plus petite
+UPSCAYL_PAUSE = 0.3           # secondes rendues à l'affichage entre deux calculs
+UPSCAYL_ARRET = 3             # images ratées d'affilée avant d'arrêter
 SHEETS = "BUD_*,BUDL00_*,PEG_*,MAC_*,SCROBJ*,PANOBJS*,POINTER,CHARSET*,CHAR2,CLIO*,COGS*"
 
 
@@ -324,48 +328,65 @@ def find_upscayl(explicit):
     return None
 
 
+class GpuArret(Exception):
+    """Plusieurs images ratées d'affilée : le pilote graphique a probablement décroché."""
+
+
 def run_upscayl(upscayl, models, model, src, dst):
-    """Upscayl ne parcourt pas les sous-dossiers : un appel par dossier."""
-    pngs = [f for f in os.listdir(src) if f.lower().endswith(".png")]
+    """Une image par appel, tuiles petites, pause entre deux images, priorité basse.
+
+    Upscayl (Vulkan) peut occuper la carte graphique au point que le pilote se réinitialise
+    (écrans noirs, voire PC à redémarrer) : de petites tuiles gardent chaque calcul court et la
+    mémoire vidéo basse, la pause rend la main à l'affichage, et l'export s'arrête dès que
+    plusieurs images de suite échouent au lieu de continuer à solliciter un pilote en difficulté.
+    """
+    pngs = sorted(f for f in os.listdir(src) if f.lower().endswith(".png"))
     if not pngs:
         return 0
     os.makedirs(dst, exist_ok=True)
     print("Upscayl (%s) : %d image(s) %s -> %s" % (model, len(pngs), src, dst))
+    prio = getattr(subprocess, "BELOW_NORMAL_PRIORITY_CLASS", 0)
 
-    def run(inp, out, tile):
-        # tuiles de taille fixe et une image à la fois sur le GPU : les grandes planches de sprites
-        # (4096×4096 en sortie) dépassent sinon la mémoire vidéo avec les modèles lourds
-        return subprocess.run([upscayl, "-i", inp, "-o", out, "-m", models, "-n", model, "-s", "4", "-f", "png",
-                               "-t", str(tile), "-j", "1:1:2"],
-                              stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True, errors="replace")
-
-    def done(f):
-        # Upscayl rend parfois une image entièrement transparente sans signaler d'erreur
-        # (planches larges, alpha) : elle compte comme ratée si l'image source ne l'est pas
+    def run(f, tile):
         o = os.path.join(dst, f)
-        return (os.path.exists(o) and os.path.getmtime(o) >= os.path.getmtime(os.path.join(src, f))
-                and (not png_empty(o) or png_empty(os.path.join(src, f))))
+        r = subprocess.run([upscayl, "-i", os.path.join(src, f), "-o", o, "-m", models, "-n", model,
+                            "-s", "4", "-f", "png", "-t", str(tile), "-j", "1:1:1"],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True, errors="replace",
+                           creationflags=prio)
+        # Upscayl rend parfois une image entièrement transparente sans signaler d'erreur :
+        # elle compte comme ratée si l'image source ne l'est pas
+        ok = (r.returncode == 0 and os.path.exists(o)
+              and (not png_empty(o) or png_empty(os.path.join(src, f))))
+        return ok, r.stderr
 
-    r = run(src, dst, 256)
-    missing = [f for f in pngs if not done(f)]
-    for tile in (128, 64):                                # reprise image par image, tuiles plus petites
-        if not missing:
-            break
-        print("Upscayl : %d image(s) à reprendre une par une (tuiles de %d)" % (len(missing), tile))
-        for f in missing:
-            run(os.path.join(src, f), os.path.join(dst, f), tile)
-        missing = [f for f in pngs if not done(f)]
-    if missing:
-        for f in missing:                                 # pas d'image vide dans le pack : le jeu garde l'original
-            try:
+    ratees, suite = [], 0
+    for i, f in enumerate(pngs):
+        ok = False
+        for tile in UPSCAYL_TUILES:
+            ok, err = run(f, tile)
+            time.sleep(UPSCAYL_PAUSE)
+            if ok:
+                break
+        if ok:
+            suite = 0
+        else:
+            ratees.append(f)
+            suite += 1
+            try:                                          # pas d'image vide dans le pack : le jeu garde l'original
                 os.remove(os.path.join(dst, f))
             except OSError:
                 pass
+            if suite >= UPSCAYL_ARRET:
+                print("Upscayl : %d images ratées d'affilée, arrêt pour ne pas surcharger la carte graphique." % suite)
+                if err:
+                    print(err[-600:])
+                raise GpuArret()
+        if (i + 1) % 25 == 0:
+            print("  %d/%d" % (i + 1, len(pngs)))
+    if ratees:
         print("Upscayl a échoué pour %d image(s) (non copiées, le jeu garde l'original) : %s"
-              % (len(missing), ", ".join(missing[:20]) + (" …" if len(missing) > 20 else "")))
-        if r.stderr:
-            print(r.stderr[-1000:])
-    return len(pngs) - len(missing)
+              % (len(ratees), ", ".join(ratees[:20]) + (" …" if len(ratees) > 20 else "")))
+    return len(pngs) - len(ratees)
 
 
 def png_empty(path):
@@ -449,10 +470,15 @@ def main():
         export_sheets(np, a.jeu, a.sortie, a.planches, a.echelle)
     if upscayl:
         n = 0
-        for sub in ("", "SPRITES", "SHEETS"):
-            src = os.path.join(a.sortie, sub)
-            if os.path.isdir(src):
-                n += run_upscayl(upscayl, models, a.upscayl, src, os.path.join(final, sub))
+        try:
+            for sub in ("", "SPRITES", "SHEETS"):
+                src = os.path.join(a.sortie, sub)
+                if os.path.isdir(src):
+                    n += run_upscayl(upscayl, models, a.upscayl, src, os.path.join(final, sub))
+        except GpuArret:
+            shutil.rmtree(a.sortie, ignore_errors=True)
+            sys.exit("Export interrompu (%d image(s) faites). Fermez les jeux et applications 3D ouverts, "
+                     "puis relancez avec --reparer pour reprendre." % n)
         shutil.rmtree(a.sortie, ignore_errors=True)
         print("%d image(s) HD dans %s" % (n, final))
 
