@@ -200,7 +200,7 @@ Result: `build\tucker.exe`. To play:
 .\build\tucker.exe --cd C:\Games\TUCKER --hd C:\Games\TUCKER --root C:\Games --son
 ```
 
-Main options (the option names are French; full list in [SETTINGS.md](SETTINGS.md)):
+Main options (the option names are French; full list in [SETTINGS.en.md](SETTINGS.en.md)):
 
 | Option | Effect |
 |---|---|
@@ -299,7 +299,7 @@ Picture rules:
 - RGB or RGBA PNG (alpha is ignored), non-interlaced;
 - a partial pack works: a background without a PNG stays at 320×200.
 
-Step by step, retouching and troubleshooting: [TEXTURES.en.md](TEXTURES.en.md). Technical details: [MODS.md](MODS.md) (in French).
+Step by step, retouching and troubleshooting: [TEXTURES.en.md](TEXTURES.en.md). Technical details: [MODS.en.md](MODS.en.md).
 
 ## 10. Mods
 
@@ -328,7 +328,7 @@ author=Me
 description=What the mod does
 ```
 
-Full format: [MODS.md](MODS.md).
+Full format: [MODS.en.md](MODS.en.md).
 
 ## 11. Saved games
 

@@ -17,11 +17,15 @@ PAGES = {
     "GUIDE.md": "Guide",
     "GUIDE.en.md": "Guide-EN",
     "SETTINGS.md": "Reglages",
+    "SETTINGS.en.md": "Settings",
     "MODS.md": "Mods",
+    "MODS.en.md": "Modding",
     "TEXTURES.md": "Textures-HD",
     "TEXTURES.en.md": "HD-Textures",
     "TECHNIQUE.md": "Technique",
     "ANALYSE.md": "Analyse-du-jeu",
+    "TECHNIQUE.en.md": "Technical",
+    "ANALYSE.en.md": "Game-analysis",
     "ROADMAP.md": "Feuille-de-route",
     "ROADMAP.en.md": "Roadmap",
 }
@@ -53,7 +57,9 @@ an HD background pack and mods.*
 - **[Complete guide](Guide-EN)**: tools to install, launcher, build, playing, filters, HD pack,
   mods, saved games, troubleshooting.
 - **[HD textures](HD-Textures)**: install Upscayl, export the backgrounds, upscale them, retouch them.
-- [Settings](Reglages) and [Mods](Mods) reference pages, [technical documentation](Technique) and [game analysis](Analyse-du-jeu) (in French).
+- [Settings](Settings): `settings.ini`, F12 menu, command-line options.
+- [Mods and HD pack](Modding): mod format and HD backgrounds.
+- [Technical documentation](Technical): what we know about the game, how the recomp works; [detailed analysis](Game-analysis).
 - [Roadmap](Roadmap)
 
 ## En bref / In short
@@ -84,6 +90,10 @@ SIDEBAR = """**DoubleTroubleRecomp**
 🇺🇸
 - [Complete guide](Guide-EN)
 - [HD textures](HD-Textures)
+- [Settings](Settings)
+- [Mods and HD pack](Modding)
+- [Technical documentation](Technical)
+- [Game analysis](Game-analysis)
 - [Roadmap](Roadmap)
 
 [Code source]({repo})

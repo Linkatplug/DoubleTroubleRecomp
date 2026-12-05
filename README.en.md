@@ -40,10 +40,10 @@ troubleshooting.
 
 The full roadmap is in [docs/ROADMAP.en.md](docs/ROADMAP.en.md).
 
-### 🔍 [Technical documentation: what we know about the game](docs/TECHNIQUE.md) (in French)
+### 🔍 [Technical documentation: what we know about the game](docs/TECHNIQUE.en.md)
 
 The executable, the game loop, file formats, the cutscene language, game versions and how the
-recompilation works. The full reverse-engineering notebook: [docs/ANALYSE.md](docs/ANALYSE.md).
+recompilation works. The full reverse-engineering notebook: [docs/ANALYSE.en.md](docs/ANALYSE.en.md).
 
 ## How it works
 
@@ -134,7 +134,7 @@ build\tucker.exe --son
 | `-v` | verbose log |
 
 **F11** or **Alt+Enter**: toggle fullscreen. **F12**: settings menu. All options and settings
-keys: [docs/SETTINGS.md](docs/SETTINGS.md). Mods and HD pack: [docs/TEXTURES.en.md](docs/TEXTURES.en.md) (tutorial) and [docs/MODS.md](docs/MODS.md) (format, in French).
+keys: [docs/SETTINGS.en.md](docs/SETTINGS.en.md). Mods and HD pack: [docs/TEXTURES.en.md](docs/TEXTURES.en.md) (tutorial) and [docs/MODS.en.md](docs/MODS.en.md) (format).
 
 ## Layout
 

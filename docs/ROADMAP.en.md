@@ -87,7 +87,7 @@ INTRO.EXE stays local (`build/`). Mods replace files at runtime, never touching 
 - [ ] Developer mode (on another key: F12 opens the settings): hotspots and walk paths, variables, jump to any location, captures
       (building on `tucker-viewer`)
 - [ ] Access to game functions in C, following the `overrides.txt` / `overrides.c` model
-- [x] Mod format documentation ([MODS.md](MODS.md), in French)
+- [x] Mod format documentation ([MODS.en.md](MODS.en.md))
 
 ## 6. Preservation and distribution
 
@@ -96,7 +96,7 @@ INTRO.EXE stays local (`build/`). Mods replace files at runtime, never touching 
 - [x] Strict `.gitignore`: `build/`, `frames*/`, `saves/`, `third_party/dl/`, anything from the ISO
 - [ ] Web version (Emscripten), playable with the player's own files
 - [x] User wiki: illustrated [complete guide](GUIDE.en.md), in French and English
-- [x] Technical wiki based on `ANALYSE_TUCKER.md`: [technical documentation](TECHNIQUE.md) and [game analysis](ANALYSE.md) (in French) (formats, cutscene language, structures)
+- [x] Technical wiki based on `ANALYSE_TUCKER.md`: [technical documentation](TECHNIQUE.en.md) and [game analysis](ANALYSE.en.md) (formats, cutscene language, structures)
 - [ ] README with a before/after gallery (slider, GIF or video)
 
 ## 7. Linux, Steam Deck and resource use

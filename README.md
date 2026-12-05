@@ -44,7 +44,7 @@ La feuille de route complète est dans [docs/ROADMAP.md](docs/ROADMAP.md).
 
 L'exécutable, la boucle de jeu, les formats de fichiers, le langage des cinématiques, les versions du
 jeu et le fonctionnement de la recompilation. Le carnet de rétro-ingénierie complet :
-[docs/ANALYSE.md](docs/ANALYSE.md).
+[docs/ANALYSE.md](docs/ANALYSE.md). 🇺🇸 Toute la documentation technique existe aussi en anglais.
 
 ## Fonctionnement
 

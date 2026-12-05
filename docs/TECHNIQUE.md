@@ -1,6 +1,6 @@
 # Documentation technique : ce qu'on sait du jeu, comment marche la recomp
 
-🇫🇷 Français (pas encore traduit) · Pour jouer : [guide complet](GUIDE.md)
+🇫🇷 Français · 🇺🇸 [English](TECHNIQUE.en.md) · Pour jouer : [guide complet](GUIDE.md)
 
 Cette page rassemble ce que l'étude du jeu et la recompilation ont appris de *Bud Tucker in Double
 Trouble* : son exécutable, ses fichiers, sa boucle de jeu, et la façon dont le projet le fait tourner
