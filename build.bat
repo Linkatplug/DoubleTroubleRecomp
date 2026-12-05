@@ -28,6 +28,10 @@ if not exist build\lib mkdir build\lib
 lib /nologo /OUT:build\lib\jeu.lib build\obj\cpu.obj build\obj\fpu.obj build\obj\loader.obj build\obj\dos.obj build\obj\machine.obj build\obj\audio.obj build\obj\ail.obj build\obj\menu.obj build\obj\mods.obj build\obj\hd.obj build\obj\png.obj build\obj\sprites.obj build\obj\overrides.obj build\obj\main.obj build\obj\tucker_*.obj build\obj\intro_*.obj || exit /b 1
 
 link /nologo /STACK:67108864 /OUT:build\tucker_headless.exe build\obj\host_headless.obj build\lib\jeu.lib || exit /b 1
-link /nologo /STACK:67108864 /SUBSYSTEM:CONSOLE /OUT:build\tucker.exe build\obj\host_sdl.obj build\obj\gfx_gl.obj build\obj\hd_sprites.obj build\obj\dxt.obj build\lib\jeu.lib %SDL%\lib\x64\SDL2.lib opengl32.lib || exit /b 1
+rem icone de l'exe (assets\icon, voir tools\make_icon.py) ; sans rc.exe, le jeu se compile sans icone
+set RES=
+rc /nologo /i assets\icon /fo build\obj\dtr.res assets\icon\dtr.rc >nul 2>&1 && set RES=build\obj\dtr.res
+if not defined RES echo rc.exe indisponible : tucker.exe sans icone
+link /nologo /STACK:67108864 /SUBSYSTEM:CONSOLE /OUT:build\tucker.exe build\obj\host_sdl.obj build\obj\gfx_gl.obj build\obj\hd_sprites.obj build\obj\dxt.obj build\lib\jeu.lib %RES% %SDL%\lib\x64\SDL2.lib opengl32.lib || exit /b 1
 copy /y %SDL%\lib\x64\SDL2.dll build\ >nul
 echo OK : build\tucker.exe et build\tucker_headless.exe
