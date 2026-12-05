@@ -14,7 +14,9 @@ enum { FILTER_NEAREST, FILTER_SMOOTH, FILTER_XBR, FILTER_CRT, FILTER_COUNT };
 typedef struct {
     int vol[VOL_COUNT];     /* 0..100 % (courbe perceptive appliquée au mixeur) */
     int fullscreen;         /* 0/1 */
-    int window_scale;       /* fenêtre de 320 × window_scale pixels de large */
+    int window_scale;       /* fenêtre de 320 × window_scale pixels de large (si window_width = 0) */
+    int window_width;       /* taille de la fenêtre en pixels (0 : window_scale) ; réduite si elle dépasse l'écran */
+    int window_height;
     int filter;             /* FILTER_* */
     int aspect_43;          /* 1 = 320×200 étiré en 4:3 comme sur un écran VGA, 0 = pixels carrés */
     int vsync;              /* 0/1 */
@@ -44,7 +46,9 @@ typedef enum { MK_UP, MK_DOWN, MK_LEFT, MK_RIGHT, MK_OK, MK_BACK, MK_HOME, MK_EN
 /* ce que l'hôte doit faire après un événement */
 enum { MENU_STAY = 0, MENU_CLOSE = 1, MENU_QUIT = 2, MENU_DISPLAY = 4 /* affichage à réappliquer */ };
 
-void menu_open(int max_scale);
+/* screen : résolution de l'écran ; usable : place disponible pour la fenêtre (sans barre des tâches ni titre),
+ * en pixels ; sert à la liste des tailles de fenêtre */
+void menu_open(int screen_w, int screen_h, int usable_w, int usable_h);
 int menu_key(MenuKey k);
 /* souris en pixels du tampon du menu ; down/up : bouton gauche enfoncé / relâché pendant cet événement */
 int menu_mouse(int x, int y, int down, int up, int wheel);

@@ -24,6 +24,7 @@ void settings_defaults(void) {
     for (i = 0; i < VOL_COUNT; i++) settings.vol[i] = 100;
     settings.fullscreen = 0;
     settings.window_scale = 3;
+    settings.window_width = settings.window_height = 0;
     settings.filter = FILTER_NEAREST;
     settings.aspect_43 = 1;
     settings.vsync = 0;
@@ -48,6 +49,8 @@ static const struct {
 } keys[] = {
     {"display", "fullscreen", &settings.fullscreen, 0, 1, NULL},
     {"display", "window_scale", &settings.window_scale, 1, 16, NULL},
+    {"display", "window_width", &settings.window_width, 0, 16384, NULL},
+    {"display", "window_height", &settings.window_height, 0, 16384, NULL},
     {"display", "filter", &settings.filter, 0, FILTER_COUNT - 1, filter_names},
     {"display", "aspect_43", &settings.aspect_43, 0, 1, NULL},
     {"display", "vsync", &settings.vsync, 0, 1, NULL},
@@ -401,13 +404,20 @@ typedef struct { const char *label; int type; int *val; int lo, hi, step; const 
 
 static const char *const filter_labels[FILTER_COUNT] = {"Net", "Lissé", "xBR", "CRT"};
 
+/* tailles de fenêtre proposées : résolutions courantes qui tiennent à l'écran, celle de l'écran, et la taille
+ * actuelle si elle n'en fait pas partie (menu_open) */
+#define MAX_RES 24
+static int res_index, n_res, res_w[MAX_RES], res_h[MAX_RES];
+static char res_lab[MAX_RES][32];
+static const char *res_names[MAX_RES];
+
 static Item items[] = {
     {"Volume général", IT_SLIDER, &settings.vol[VOL_GENERAL], 0, 100, 5, NULL},
     {"Musique", IT_SLIDER, &settings.vol[VOL_MUSIQUE], 0, 100, 5, NULL},
     {"Voix", IT_SLIDER, &settings.vol[VOL_VOIX], 0, 100, 5, NULL},
     {"Bruitages", IT_SLIDER, &settings.vol[VOL_BRUITAGES], 0, 100, 5, NULL},
     {"Plein écran", IT_SWITCH, &settings.fullscreen, 0, 1, 1, NULL},
-    {"Taille de la fenêtre", IT_CHOICE, &settings.window_scale, 1, 16, 1, NULL},
+    {"Taille de la fenêtre", IT_CHOICE, &res_index, 0, 0, 1, res_names},   /* liste : menu_open */
     {"Filtre d'image", IT_CHOICE, &settings.filter, 0, FILTER_COUNT - 1, 1, filter_labels},
     {"Format d'origine 4:3", IT_SWITCH, &settings.aspect_43, 0, 1, 1, NULL},
     {"Synchro verticale", IT_SWITCH, &settings.vsync, 0, 1, 1, NULL},
@@ -422,7 +432,7 @@ static Item items[] = {
 #define ITEM_HD 9
 #define ITEM_HD_LAST 11                  /* Décors HD, Personnages et objets HD : sous l'interrupteur du pack */
 
-static int sel, button, dragging = -1, max_scale = 4, last_mx = -1, last_my = -1;
+static int sel, button, dragging = -1, last_mx = -1, last_my = -1;
 
 /* géométrie */
 #define PANEL_X0 150
@@ -448,10 +458,38 @@ static int button_x(int b) {
     return x0 + b * (BTN_W + BTN_GAP);
 }
 
-void menu_open(int max) {
-    max_scale = max < 1 ? 1 : max;
-    items[ITEM_SCALE].hi = max_scale;
-    settings.window_scale = clampi(settings.window_scale, 1, max_scale);
+static void add_res(int w, int h, const char *note) {
+    int i, j;
+    for (i = 0; i < n_res; i++) if (res_w[i] == w && res_h[i] == h) return;
+    if (n_res >= MAX_RES || w <= 0 || h <= 0) return;
+    for (i = 0; i < n_res && (res_w[i] < w || (res_w[i] == w && res_h[i] < h)); i++) {}
+    for (j = n_res; j > i; j--) {
+        res_w[j] = res_w[j - 1]; res_h[j] = res_h[j - 1];
+        memcpy(res_lab[j], res_lab[j - 1], sizeof res_lab[j]);
+    }
+    res_w[i] = w; res_h[i] = h;
+    snprintf(res_lab[i], sizeof res_lab[i], "%d × %d%s", w, h, note);
+    n_res++;
+}
+
+void menu_open(int screen_w, int screen_h, int usable_w, int usable_h) {
+    static const int common[][2] = {
+        {960, 720}, {1280, 960}, {1440, 1080}, {1600, 1200}, {1920, 1440}, {2560, 1920}, {2880, 2160},   /* 4:3 */
+        {1280, 800}, {1680, 1050}, {1920, 1200}, {2560, 1600},                                          /* 16:10 */
+        {1280, 720}, {1600, 900}, {1920, 1080}, {2560, 1440}, {3840, 2160},                             /* 16:9 */
+    };
+    int i, cur_w = settings.window_width, cur_h = settings.window_height;
+    if (cur_w <= 0 || cur_h <= 0) { cur_w = 320 * settings.window_scale; cur_h = (settings.aspect_43 ? 240 : 200) * settings.window_scale; }
+    n_res = 0;
+    for (i = 0; i < (int)(sizeof common / sizeof common[0]); i++)
+        if (common[i][0] <= usable_w && common[i][1] <= usable_h) add_res(common[i][0], common[i][1], "");
+    add_res(screen_w, screen_h, " (écran)");
+    add_res(cur_w, cur_h, "");
+    for (i = 0; i < n_res; i++) {
+        res_names[i] = res_lab[i];
+        if (res_w[i] == cur_w && res_h[i] == cur_h) res_index = i;
+    }
+    items[ITEM_SCALE].hi = n_res - 1;
     sel = 0; button = 0; dragging = -1; last_mx = last_my = -1;
 }
 
@@ -461,6 +499,7 @@ static int set_value(int i, int v) {
     *it->val = clampi(v, it->lo, it->hi);
     if (*it->val == old) return MENU_STAY;
     if (it->type == IT_SLIDER) { settings_apply_audio(); return MENU_STAY; }
+    if (i == ITEM_SCALE) { settings.window_width = res_w[res_index]; settings.window_height = res_h[res_index]; }
     return MENU_DISPLAY;
 }
 
@@ -545,7 +584,7 @@ int menu_mouse(int x, int y, int down, int up, int wheel) {
             break;
         case IT_SWITCH: r |= set_value(i, !*it->val); break;
         case IT_CHOICE:
-            if (x >= CTRL_X1 - 150) r |= set_value(i, *it->val + (x >= CTRL_X1 - 75 ? 1 : -1));
+            if (x >= CTRL_X1 - 230) r |= set_value(i, *it->val + (x >= CTRL_X1 - 75 ? 1 : -1));
             break;
         case IT_BUTTONS: button = b; r |= activate(); break;
         }
@@ -576,13 +615,16 @@ static void draw_switch(int y, int on, int active) {
 
 static void draw_choice(int y, const Item *it, int active, int dim) {
     int cy = y + ROW_H / 2, v = *it->val;
-    char buf[24];
+    char buf[48];
     uint32_t col = dim ? C_MUTED : C_TEXT;
-    int ty = cy - font_normal.height / 2;
+    int ty = cy - font_normal.height / 2, tw, tx, left;
     if (it->names) snprintf(buf, sizeof buf, "%s", it->names[v]);
     else snprintf(buf, sizeof buf, "×%d", v);
-    chevron(CTRL_X1 - 142, cy, 14, -1, v > it->lo ? (active ? C_ACCENT : C_MUTED) : C_TRACK, 255);
-    text(&font_normal, CTRL_X1 - 75 - text_width(&font_normal, buf) / 2, ty, buf, col, 255);
+    tw = text_width(&font_normal, buf);
+    tx = tw <= 100 ? CTRL_X1 - 75 - tw / 2 : CTRL_X1 - 30 - tw;   /* texte long : aligné à droite */
+    left = tx - 22 < CTRL_X1 - 142 ? tx - 22 : CTRL_X1 - 142;
+    chevron(left, cy, 14, -1, v > it->lo ? (active ? C_ACCENT : C_MUTED) : C_TRACK, 255);
+    text(&font_normal, tx, ty, buf, col, 255);
     chevron(CTRL_X1 - 8, cy, 14, 1, v < it->hi ? (active ? C_ACCENT : C_MUTED) : C_TRACK, 255);
     if (!it->names) {
         snprintf(buf, sizeof buf, "%d×%d", 320 * v, (settings.aspect_43 ? 240 : 200) * v);

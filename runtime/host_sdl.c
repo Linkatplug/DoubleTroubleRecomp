@@ -2,7 +2,7 @@
  * F12 : menu de réglages (le jeu est en pause) ; F11 ou Alt+Entrée : plein écran ; fermer la fenêtre : quitter.
  * Réglages lus et écrits dans settings.ini (%APPDATA%\DoubleTroubleRecomp\ par défaut, ou --config FICHIER),
  * partagé avec le launcher. Options d'affichage en ligne de commande (valables pour la session, voir docs/SETTINGS.md) :
- *   --echelle N   --plein   --fenetre   --filtre nearest|smooth|xbr|crt   --format43 0|1   --vsync 0|1
+ *   --resolution LxH   --echelle N   --plein   --fenetre   --filtre nearest|smooth|xbr|crt   --format43 0|1   --vsync 0|1
  *   --set cle=valeur   --config FICHIER
  * Mods (voir docs/MODS.md) : --mods DOSSIER   --sans-mods   --sans-hd */
 #include <stdio.h>
@@ -93,30 +93,69 @@ void host_audio_lock(void) { if (adev) SDL_LockAudioDevice(adev); }
 void host_audio_unlock(void) { if (adev) SDL_UnlockAudioDevice(adev); }
 
 /* ------------------------------------------------------------------ affichage */
+/* écran de la fenêtre : taille totale et place utilisable (barre des tâches et barre de titre déduites),
+ * en unités de fenêtre */
+static void screen_size(int *sw, int *sh, int *uw, int *uh) {
+    SDL_Rect r, u;
+    int d = win ? SDL_GetWindowDisplayIndex(win) : 0;
+    if (d < 0 || SDL_GetDisplayBounds(d, &r) != 0) { r.w = 1280; r.h = 1024; }
+    if (d < 0 || SDL_GetDisplayUsableBounds(d, &u) != 0) u = r;
+    *sw = r.w; *sh = r.h; *uw = u.w; *uh = u.h - 40;
+}
+
+/* pixels de dessin par unité de fenêtre (1, sauf écran haute densité sans prise en charge du DPI) */
+static float px_ratio(void) {
+    int dw, dh, ww, wh;
+    if (!win) return 1.f;
+    SDL_GL_GetDrawableSize(win, &dw, &dh);
+    SDL_GetWindowSize(win, &ww, &wh);
+    return ww > 0 && dw > 0 ? (float)dw / (float)ww : 1.f;
+}
+
 /* plus grande échelle de fenêtre qui tient dans l'espace utilisable de l'écran */
 static int max_scale(void) {
-    SDL_Rect r;
-    int d = win ? SDL_GetWindowDisplayIndex(win) : 0, m;
-    if (d < 0 || SDL_GetDisplayUsableBounds(d, &r) != 0) return 4;
-    m = r.w / 320;
-    if ((r.h - 40) / 240 < m) m = (r.h - 40) / 240;     /* place de la barre de titre */
+    int sw, sh, uw, uh, m;
+    screen_size(&sw, &sh, &uw, &uh);
+    m = uw / 320;
+    if (uh / 240 < m) m = uh / 240;
     return m < 1 ? 1 : m;
 }
 
-/* applique settings à la fenêtre ; ne redimensionne que si l'échelle ou le format ont changé */
+/* taille de la fenêtre en unités de fenêtre : window_width × window_height pixels, réduite (format gardé)
+ * si elle ne tient pas à l'écran ; sinon 320 × window_scale */
+static void window_size(int *w, int *h) {
+    int sw, sh, uw, uh;
+    screen_size(&sw, &sh, &uw, &uh);
+    if (settings.window_width > 0 && settings.window_height > 0) {
+        float k = px_ratio(), fw = settings.window_width / k, fh = settings.window_height / k, s = 1.f;
+        if (fw > uw) s = uw / fw;
+        if (fh * s > uh) s = uh / fh;
+        *w = (int)(fw * s); *h = (int)(fh * s);
+    } else {
+        int sc = settings.window_scale < max_scale() ? settings.window_scale : max_scale();
+        *w = 320 * sc; *h = game_h * sc;
+    }
+}
+
+/* applique settings à la fenêtre ; ne redimensionne que si la taille ou le format ont changé.
+ * L'image est mise à l'échelle dans la fenêtre comme en plein écran (format gardé, bandes noires sinon). */
 static void apply_display(void) {
-    static int done_scale = -1, done_fmt = -1, done_full = -1, done_vsync = -1;
+    static int done_scale = -1, done_w = -1, done_h = -1, done_fmt = -1, done_full = -1, done_vsync = -1;
     int full = (SDL_GetWindowFlags(win) & SDL_WINDOW_FULLSCREEN_DESKTOP) != 0;
     game_h = settings.aspect_43 ? 240 : 200;
     if (full != settings.fullscreen) SDL_SetWindowFullscreen(win, settings.fullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0);
-    if (!settings.fullscreen && (settings.window_scale != done_scale || settings.aspect_43 != done_fmt || done_full == 1)) {
-        SDL_SetWindowSize(win, 320 * settings.window_scale, game_h * settings.window_scale);
+    if (!settings.fullscreen && (settings.window_scale != done_scale || settings.window_width != done_w ||
+                                 settings.window_height != done_h || settings.aspect_43 != done_fmt || done_full == 1)) {
+        int w, h;
+        window_size(&w, &h);
+        SDL_SetWindowSize(win, w, h);
         SDL_SetWindowPosition(win, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
     }
     if (settings.vsync != done_vsync) SDL_GL_SetSwapInterval(settings.vsync ? 1 : 0);
     hd_set_enabled(settings.hd_pack && settings.hd_decors);
     redraw = 1;
-    done_scale = settings.window_scale; done_fmt = settings.aspect_43; done_full = settings.fullscreen;
+    done_scale = settings.window_scale; done_w = settings.window_width; done_h = settings.window_height;
+    done_fmt = settings.aspect_43; done_full = settings.fullscreen;
     done_vsync = settings.vsync;
 }
 
@@ -170,7 +209,20 @@ static void parse_options(int argc, char **argv) {
         const char *a = argv[i], *v = i + 1 < argc ? argv[i + 1] : NULL;
         if (!strcmp(a, "--plein")) settings_override("fullscreen", "1");
         else if (!strcmp(a, "--fenetre")) settings_override("fullscreen", "0");
-        else if (!strcmp(a, "--echelle") && v) { if (!settings_override("window_scale", v)) usage_option(a, v); i++; }
+        else if (!strcmp(a, "--echelle") && v) {
+            if (!settings_override("window_scale", v)) usage_option(a, v);
+            else { settings_override("window_width", "0"); settings_override("window_height", "0"); }
+            i++;
+        }
+        else if (!strcmp(a, "--resolution") && v) {          /* --resolution 1280x960 : taille de la fenêtre */
+            char w[16], h[16];
+            int lw = 0, lh = 0;
+            if (sscanf(v, "%d%*[xX×]%d", &lw, &lh) == 2 && lw > 0 && lh > 0) {
+                snprintf(w, sizeof w, "%d", lw); snprintf(h, sizeof h, "%d", lh);
+                if (!settings_override("window_width", w) || !settings_override("window_height", h)) usage_option(a, v);
+            } else usage_option(a, v);
+            i++;
+        }
         else if (!strcmp(a, "--filtre") && v) { if (!settings_override("filter", v)) usage_option(a, v); i++; }
         else if (!strcmp(a, "--format43") && v) { if (!settings_override("aspect_43", v)) usage_option(a, v); i++; }
         else if (!strcmp(a, "--vsync") && v) { if (!settings_override("vsync", v)) usage_option(a, v); i++; }
@@ -259,9 +311,12 @@ int host_init(int argc, char **argv) {
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
     SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
-    win = SDL_CreateWindow("Bud Tucker in Double Trouble (recomp)  —  F12 : réglages", SDL_WINDOWPOS_CENTERED,
-                           SDL_WINDOWPOS_CENTERED, 320 * settings.window_scale, game_h * settings.window_scale,
-                           SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI);
+    {
+        int w, h;
+        window_size(&w, &h);                             /* corrigée par apply_display si l'écran est haute densité */
+        win = SDL_CreateWindow("Bud Tucker in Double Trouble (recomp)  —  F12 : réglages", SDL_WINDOWPOS_CENTERED,
+                               SDL_WINDOWPOS_CENTERED, w, h, SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI);
+    }
     glctx = win ? SDL_GL_CreateContext(win) : NULL;
     if (!glctx) { fprintf(stderr, "OpenGL 3.3 indisponible : %s\n", SDL_GetError()); return 0; }
     if (!gfx_init()) { fprintf(stderr, "initialisation du rendu OpenGL impossible\n"); return 0; }
@@ -396,7 +451,12 @@ static void menu_modal(void) {
     uint64_t start = SDL_GetPerformanceCounter();
     int open = 1, dirty = 1, pmx = -1, pmy = -1;
     SDL_Event e;
-    menu_open(max_scale());
+    {
+        int sw, sh, uw, uh;
+        float k = px_ratio();
+        screen_size(&sw, &sh, &uw, &uh);
+        menu_open((int)(sw * k), (int)(sh * k), (int)(uw * k), (int)(uh * k));
+    }
     toast_t0 = 0;
     host_audio_lock(); audio_hold = 1; host_audio_unlock();
     SDL_ShowCursor(SDL_ENABLE);

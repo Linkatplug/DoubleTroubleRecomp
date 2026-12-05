@@ -26,6 +26,8 @@ Exemple :
 [display]
 fullscreen=0
 window_scale=3
+window_width=0
+window_height=0
 filter=xbr
 aspect_43=1
 vsync=0
@@ -52,7 +54,8 @@ disabled=
 | Clé | Valeurs | Défaut | Effet |
 |---|---|---|---|
 | `fullscreen` | `0` / `1` | `0` | Plein écran en résolution du bureau (sans changer de mode vidéo) |
-| `window_scale` | `1` à `16` | `3` | Fenêtre de `320 × N` sur `240 × N` (ou `200 × N`) pixels. Ramenée à la plus grande taille qui tient sur l'écran |
+| `window_scale` | `1` à `16` | `3` | Fenêtre de `320 × N` sur `240 × N` (ou `200 × N`) pixels, si `window_width` vaut `0`. Ramenée à la plus grande taille qui tient sur l'écran |
+| `window_width`, `window_height` | `0` à `16384` | `0` | Taille de la fenêtre en pixels (par exemple `1280` et `960`) ; `0` : `window_scale` est utilisé. Réduite, format gardé, si elle ne tient pas à l'écran. L'image est mise à l'échelle dans la fenêtre comme en plein écran (format 4:3 ou pixels carrés respecté, bandes noires sinon). Le menu F12 propose les résolutions courantes qui tiennent à l'écran, et celle de l'écran |
 | `filter` | `nearest`, `smooth`, `xbr`, `crt` | `nearest` | Filtre d'image (voir ci-dessous) |
 | `aspect_43` | `0` / `1` | `1` | `1` : image 320×200 étirée en 4:3, comme sur un écran VGA. `0` : pixels carrés (16:10) |
 | `vsync` | `0` / `1` | `0` | Synchronisation verticale |
@@ -99,7 +102,8 @@ Les options d'affichage valent **pour la session seulement**. Elles ne sont pas 
 | `--config FICHIER` | Utiliser ce fichier de réglages |
 | `--plein` | `fullscreen=1` |
 | `--fenetre` | `fullscreen=0` |
-| `--echelle N` | `window_scale=N` |
+| `--resolution LxH` | `window_width=L`, `window_height=H` (par exemple `--resolution 1920x1080`) |
+| `--echelle N` | `window_scale=N`, `window_width=0`, `window_height=0` |
 | `--filtre NOM` | `filter=NOM` |
 | `--format43 0\|1` | `aspect_43=0\|1` |
 | `--vsync 0\|1` | `vsync=0\|1` |
