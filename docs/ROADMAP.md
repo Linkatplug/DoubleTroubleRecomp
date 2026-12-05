@@ -48,7 +48,7 @@ jamais modifier les originaux.
 - [x] **Écran large sans bandes noires** : bords remplis par le décor flouté ou une illustration
 - [ ] **Cinématiques FLC agrandies**
 - [ ] Police HD pour les textes et les sous-titres
-- [ ] Icône du jeu : `tucker.exe` (ressource `assets/icon/dtr.rc` compilée avec `rc` dans `build.bat`)
+- [x] Icône du jeu : `tucker.exe` (ressource `assets/icon/dtr.rc` compilée avec `rc` dans `build.bat`)
       et fenêtre (`SDL_SetWindowIcon` avec `assets/icon/dtr-256.png`). Le launcher l'a déjà
 
 ## 2. Son

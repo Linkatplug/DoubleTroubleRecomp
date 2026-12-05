@@ -248,6 +248,29 @@ static int is_dir(const char *p) {
     return stat(p, &st) == 0 && (st.st_mode & S_IFDIR);
 }
 
+/* icône de la fenêtre (barre de titre, Alt+Tab, Linux) : dtr-256.png à côté de l'exécutable, ou assets/icon/ du
+ * dépôt depuis build\. Sous Windows, sans ce fichier, la fenêtre garde l'icône compilée dans tucker.exe. */
+static void set_window_icon(void) {
+    char *base = SDL_GetBasePath();
+    char path[700];
+    int i, w, h;
+    uint32_t *img = NULL;
+    if (!base) return;
+    for (i = 0; i < 3 && !img; i++) {
+        char sep = base[strlen(base) - 1];
+        if (i == 0) snprintf(path, sizeof path, "%sdtr-256.png", base);
+        else if (i == 1) snprintf(path, sizeof path, "%sassets%cicon%cdtr-256.png", base, sep, sep);
+        else snprintf(path, sizeof path, "%s..%cassets%cicon%cdtr-256.png", base, sep, sep, sep);
+        img = png_load(path, &w, &h, NULL);
+    }
+    SDL_free(base);
+    if (img) {
+        SDL_Surface *s = SDL_CreateRGBSurfaceWithFormatFrom(img, w, h, 32, w * 4, SDL_PIXELFORMAT_ARGB8888);
+        if (s) { SDL_SetWindowIcon(win, s); SDL_FreeSurface(s); }
+        free(img);
+    }
+}
+
 /* dossier des mods : réglage mods.dir, sinon « mods » à côté de l'exécutable (ou du dossier build\), sinon ./mods */
 static void init_mods(void) {
     char dir[600];
@@ -334,6 +357,7 @@ int host_init(int argc, char **argv) {
         win = SDL_CreateWindow("Bud Tucker in Double Trouble (recomp)  —  F12 : réglages", SDL_WINDOWPOS_CENTERED,
                                SDL_WINDOWPOS_CENTERED, w, h, SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI);
     }
+    if (win) set_window_icon();
     glctx = win ? SDL_GL_CreateContext(win) : NULL;
     if (!glctx) { fprintf(stderr, "OpenGL 3.3 indisponible : %s\n", SDL_GetError()); return 0; }
     if (!gfx_init()) { fprintf(stderr, "initialisation du rendu OpenGL impossible\n"); return 0; }

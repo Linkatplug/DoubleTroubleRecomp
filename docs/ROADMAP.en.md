@@ -45,7 +45,7 @@ INTRO.EXE stays local (`build/`). Mods replace files at runtime, never touching 
       does not pass it on
 - [x] **Widescreen without black bars**: sides filled with a blurred background or an illustration
 - [ ] **Upscaled FLC cutscenes**
-- [ ] Game icon: `tucker.exe` (`assets/icon/dtr.rc` resource compiled with `rc` in `build.bat`) and
+- [x] Game icon: `tucker.exe` (`assets/icon/dtr.rc` resource compiled with `rc` in `build.bat`) and
       window (`SDL_SetWindowIcon` with `assets/icon/dtr-256.png`). The launcher already has it
 
 ## 2. Sound
