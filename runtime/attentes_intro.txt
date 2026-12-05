@@ -1,0 +1,21 @@
+# Boucles d'attente de INTRO.EXE (version française) que tools/recomp.py ne peut pas reconnaître seul,
+# parce qu'elles appellent une fonction à chaque tour. Adresse = début de la boucle (cible du saut arrière).
+# À chaque tour, le runtime dort jusqu'au prochain évènement (horloge, image) au lieu de tourner (WAIT_LOOP).
+# Les boucles qui ne font que relire la mémoire sont trouvées automatiquement (voir is_wait_loop).
+#
+# Toutes de la forme « L: call INTRO_FN_SERVICE_SON ; cmp word [INTRO_ADR_TICS_HORLOGE], n ; jb L » :
+# attendre n tics d'horloge (IRQ 0) en entretenant le son. Noms : runtime/addr_fr.h.
+1146b   # INTRO_ATTENTE_1   n = 2 (sort aussi si une touche est pressée)
+11678   # INTRO_ATTENTE_2   n = 2
+11815   # INTRO_ATTENTE_3   n = 2
+11ae1   # INTRO_ATTENTE_4   n = 2
+11c36   # INTRO_ATTENTE_5   n = 2
+11d8b   # INTRO_ATTENTE_6   n = 2
+11f5f   # INTRO_ATTENTE_7   n = 2
+12096   # INTRO_ATTENTE_8   n = 2
+121cd   # INTRO_ATTENTE_9   n = 2
+12304   # INTRO_ATTENTE_10  n = 2
+12567   # INTRO_ATTENTE_11  n = 1
+127b6   # INTRO_ATTENTE_12  n = 1
+128fb   # INTRO_ATTENTE_13  n = 2
+12a3b   # INTRO_ATTENTE_14  n = 2

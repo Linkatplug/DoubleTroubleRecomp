@@ -102,6 +102,9 @@ class Recompiler:
         self._cur = 0
         self.overrides: set[int] = set()
         self._fused = -1
+        self._insns: dict = {}
+        self.wait_loops: set[int] = set()          # boucles d'attente (WAIT_LOOP)
+        self.known_waits: set[int] = set()         # listées dans runtime/attentes_<module>.txt
 
     # ------------------------------------------------------------------ décodage
     def in_code(self, a: int) -> bool:
@@ -274,6 +277,7 @@ class Recompiler:
     # ------------------------------------------------------------------ traduction
     def emit_fn(self, entry: int) -> list[str]:
         insns, labels, _ = self.closure(entry, stop_at_entries=True)
+        self._insns = insns
         order = sorted(insns)
         self._fused = -1
         name = f"{self.prefix}_{entry:08x}" + ("_orig" if entry in self.overrides else "")
@@ -321,8 +325,48 @@ class Recompiler:
         if t in self.entries and t != entry:
             return f"{{ {self.prefix}_{t:08x}(); return; }}"
         if t <= self._cur:
+            if t in self.known_waits or self.is_wait_loop(t, self._cur):
+                self.wait_loops.add(t)
+                return f"{{ WAIT_LOOP(); goto L_{t:08x}; }}"
             return f"{{ POLL(); goto L_{t:08x}; }}"
         return f"goto L_{t:08x};"
+
+    def is_wait_loop(self, t: int, end: int) -> bool:
+        """Boucle d'attente pure : de t au saut arrière en end, au plus 8 instructions qui ne font que lire
+        la mémoire (mov/movzx/movsx vers un registre, cmp, test) et sauter ; aucune écriture, aucun appel,
+        aucun calcul, et aucun registre d'adresse modifié dans la boucle (un parcours de liste chaînée avance
+        tout seul : ce n'est pas une attente). Seul un évènement extérieur (interruption, son) peut la faire
+        sortir : le runtime dort jusqu'à la prochaine échéance au lieu de tourner (même comportement, sans
+        brûler un cœur)."""
+        def fam(r: int) -> str:                       # eax, ax, al, ah -> ax ; esi, si -> si
+            n = self.md.reg_name(r).lower()
+            if len(n) == 3 and n[0] == "e":
+                n = n[1:]
+            return n[0] + "x" if len(n) == 2 and n[0] in "abcd" and n[1] in "lhx" else n
+        a, n, reads, written, addr_regs = t, 0, False, set(), set()
+        while a <= end:
+            i = self._insns.get(a)
+            if i is None or n >= 8:
+                return False
+            m, ops = i.mnemonic, i.operands
+            if m in ("mov", "movzx", "movsx"):
+                if len(ops) != 2 or ops[0].type != X.X86_OP_REG or ops[0].reg == X.X86_REG_ESP:
+                    return False
+                written.add(fam(ops[0].reg))
+            elif m in ("cmp", "test"):
+                pass
+            elif m in JCC or (m == "jmp" and a == end):
+                if a != end and not (ops and ops[0].type == X.X86_OP_IMM):
+                    return False
+            else:
+                return False
+            for o in ops:
+                if o.type == X.X86_OP_MEM:
+                    reads = True
+                    addr_regs |= {fam(r) for r in (o.mem.base, o.mem.index) if r}
+            a += i.size
+            n += 1
+        return reads and a > end and not (written & addr_regs)
 
     def translate(self, i, entry: int, prev) -> list[str]:
         m = i.mnemonic
@@ -632,6 +676,13 @@ class Recompiler:
                 line = line.split("#")[0].strip()
                 if line:
                     self.overrides.add(int(line, 16))
+        # boucles d'attente que la détection automatique ne voit pas (elles appellent une fonction à chaque tour)
+        wl = os.path.join(os.path.dirname(__file__), "..", "runtime", f"attentes_{mod}.txt")
+        if os.path.exists(wl):
+            for line in open(wl, encoding="utf-8"):
+                line = line.split("#")[0].strip()
+                if line:
+                    self.known_waits.add(int(line, 16))
         self.discover([])
         os.makedirs(outdir, exist_ok=True)
         fns = sorted(self.entries)
@@ -655,13 +706,21 @@ class Recompiler:
                 f.write(f"    {{0x{e:x}u, {prefix}_{e:08x}}},\n")
             f.write(f"}};\nconst unsigned {mod}_fn_count = {len(fns)};\n")
         report = [f"fonctions : {len(fns)}", f"tables de saut : {len(self.tables)}",
-                  f"sauts indirects non résolus : {len(self.unresolved)}"]
+                  f"sauts indirects non résolus : {len(self.unresolved)}",
+                  f"boucles d'attente (WAIT_LOOP) : {len(self.wait_loops)}"]
         report += [f"  {a:#x} {s}" for a, s in sorted(self.unresolved.items())]
+        report += [f"  {a:#x} boucle d'attente" + (" (listée)" if a in self.known_waits else "")
+                   for a in sorted(self.wait_loops)]
+        missing = sorted(self.known_waits - self.wait_loops)
+        if missing:
+            report.append("boucles d'attente listées mais introuvables : " + ", ".join(f"{a:#x}" for a in missing))
+            print(report[-1])
         report.append(f"instructions non traduites : {len(self.traps)}")
         report += [f"  {a:#x} {s}" for a, s in sorted(self.traps.items())]
         with open(os.path.join(outdir, "rapport.txt"), "w", encoding="utf-8") as f:
             f.write("\n".join(report) + "\n")
-        print("\n".join(report[:3]), f"\ninstructions non traduites : {len(self.traps)}")
+        print("\n".join(report[:3]), f"\nboucles d'attente : {len(self.wait_loops)}",
+              f"\ninstructions non traduites : {len(self.traps)}")
 
 
 if __name__ == "__main__":

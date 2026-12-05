@@ -90,6 +90,25 @@ uint32_t poll_counter;
 static uint64_t next_tick_us, next_frame_us;
 static uint32_t polls_since_frame;
 
+/* prochain évènement qui peut changer quelque chose pour le jeu : horloge (IRQ 0), minuteur du jeu,
+ * image suivante (affichage, clavier, souris) */
+static uint64_t next_event_us(void) {
+    uint64_t t = next_tick_us < next_frame_us ? next_tick_us : next_frame_us;
+    if (game_timer_fn && next_game_us && next_game_us < t) t = next_game_us;
+    return t;
+}
+
+/* Boucle d'attente pure du jeu, repérée par tools/recomp.py : elle ne fait que relire la mémoire (par
+ * exemple « while (tics < tics_par_image) ; » dans la boucle principale). Seul un évènement peut la faire
+ * sortir : on dort jusqu'au prochain, puis on le traite. Même comportement, sans brûler un cœur. */
+void rt_wait_loop(void) {
+    if (!in_irq && next_frame_us) {
+        uint64_t now = host_time_us(), next = next_event_us();
+        if (next > now) host_sleep_us(next - now);
+    }
+    rt_poll();
+}
+
 void rt_poll(void) {
     uint64_t now;
     int guard = 0;
@@ -112,9 +131,13 @@ void rt_poll(void) {
         }
         if (guard >= 8) next_game_us = now;
     }
-    /* Le jeu attend en boucle active (compteur de ticks, retour de balayage) : passé un certain
-     * nombre de passages sans nouvelle image à produire, on dort un peu au lieu de brûler un cœur. */
-    if (++polls_since_frame > 4096 && now + 2000 < next_frame_us) host_idle();
+    /* Attente active que le recompilateur n'a pas reconnue (retour de balayage, boucle qui appelle une
+     * fonction…) : passé un certain nombre de passages sans nouvelle image, on dort jusqu'au prochain
+     * évènement au lieu de brûler un cœur. */
+    if (++polls_since_frame > 4096) {
+        uint64_t next = next_event_us();
+        if (next > now + 1000) host_sleep_us(next - now);
+    }
     if (now >= next_frame_us) {
         uint8_t sc;
         polls_since_frame = 0;

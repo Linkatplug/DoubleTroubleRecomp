@@ -100,7 +100,7 @@ void host_frame(void) {
 }
 
 void host_pump(void) {}
-void host_idle(void) {}
+void host_sleep_us(uint64_t us) { vtime += us; }   /* temps virtuel : l'attente est instantanée */
 void host_audio_lock(void) {}
 void host_audio_unlock(void) {}
 int host_key_pop(uint8_t *sc) { (void)sc; return 0; }

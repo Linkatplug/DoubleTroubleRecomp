@@ -116,13 +116,16 @@ C'est un jeu de 1996 : il ne doit mettre à genoux aucune machine, ni Windows, n
 | Launcher, maintenant | 0 % au repos, quelques % en animation | 137 Mo | 0 % au repos |
 | Jeu (filtre net ou CRT) | ~20 % | ~165 Mo | 1 % |
 | Jeu (filtre xBR) | ~20 % | ~165 Mo | 4,6 % |
+| Jeu maintenant, écran fixe (net, CRT ; pack HD) | 1 à 3 % | 166 à 170 Mo | 0,3 % |
+| Jeu maintenant (filtre xBR, pack HD) | ~2 % | 170 Mo | 1,5 % |
+| Intro maintenant | ~1 % (55 % avant) | 168 Mo | — |
 
 - [x] Launcher : le diaporama du bandeau se fige quand la fenêtre est en arrière-plan, pendant la
       partie et après une minute sans interaction (plus aucun redessin)
-- [ ] Jeu : attendre en dormant au lieu de boucler (attente de la vsync, du prochain tic, des
+- [x] Jeu : attendre en dormant au lieu de boucler (attente de la vsync, du prochain tic, des
       boucles d'attente du jeu d'origine), objectif < 5 % d'un cœur à l'arrêt sur un écran
-- [ ] Jeu : pas de rendu quand rien ne change (écran fixe, fenêtre réduite ou masquée)
-- [ ] RAM : objectif < 256 Mo pour le jeu, même avec un pack HD (charger les décors HD à la demande,
+- [x] Jeu : pas de rendu quand rien ne change (écran fixe, fenêtre réduite ou masquée)
+- [x] RAM : objectif < 256 Mo pour le jeu, même avec un pack HD (charger les décors HD à la demande,
       libérer ceux des lieux quittés)
 - [ ] Linux : construction par Makefile ou CMake à la place de `build.bat` (SDL2 et OpenGL 3.3 sont
       déjà portables ; seuls `menu.c` et `mods.c` contiennent du code propre à Windows)

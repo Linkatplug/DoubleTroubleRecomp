@@ -30,6 +30,7 @@ static int game_h = 240;                    /* format affiché : 240 (4:3) ou 20
 static int swallow_esc_up;                  /* Échap a fermé le menu : son relâchement ne va pas au jeu */
 static char cfg_path[600];
 static uint64_t press_until[3];             /* un appui reste visible au moins 80 ms : le jeu lit l'état des boutons à chaque image */
+static int redraw = 1;                      /* l'image doit être redessinée même si le jeu n'a rien changé */
 
 /* ------------------------------------------------------------------ clavier : SDL → scancodes PC (jeu 1) */
 static uint8_t keyq[64];
@@ -109,6 +110,7 @@ static void apply_display(void) {
     }
     if (settings.vsync != done_vsync) SDL_GL_SetSwapInterval(settings.vsync ? 1 : 0);
     hd_set_enabled(settings.hd_pack);
+    redraw = 1;
     done_scale = settings.window_scale; done_fmt = settings.aspect_43; done_full = settings.fullscreen;
     done_vsync = settings.vsync;
 }
@@ -296,14 +298,23 @@ uint64_t host_time_us(void) {
 }
 
 /* ------------------------------------------------------------------ image */
+/* Rien n'est dessiné ni présenté quand la fenêtre est réduite ou cachée, ni quand l'écran du jeu (pixels et
+ * palette) n'a pas changé depuis la dernière image présentée : un écran fixe ne coûte presque rien. */
 void host_frame(void) {
     static uint32_t px[320 * 200];
     static uint8_t mask[320 * 200];
+    static uint8_t last_fb[320 * 200], last_dac[768];
     uint32_t pal[256];
     const uint8_t *src = M + VGA_BASE;
     float toast = 0;
     int i, hd_on = 0;
     HdFrame hf;
+    if (SDL_GetWindowFlags(win) & (SDL_WINDOW_MINIMIZED | SDL_WINDOW_HIDDEN)) { redraw = 1; return; }
+    if (!redraw && !toast_t0 && !memcmp(last_fb, src, sizeof last_fb) && !memcmp(last_dac, vga_dac, sizeof last_dac))
+        return;
+    redraw = 0;
+    memcpy(last_fb, src, sizeof last_fb);
+    memcpy(last_dac, vga_dac, sizeof last_dac);
     for (i = 0; i < 256; i++) {
         uint32_t r = vga_dac[i * 3] & 63, g = vga_dac[i * 3 + 1] & 63, b = vga_dac[i * 3 + 2] & 63;
         pal[i] = 0xff000000u | (r << 2 | r >> 4) << 16 | (g << 2 | g >> 4) << 8 | (b << 2 | b >> 4);
@@ -398,6 +409,7 @@ static void menu_modal(void) {
     SDL_ShowCursor(SDL_DISABLE);
     host_audio_lock(); audio_hold = 0; host_audio_unlock();
     mb = 0; memset(press_until, 0, sizeof press_until);
+    redraw = 1;
     t0 += SDL_GetPerformanceCounter() - start;            /* le temps du jeu ne s'est pas écoulé pendant le menu */
 }
 
@@ -407,6 +419,7 @@ void host_pump(void) {
     while (SDL_PollEvent(&e)) {
         switch (e.type) {
         case SDL_QUIT: host_quit = 1; break;
+        case SDL_WINDOWEVENT: redraw = 1; break;          /* exposée, redimensionnée, restaurée… */
         case SDL_MOUSEMOTION: game_mouse(e.motion.x, e.motion.y); break;
         case SDL_MOUSEBUTTONDOWN: case SDL_MOUSEBUTTONUP: {
             int bit = e.button.button == SDL_BUTTON_LEFT ? 1 : e.button.button == SDL_BUTTON_RIGHT ? 2 : 4;
@@ -443,7 +456,7 @@ void host_pump(void) {
     if (my < 0) my = 0; if (my > 199) my = 199;
 }
 
-void host_idle(void) { SDL_Delay(1); }
+void host_sleep_us(uint64_t us) { SDL_Delay((Uint32)((us + 999) / 1000)); }   /* un peu en retard plutôt qu'en avance */
 
 void host_mouse(int *x, int *y, int *b) {
     uint64_t now = host_time_us();

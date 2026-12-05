@@ -68,7 +68,7 @@ void ports_out(uint32_t port, uint32_t v, int size);
 uint64_t host_time_us(void);
 void host_frame(void);             /* appelé ~70 fois par seconde de temps du jeu */
 void host_pump(void);
-void host_idle(void);
+void host_sleep_us(uint64_t us);     /* dort au moins us microsecondes (attente du prochain évènement) */
 void host_audio_lock(void);
 void host_audio_unlock(void);
 

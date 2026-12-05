@@ -61,6 +61,9 @@
 #define ADR_TAMPON_PLANCHE        0x46858u     /* pointeur : tampon 320 de large où le jeu décode les planches PCX */
 #define ADR_TAMPON_PIECE          0x4685cu     /* pointeur : tampon de la pièce, 640 de large (pour mémoire) */
 #define ADR_DEFILEMENT            0x46854u     /* défilement horizontal de la pièce (pour mémoire) */
+/* cadence : la boucle principale attend « while (tics < tics_par_image) ; » (boucle d'attente, WAIT_LOOP) */
+#define ADR_TICS                  0x46634u     /* dword : +1 à chaque appel de ADR_MINUTEUR_RAPPEL (pour mémoire) */
+#define ADR_TICS_PAR_IMAGE        0x4228cu     /* dword : tics par image du jeu (pour mémoire) */
 /* souris */
 #define ADR_SOURIS_X              0x46880u     /* position lue par int 33h fonction 3, en pixels 320×200 (pour mémoire) */
 #define ADR_SOURIS_Y              0x46882u
@@ -90,3 +93,6 @@
 #define INTRO_ADR_CANAL_MUSIQUE   0x35f80u     /* poignée du canal de musique */
 #define INTRO_ADR_CANAL_NARRATION 0x35f70u     /* poignée du flux audio\*.raw (narration) */
 #define INTRO_ADR_CANAUX_FX       0x35e14u     /* poignées des bruitages (dword par canal, pour mémoire) */
+/* cadence : attentes listées dans attentes_intro.txt (pour mémoire) */
+#define INTRO_ADR_TICS_HORLOGE    0x327b5u     /* word : +1 par le gestionnaire d'IRQ 0 de l'intro */
+#define INTRO_FN_SERVICE_SON      I_00010483   /* entretien du son, appelé à chaque tour des attentes */

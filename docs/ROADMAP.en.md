@@ -111,13 +111,16 @@ It is a game from 1996: it must not bring any machine to its knees, whether Wind
 | Launcher, now | 0% idle, a few % while animating | 137 MB | 0% idle |
 | Game (sharp or CRT filter) | ~20% | ~165 MB | 1% |
 | Game (xBR filter) | ~20% | ~165 MB | 4.6% |
+| Game now, still screen (sharp, CRT; HD pack) | 1 to 3% | 166 to 170 MB | 0.3% |
+| Game now (xBR filter, HD pack) | ~2% | 170 MB | 1.5% |
+| Intro now | ~1% (55% before) | 168 MB | — |
 
 - [x] Launcher: the banner slideshow freezes when the window is in the background, while the game
       runs, and after one minute without input (no more redraws)
-- [ ] Game: wait by sleeping instead of spinning (vsync, next tick, the original game's wait
+- [x] Game: wait by sleeping instead of spinning (vsync, next tick, the original game's wait
       loops), target < 5% of one core on a still screen
-- [ ] Game: no rendering when nothing changes (still screen, minimized or hidden window)
-- [ ] RAM: target < 256 MB for the game, even with an HD pack (load HD backgrounds on demand, free
+- [x] Game: no rendering when nothing changes (still screen, minimized or hidden window)
+- [x] RAM: target < 256 MB for the game, even with an HD pack (load HD backgrounds on demand, free
       those of rooms left behind)
 - [ ] Linux: build with a Makefile or CMake instead of `build.bat` (SDL2 and OpenGL 3.3 are already
       portable; only `menu.c` and `mods.c` contain Windows-specific code)

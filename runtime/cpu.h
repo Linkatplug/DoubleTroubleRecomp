@@ -149,6 +149,9 @@ void TRAP(uint32_t addr);
 
 extern uint32_t poll_counter;
 void rt_poll(void);
+/* boucle d'attente pure du jeu (repérée par tools/recomp.py) : dort jusqu'au prochain évènement */
+void rt_wait_loop(void);
+#define WAIT_LOOP() rt_wait_loop()
 #define POLL_EVERY 256u
 #define POLL() do { if (++poll_counter >= POLL_EVERY) rt_poll(); } while (0)
 
