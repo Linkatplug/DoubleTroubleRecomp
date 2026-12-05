@@ -575,6 +575,10 @@ struct App {
     checks: Checks,
     busy: Busy,
     game_running: bool,
+    /// horloge egui de la dernière interaction (souris, clavier) : le diaporama se fige après une minute sans rien
+    last_input: f64,
+    /// instant affiché quand le diaporama est figé
+    frozen_t: f32,
     last_ok: Option<bool>,
     last_exit: Option<i32>,
     log: Vec<String>,
@@ -628,6 +632,8 @@ impl App {
             checks: Checks::default(),
             busy: Busy::No,
             game_running: false,
+            last_input: 0.0,
+            frozen_t: 0.0,
             last_ok: None,
             last_exit: None,
             log: Vec::new(),
@@ -1341,7 +1347,18 @@ impl App {
         let (rect, _) = ui.allocate_exact_size(egui::vec2(ui.available_width(), h), egui::Sense::hover());
         let p = ui.painter_at(rect);
         p.rect_filled(rect, 0.0, CARD_DARK);
-        let t = ui.input(|i| i.time) as f32;
+        // sobriété : l'animation (fondu, glissement, logo) ne tourne que fenêtre active, hors partie,
+        // et pendant une minute après la dernière interaction ; sinon l'image reste figée et
+        // le launcher ne redessine plus rien tant qu'on ne le touche pas (~0 % de CPU)
+        let (now, touched, focused) = ui.input(|i| {
+            (i.time, !i.events.is_empty() || i.pointer.is_moving(), i.viewport().focused.unwrap_or(true))
+        });
+        if touched {
+            self.last_input = now;
+        }
+        let animate = focused && !self.game_running && now - self.last_input < 60.0;
+        let t = if animate { now as f32 } else { self.frozen_t };
+        self.frozen_t = t;
         self.refresh_hd();
         let shown = self.hd_shown();
         let tex = |i: usize| -> &egui::TextureHandle {
@@ -1362,7 +1379,10 @@ impl App {
             if fade > 0.0 {
                 paint_cover(&p, rect, tex((k + 1) % n), fade, drift(k + 1, phase - per));
             }
-            ui.ctx().request_repaint();
+            // 25 images/s suffisent pour un glissement lent ; figé : aucun redessin programmé
+            if animate {
+                ui.ctx().request_repaint_after(std::time::Duration::from_millis(40));
+            }
         }
         p.rect_filled(rect, 0.0, Color32::from_black_alpha(120));
         // dégradé vers le fond de la fenêtre
@@ -1682,8 +1702,11 @@ fn dunce(p: &Path) -> String {
 impl eframe::App for App {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         self.pump();
-        if self.busy != Busy::No || self.game_running {
+        // tâche en cours : 5 images/s pour le journal ; partie lancée : 1 par seconde suffit
+        if self.busy != Busy::No {
             ui.ctx().request_repaint_after(std::time::Duration::from_millis(200));
+        } else if self.game_running {
+            ui.ctx().request_repaint_after(std::time::Duration::from_millis(1000));
         }
 
         egui::Panel::top("banner").frame(egui::Frame::NONE).show(ui, |ui| self.banner(ui));

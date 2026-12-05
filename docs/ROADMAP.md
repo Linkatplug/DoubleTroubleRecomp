@@ -69,7 +69,9 @@ jamais modifier les originaux.
 ## 4. Langues et accessibilité
 
 - [ ] Choix de la langue au lancement (français, anglais selon la version possédée)
-- [ ] Traductions de la communauté (textes des fichiers `.C`)
+- [ ] Traductions de la communauté (textes des fichiers `.C`) : la version française du CD n'est
+      traduite qu'en partie (verbes et objets en français, ~80 % des dialogues en anglais) ;
+      un mod `files/` peut compléter `PT1TEXT.C` à `PT3TEXT.C`
 - [ ] Polices agrandies, mode contraste élevé
 
 ## 5. Ouvert aux mods
@@ -91,6 +93,34 @@ jamais modifier les originaux.
 - [x] Wiki utilisateur : [guide complet](GUIDE.md) illustré, en français et en anglais
 - [ ] Wiki technique tiré de `ANALYSE_TUCKER.md` (formats, langage des cinématiques, structures)
 - [ ] README avec une galerie avant/après (curseur glissant, GIF ou vidéo)
+
+## 7. Linux, Steam Deck et sobriété
+
+C'est un jeu de 1996 : il ne doit mettre à genoux aucune machine, ni Windows, ni Linux, ni une console portable.
+
+**Mesures (2026-12-05, i5-14600KF, RTX 5070, fenêtré) :**
+
+| | CPU (d'un cœur) | RAM | GPU |
+|---|---|---|---|
+| Launcher, avant | 11 % en permanence | 137 Mo | 2 % |
+| Launcher, maintenant | 0 % au repos, quelques % en animation | 137 Mo | 0 % au repos |
+| Jeu (filtre net ou CRT) | ~20 % | ~165 Mo | 1 % |
+| Jeu (filtre xBR) | ~20 % | ~165 Mo | 4,6 % |
+
+- [x] Launcher : le diaporama du bandeau se fige quand la fenêtre est en arrière-plan, pendant la
+      partie et après une minute sans interaction (plus aucun redessin)
+- [ ] Jeu : attendre en dormant au lieu de boucler (attente de la vsync, du prochain tic, des
+      boucles d'attente du jeu d'origine), objectif < 5 % d'un cœur à l'arrêt sur un écran
+- [ ] Jeu : pas de rendu quand rien ne change (écran fixe, fenêtre réduite ou masquée)
+- [ ] RAM : objectif < 256 Mo pour le jeu, même avec un pack HD (charger les décors HD à la demande,
+      libérer ceux des lieux quittés)
+- [ ] Linux : construction par Makefile ou CMake à la place de `build.bat` (SDL2 et OpenGL 3.3 sont
+      déjà portables ; seuls `menu.c` et `mods.c` contiennent du code propre à Windows)
+- [ ] Launcher sous Linux : dialogues de fichiers natifs, montage de l'ISO (`udisksctl`), ouverture des
+      dossiers (`xdg-open`), réglages dans `~/.config`
+- [ ] Steam Deck : plein écran 1280×800 (16:10, comme les décors HD), manette (voir section 3),
+      clavier virtuel pour nommer les sauvegardes, filtre léger par défaut pour l'autonomie
+- [ ] Paquets : AppImage ou Flatpak (sans les fichiers du jeu), ajout comme « jeu non-Steam »
 
 ---
 

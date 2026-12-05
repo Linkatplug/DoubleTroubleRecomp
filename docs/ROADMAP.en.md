@@ -66,7 +66,9 @@ INTRO.EXE stays local (`build/`). Mods replace files at runtime, never touching 
 ## 4. Languages and accessibility
 
 - [ ] Language choice at startup (French, English, depending on the version owned)
-- [ ] Community translations (text in the `.C` files)
+- [ ] Community translations (text in the `.C` files): the French CD release is only partly
+      translated (verbs and objects in French, ~80% of the dialogue in English); a `files/` mod can
+      complete `PT1TEXT.C` to `PT3TEXT.C`
 - [ ] Larger fonts, high-contrast mode
 
 ## 5. Open to mods
@@ -87,6 +89,34 @@ INTRO.EXE stays local (`build/`). Mods replace files at runtime, never touching 
 - [x] User wiki: illustrated [complete guide](GUIDE.en.md), in French and English
 - [ ] Technical wiki based on `ANALYSE_TUCKER.md` (formats, cutscene language, structures)
 - [ ] README with a before/after gallery (slider, GIF or video)
+
+## 7. Linux, Steam Deck and resource use
+
+It is a game from 1996: it must not bring any machine to its knees, whether Windows, Linux or a handheld.
+
+**Measurements (2026-12-05, i5-14600KF, RTX 5070, windowed):**
+
+| | CPU (of one core) | RAM | GPU |
+|---|---|---|---|
+| Launcher, before | 11% all the time | 137 MB | 2% |
+| Launcher, now | 0% idle, a few % while animating | 137 MB | 0% idle |
+| Game (sharp or CRT filter) | ~20% | ~165 MB | 1% |
+| Game (xBR filter) | ~20% | ~165 MB | 4.6% |
+
+- [x] Launcher: the banner slideshow freezes when the window is in the background, while the game
+      runs, and after one minute without input (no more redraws)
+- [ ] Game: wait by sleeping instead of spinning (vsync, next tick, the original game's wait
+      loops), target < 5% of one core on a still screen
+- [ ] Game: no rendering when nothing changes (still screen, minimized or hidden window)
+- [ ] RAM: target < 256 MB for the game, even with an HD pack (load HD backgrounds on demand, free
+      those of rooms left behind)
+- [ ] Linux: build with a Makefile or CMake instead of `build.bat` (SDL2 and OpenGL 3.3 are already
+      portable; only `menu.c` and `mods.c` contain Windows-specific code)
+- [ ] Launcher on Linux: native file dialogs, ISO mounting (`udisksctl`), opening folders
+      (`xdg-open`), settings in `~/.config`
+- [ ] Steam Deck: 1280×800 fullscreen (16:10, like the HD backgrounds), gamepad (see section 3),
+      on-screen keyboard to name saves, light default filter for battery life
+- [ ] Packages: AppImage or Flatpak (without the game files), added as a "non-Steam game"
 
 ---
 
