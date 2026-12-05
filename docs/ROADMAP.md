@@ -61,7 +61,6 @@ jamais modifier les originaux.
 ## 3. Confort de jeu moderne
 
 - [x] Afficher les zones cliquables en maintenant Espace
-- [ ] Double-clic sur une sortie pour changer de lieu instantanément
 - [x] Passer les dialogues au clic ; accélérer les déplacements de Bud
 - [x] Démarrer sur une sauvegarde (`--charger N`) : « Reprendre ma partie » et bouton Jouer par
       sauvegarde dans le launcher ; le moteur charge la partie par la routine du jeu
