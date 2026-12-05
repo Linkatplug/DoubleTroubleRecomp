@@ -1,9 +1,21 @@
+<p align="center"><img src="images/title-guide.png" alt="Complete guide: install, build, play in 4K"></p>
+
 # Complete guide: install, build and play
 
 🇫🇷 [Français](GUIDE.md) · 🇺🇸 **English**
 
 This guide starts from a Windows PC with nothing installed and takes you all the way to the game in
 full screen, with filters, the HD pack and mods. Allow about half an hour, mostly for downloads.
+
+## ⚡ In short
+
+| Step | What | Details |
+|:---:|---|---|
+| **1** | Install Build Tools 2022 (C++), Python 3.12 (PATH box) and Rust | [section 2](#2-install-the-tools) |
+| **2** | Get the project: `git clone` or ZIP | [section 3](#3-get-the-project) |
+| **3** | Build and open the launcher: `cargo build --release` | [section 5](#5-with-the-launcher-recommended) |
+| **4** | In the launcher: pick the game, then **Generate and build** | [section 5](#first-time-setup) |
+| **5** | **PLAY**! Then, if you like, create the HD pack | [sections 8 and 9](#8-a-great-picture-on-a-big-screen) |
 
 - [1. What you need](#1-what-you-need)
 - [2. Install the tools](#2-install-the-tools)
@@ -108,7 +120,10 @@ The launcher speaks French and English: **FR / EN** buttons at the top right.
 
 ### First-time setup
 
-On first launch, setup opens in three steps:
+On first launch, setup opens in three steps. On the left, the steps; on the right, the game, which
+cannot be started yet:
+
+<p align="center"><img src="images/launcher-en-1-premier-lancement.jpg" alt="First launch: the game is not found yet" width="900"></p>
 
 1. **Original game**: **Folder…** (copy or CD drive) or **ISO image…**. The green "Game found" dot
    confirms that `TUCKER.EXE` and `INTRO.EXE` are there.
@@ -122,13 +137,22 @@ On first launch, setup opens in three steps:
 
 **Rebuild only** is for project updates that only touch the runtime: it does not regenerate the C.
 
-Once everything is green, **Collapse setup**: the main page appears.
+Everything is green once the three steps are done:
+
+<p align="center"><img src="images/launcher-en-2-configuration.jpg" alt="Setup done: game found, requirements present, game built" width="900"></p>
+
+Then click **Collapse setup** (bottom right): the main page appears. **Setup** reopens it at any
+time.
+
+<p align="center"><img src="images/launcher-en-3-accueil.jpg" alt="Launcher main page" width="900"></p>
 
 ### Play
 
+<p align="center"><img src="images/launcher-en-carte-jouer.jpg" alt="Ready to play card" width="900"></p>
+
 - **Sound**, **Skip intro**, **Verbose log**: launch options.
 - **Display**: full screen, filter, 4:3 format, vertical sync, window size.
-- **Volumes**: master, music, voices, sound effects.
+- **Volume**: master, music, voices, sound effects.
 - **PLAY** starts the game. The launcher stays open and refreshes when you quit.
 
 Display and volume settings are **the same as the in-game F12 menu**: what you change on one side
@@ -137,11 +161,15 @@ shows up on the other (file `%APPDATA%\DoubleTroubleRecomp\settings.ini`).
 Other cards on the main page:
 
 - **Welcome to Barryville**: a ×4 preview of a background with the chosen filter, computed like in
-  the game. With an active HD pack, the preview shows the HD background ("HD" badge).
+  the game. With an active HD pack, the preview shows the HD background ("HD" badge). Backgrounds
+  change every 7 seconds.
+
+<p align="center"><img src="images/launcher-en-carte-apercu.jpg" alt="Filter preview" width="900"></p>
+
 - **Saved games**: see [section 11](#11-saved-games).
 - **Mods & HD backgrounds**: see [sections 9](#9-hd-background-pack) and [10](#10-mods).
 
-The launcher stores its own choices (language, game folder, options) in
+The launcher stores its own choices (language, game folder, options, window size) in
 `%APPDATA%\DoubleTroubleRecomp\launcher.ini`.
 
 ## 6. Without the launcher (command line)
@@ -202,6 +230,8 @@ and loads through its own menu, as in 1996.
 
 The game always draws its picture at 320×200; the graphics card then scales it with a filter:
 
+<p align="center"><img src="images/filtres-en.jpg" alt="Sharp, Smooth, xBR, CRT filters and the HD pack compared" width="900"></p>
+
 | Filter | Look | Advice |
 |---|---|---|
 | **Sharp** (`nearest`) | raw pixels | faithful, very "pixel art" |
@@ -221,6 +251,8 @@ The game always draws its picture at 320×200; the graphics card then scales it 
 The HD pack replaces the room backgrounds (320×200) on screen with high-definition pictures.
 Characters, objects, texts and the cursor stay the game's own, drawn on top. The pictures are made
 **on your PC from your copy**: nothing is downloaded or distributed.
+
+<p align="center"><img src="images/launcher-en-carte-mods.jpg" alt="Mods & HD backgrounds card" width="900"></p>
 
 ### With Upscayl (easiest)
 
@@ -293,8 +325,11 @@ Full format: [MODS.md](MODS.md).
 ## 11. Saved games
 
 Games are saved in the project's `saves\` folder (`SAVEGM.01`, `SAVEGM.02`… and `NOFILES.DTA`). The
-launcher's **Saved games** card lists them with a thumbnail of the location and the date. It also
-lets you:
+launcher's **Saved games** card lists them with a thumbnail of the location and the date:
+
+<p align="center"><img src="images/launcher-en-carte-sauvegardes.jpg" alt="Saved games card" width="900"></p>
+
+It also lets you:
 
 - **delete** a game: a copy is kept, and later games are renumbered the way the game expects;
 - make a **backup** of all games (`saves\backups\`);

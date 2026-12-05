@@ -1,9 +1,21 @@
+<p align="center"><img src="images/titre-guide.png" alt="Guide complet : installer, compiler, jouer en 4K"></p>
+
 # Guide complet : installer, compiler et jouer
 
 🇫🇷 **Français** · 🇺🇸 [English](GUIDE.en.md)
 
 Ce guide part d'un PC Windows sur lequel rien n'est installé et va jusqu'au jeu en plein écran, avec
 les filtres, le pack HD et les mods. Comptez une demi-heure, surtout pour les téléchargements.
+
+## ⚡ En bref
+
+| Étape | Quoi | Détails |
+|:---:|---|---|
+| **1** | Installer Build Tools 2022 (C++), Python 3.12 (case PATH) et Rust | [section 2](#2-installer-les-outils) |
+| **2** | Récupérer le projet : `git clone` ou ZIP | [section 3](#3-récupérer-le-projet) |
+| **3** | Compiler et ouvrir le launcher : `cargo build --release` | [section 5](#5-avec-le-launcher-recommandé) |
+| **4** | Dans le launcher : choisir le jeu, puis **Générer et compiler** | [section 5](#première-configuration) |
+| **5** | **JOUER** ! Puis, si vous voulez, créer le pack HD | [sections 8 et 9](#8-une-belle-image-sur-grand-écran) |
 
 - [1. Ce qu'il faut](#1-ce-quil-faut)
 - [2. Installer les outils](#2-installer-les-outils)
@@ -111,7 +123,10 @@ raccourci sur le bureau). Le launcher est en français et en anglais : boutons *
 
 ### Première configuration
 
-Au premier lancement, la configuration s'ouvre en trois étapes :
+Au premier lancement, la configuration s'ouvre en trois étapes. À gauche, les étapes ; à droite,
+le jeu, qui ne peut pas encore être lancé :
+
+<p align="center"><img src="images/launcher-fr-1-premier-lancement.jpg" alt="Premier lancement : le jeu n'est pas encore trouvé" width="900"></p>
 
 1. **Jeu original** : **Dossier…** (copie ou lecteur CD) ou **Image ISO…**. Le point vert « Jeu
    trouvé » confirme que `TUCKER.EXE` et `INTRO.EXE` sont là.
@@ -127,9 +142,18 @@ Au premier lancement, la configuration s'ouvre en trois étapes :
 **Recompiler seulement** sert après une mise à jour du projet qui ne touche que le runtime : il ne
 régénère pas le C.
 
-Une fois tout en vert, **Replier la configuration** : la page principale s'affiche.
+Tout est en vert quand les trois étapes sont faites :
+
+<p align="center"><img src="images/launcher-fr-2-configuration.jpg" alt="Configuration terminée : jeu trouvé, prérequis présents, jeu compilé" width="900"></p>
+
+Cliquez alors sur **Replier la configuration** (en bas à droite) : la page principale s'affiche.
+**Configurer** la rouvre à tout moment.
+
+<p align="center"><img src="images/launcher-fr-3-accueil.jpg" alt="Page principale du launcher" width="900"></p>
 
 ### Jouer
+
+<p align="center"><img src="images/launcher-fr-carte-jouer.jpg" alt="Carte Prêt à jouer" width="900"></p>
 
 - **Son**, **Passer l'intro**, **Journal détaillé** : options du lancement.
 - **Affichage** : plein écran, filtre, format 4:3, synchronisation verticale, taille de la fenêtre.
@@ -142,12 +166,16 @@ changez d'un côté se retrouve de l'autre (fichier `%APPDATA%\DoubleTroubleReco
 Autres cartes de la page principale :
 
 - **Bienvenue à Barryville** : aperçu d'un décor à ×4 avec le filtre choisi, calculé comme dans le
-  jeu. Avec un pack HD actif, l'aperçu montre le décor HD (badge « HD »).
+  jeu. Avec un pack HD actif, l'aperçu montre le décor HD (badge « HD »). Les décors défilent toutes
+  les 7 secondes.
+
+<p align="center"><img src="images/launcher-fr-carte-apercu.jpg" alt="Aperçu des filtres" width="900"></p>
+
 - **Sauvegardes** : voir [section 11](#11-sauvegardes).
 - **Mods et décors HD** : voir [sections 9](#9-pack-hd-des-décors) et [10](#10-mods).
 
-Le launcher enregistre ses propres choix (langue, dossier du jeu, options) dans
-`%APPDATA%\DoubleTroubleRecomp\launcher.ini`.
+Le launcher enregistre ses propres choix (langue, dossier du jeu, options, taille de sa fenêtre)
+dans `%APPDATA%\DoubleTroubleRecomp\launcher.ini`.
 
 ## 6. Sans launcher (ligne de commande)
 
@@ -208,6 +236,8 @@ propre menu, comme en 1996.
 
 Le jeu calcule toujours son image en 320×200, puis la carte graphique l'agrandit avec un filtre :
 
+<p align="center"><img src="images/filtres-fr.jpg" alt="Comparaison des filtres Net, Lissé, xBR, CRT et du pack HD" width="900"></p>
+
 | Filtre | Rendu | Conseil |
 |---|---|---|
 | **Net** (`nearest`) | pixels bruts | fidèle, très « pixel art » |
@@ -227,6 +257,8 @@ Le jeu calcule toujours son image en 320×200, puis la carte graphique l'agrandi
 Le pack HD remplace à l'écran les décors des pièces (320×200) par des images haute définition. Les
 personnages, objets, textes et le curseur restent ceux du jeu, posés par-dessus. Les images sont
 créées **sur votre PC à partir de votre copie** : rien n'est téléchargé ni distribué.
+
+<p align="center"><img src="images/launcher-fr-carte-mods.jpg" alt="Carte Mods et décors HD" width="900"></p>
 
 ### Avec Upscayl (le plus simple)
 
@@ -300,8 +332,11 @@ Format complet : [MODS.md](MODS.md).
 ## 11. Sauvegardes
 
 Les parties sont dans le dossier `saves\` du projet (`SAVEGM.01`, `SAVEGM.02`… et `NOFILES.DTA`).
-La carte **Sauvegardes** du launcher les liste avec une miniature du lieu et la date. Elle permet
-aussi de :
+La carte **Sauvegardes** du launcher les liste avec une miniature du lieu et la date :
+
+<p align="center"><img src="images/launcher-fr-carte-sauvegardes.jpg" alt="Carte Sauvegardes" width="900"></p>
+
+Elle permet aussi de :
 
 - **supprimer** une partie : une copie est gardée, et les parties suivantes sont renumérotées comme
   le jeu les attend ;

@@ -67,6 +67,8 @@ clic, générer et compiler, puis lancer le jeu. Il règle aussi l'affichage et 
 aperçu des filtres), gère les sauvegardes, les mods et crée le pack HD. Il est en français et en
 anglais.
 
+<p align="center"><img src="docs/images/launcher-fr-3-accueil.jpg" alt="Le launcher" width="800"></p>
+
 ```bat
 cd launcher
 cargo build --release

@@ -64,6 +64,8 @@ mounted automatically), check the requirements, install `capstone` or download S
 generate and build, then start the game. It also sets display and sound (with a filter preview),
 manages saved games and mods, and creates the HD pack. It is available in French and English.
 
+<p align="center"><img src="docs/images/launcher-en-3-accueil.jpg" alt="The launcher" width="800"></p>
+
 ```bat
 cd launcher
 cargo build --release

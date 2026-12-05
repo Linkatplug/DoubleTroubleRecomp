@@ -22,7 +22,9 @@ PAGES = {
     "ROADMAP.en.md": "Roadmap",
 }
 
-HOME = """# DoubleTroubleRecomp
+HOME = """<p align="center"><img src="{repo}/raw/branch/main/docs/images/titre-guide.png" alt="DoubleTroubleRecomp"></p>
+
+# DoubleTroubleRecomp
 
 **Bud Tucker in Double Trouble** (Merit Studios, 1996), recompilé en C natif : plus de DOSBox, une image
 nette et fluide de 1080p à 4K, des filtres, un pack HD des décors et des mods.
@@ -53,6 +55,8 @@ an HD background pack and mods.*
 2. `git clone {repo}.git`
 3. `cd DoubleTroubleRecomp\\launcher` → `cargo build --release` → `target\\release\\DoubleTroubleLauncher.exe`
 4. Choisir le jeu, **Générer et compiler**, **JOUER** / pick the game, **Generate and build**, **PLAY**.
+
+<p align="center"><img src="{repo}/raw/branch/main/docs/images/launcher-fr-3-accueil.jpg" alt="Launcher" width="800"></p>
 
 Code : [{repo}]({repo})
 """
@@ -87,6 +91,8 @@ def convert(text, name):
         return m.group(0)
 
     text = re.sub(r"\]\(([^)\s]+)\)", link, text)
+    # images : servies depuis le dépôt
+    text = text.replace('src="images/', 'src="' + REPO + "/raw/branch/main/docs/images/")
     note = f"*Page générée depuis [docs/{name}]({REPO}/src/branch/main/docs/{name}).*\n\n"
     return text.rstrip() + "\n\n---\n\n" + note
 
