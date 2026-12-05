@@ -43,6 +43,7 @@ Sommaire :
 | Élément | En HD ? |
 |---|---|
 | **Décors des pièces** (`LOC01` à `LOC82`, 122 images) | ✅ oui, c'est l'objet de ce tutoriel |
+| Images fixes des cinématiques et écrans de partie (pyramide, cartes, journaux, « PART ONE »…, 24 images) | ✅ oui, exportées et agrandies avec les décors |
 | Personnages (Bud, Fester…), objets animés, curseur, inventaire | ✅ oui : [section I](#i-personnages-et-objets-hd-sprites) |
 | Textes, bulles de dialogue, panneau d'actions | ❌ non (restent ceux du jeu) |
 
@@ -112,7 +113,9 @@ Upscayl ne marchera pas, mais vous pouvez :
 3. Choisissez un **modèle** (voir le tableau). Laissez **Décors** coché ; cochez aussi **Personnages et
    objets** pour les sprites HD (beaucoup plus long, voir [section I](#i-personnages-et-objets-hd-sprites)). Puis **Créer le pack**.
 4. Patientez : de quelques secondes à quelques minutes selon la carte graphique. Le journal
-   (bouton **Journal**, en bas) montre l'avancement.
+   (bouton **Journal**, en bas) montre l'avancement. **Fermez les jeux et applications 3D pendant ce
+   temps** : Upscayl sollicite fortement la carte graphique. L'export la ménage (une image à la fois,
+   petits morceaux, pauses) et s'arrête de lui-même si elle décroche ; voir le [dépannage](#dépannage).
 5. Le pack apparaît dans la liste des mods : `hd_upscayl` pour le modèle par défaut,
    `hd_upscayl_<modèle>` pour les autres.
 6. Vérifiez que **Activer les mods**, **Pack HD** et **Décors** (et **Personnages et objets**) sont
@@ -145,7 +148,7 @@ python tools\hd_export.py "C:\Jeux\TUCKER" mods\hd_upscayl\hd --upscayl digital-
 Pour travailler avec votre propre outil, il faut d'abord les décors d'origine en PNG.
 
 **Avec le launcher :** carte **Mods et décors HD** → **Exporter les images d'origine**. Les 122
-décors arrivent dans `mods\_decors_originaux\`, puis les personnages et objets dans ses sous-dossiers
+décors et les 24 images de cinématique arrivent dans `mods\_decors_originaux\`, puis les personnages et objets dans ses sous-dossiers
 `SHEETS\` et `SPRITES\` (2 à 3 minutes, voir la section I) ; le dossier s'ouvre tout seul à la fin.
 
 **En ligne de commande :**
@@ -385,6 +388,8 @@ que ceux des décors, parce que la planche d'objets a sa propre palette.
 | Problème | Solution |
 |---|---|
 | Le launcher affiche « Upscayl n'est pas installé » alors qu'il l'est | Cliquez **Actualiser**. Sinon Upscayl est à un emplacement non standard : variable `UPSCAYL_BIN` ([section 1](#1-installer-upscayl)). |
+| Écrans noirs ou qui clignotent pendant la création du pack, voire PC figé | Le pilote de la carte graphique a décroché sous la charge d'Upscayl. Fermez les jeux et applis 3D, mettez à jour le pilote, puis reprenez avec **Réparer** (ci-dessous) ; l'export s'arrête de lui-même après trois échecs de suite. Sur un petit PC, choisissez `upscayl-lite-4x`. |
+| Des images manquent après un plantage ou un export interrompu | Les images ratées sont retirées du pack (le jeu garde l'original). Bouton **Réparer** sur la ligne du pack, ou : `python tools\hd_export.py "C:\Jeux\TUCKER" mods\hd_upscayl\hd --reparer --upscayl <modèle du pack>`. |
 | Le pack se crée mais reste vide / erreur Vulkan dans le journal | Mettez à jour le pilote de la carte graphique ; ouvrez Upscayl seul pour vérifier qu'il fonctionne. Sur un PC portable à deux cartes, choisissez la carte dédiée dans les réglages d'Upscayl. |
 | Mon image n'apparaît pas en jeu | Nom exact (`LOC01.png`, pas `LOC01_upscayl…png`) ; dossier `mods\<nom>\hd\` ; mod coché ; **Pack HD** et **Décors** cochés ; filtre autre que CRT ; image en 16:10. |
 | L'image est décalée ou « bave » autour des personnages | Le cadrage a changé (recadrage, bordure, ratio). Repartez de l'export et gardez l'image entière. |

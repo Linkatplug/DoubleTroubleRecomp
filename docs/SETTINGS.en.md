@@ -36,6 +36,8 @@ Example:
 [display]
 fullscreen=0
 window_scale=3
+window_width=0
+window_height=0
 filter=xbr
 aspect_43=1
 vsync=0
@@ -62,7 +64,8 @@ disabled=
 | Key | Values | Default | Effect |
 |---|---|---|---|
 | `fullscreen` | `0` / `1` | `0` | Fullscreen at desktop resolution (without changing the video mode) |
-| `window_scale` | `1` to `16` | `3` | Window of `320 × N` by `240 × N` (or `200 × N`) pixels. Reduced to the largest size that fits on the screen |
+| `window_scale` | `1` to `16` | `3` | Window of `320 × N` by `240 × N` (or `200 × N`) pixels, if `window_width` is `0`. Reduced to the largest size that fits on the screen |
+| `window_width`, `window_height` | `0` to `16384` | `0` | Window size in pixels (for example `1280` and `960`); `0`: `window_scale` is used. Reduced, keeping its shape, if it doesn't fit on the screen. The picture is scaled inside the window as in fullscreen (4:3 or square pixels respected, black bars otherwise). The F12 menu offers the common resolutions that fit on the screen, and the screen's own |
 | `filter` | `nearest`, `smooth`, `xbr`, `crt` | `nearest` | Picture filter (see below) |
 | `aspect_43` | `0` / `1` | `1` | `1`: 320×200 picture stretched to 4:3, as on a VGA monitor. `0`: square pixels (16:10) |
 | `vsync` | `0` / `1` | `0` | Vertical sync |
@@ -117,7 +120,8 @@ without overwriting the choice made in game. To change a setting permanently, it
 | `--config FILE` | Use this settings file |
 | `--plein` (fullscreen) | `fullscreen=1` |
 | `--fenetre` (window) | `fullscreen=0` |
-| `--echelle N` (scale) | `window_scale=N` |
+| `--resolution WxH` | `window_width=W`, `window_height=H` (for example `--resolution 1920x1080`) |
+| `--echelle N` (scale) | `window_scale=N`, `window_width=0`, `window_height=0` |
 | `--filtre NAME` (filter) | `filter=NAME` |
 | `--format43 0\|1` | `aspect_43=0\|1` |
 | `--vsync 0\|1` | `vsync=0\|1` |

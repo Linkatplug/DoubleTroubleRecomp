@@ -161,7 +161,7 @@ Cliquez alors sur **Replier la configuration** (en bas à droite) : la page prin
 - **Reprendre ma partie** : démarre directement sur une sauvegarde, sans l'intro ni le menu du jeu.
   Par défaut la dernière jouée ; la liste en dessous permet d'en choisir une autre (avec sa
   miniature), et le launcher affiche sous **JOUER** la partie qui sera chargée.
-- **Affichage** : plein écran, filtre, format 4:3, synchronisation verticale, taille de la fenêtre.
+- **Affichage** : plein écran, filtre, format 4:3, synchronisation verticale, résolution de la fenêtre (1280 × 960, 1920 × 1080…).
 - **Volumes** : général, musique, voix, bruitages.
 - **JOUER** lance le jeu. Le launcher reste ouvert et se met à jour quand vous quittez la partie.
 
@@ -221,7 +221,8 @@ Options principales (liste complète dans [SETTINGS.md](SETTINGS.md)) :
 | `--son` | active le son |
 | `--sans-intro` / `--intro` | saute l'intro / ne joue que l'intro |
 | `--charger N` | démarre directement sur la sauvegarde `SAVEGM.N`, sans l'intro (moteur récent, voir section 11) |
-| `--plein`, `--fenetre`, `--echelle N` | plein écran, fenêtre, taille ×N |
+| `--plein`, `--fenetre` | plein écran, fenêtre |
+| `--resolution LxH` | fenêtre de L × H pixels (par exemple `--resolution 1920x1080`) ; `--echelle N` : ancien réglage ×N |
 | `--filtre nearest\|smooth\|xbr\|crt` | filtre d'image |
 | `--sans-mods`, `--sans-hd` | sans mods, sans pack HD |
 | `-v` | journal détaillé |
@@ -233,7 +234,7 @@ Les options d'affichage ne valent que pour la session ; les réglages durables s
 
 | Touche | Effet |
 |---|---|
-| **F12** | menu des réglages : volumes, plein écran, taille, filtre, 4:3, synchro, pack HD (décors, personnages et objets), « Quitter le jeu » |
+| **F12** | menu des réglages : volumes, plein écran, résolution, filtre, 4:3, synchro, pack HD (décors, personnages et objets), « Quitter le jeu » |
 | **Échap** | ferme le menu F12 (sinon, touche du jeu d'origine) |
 | **F11** ou **Alt+Entrée** | plein écran / fenêtre |
 | **F10** | pack HD activé / désactivé, avec un fondu (pour comparer avec l'image d'origine) ; une bulle confirme |
@@ -288,7 +289,10 @@ créées **sur votre PC à partir de votre copie** : rien n'est téléchargé ni
    Les 122 décors sont agrandis ×4 en quelques minutes ; les personnages et objets (plusieurs
    milliers d'images) prennent nettement plus longtemps. Le tout va dans `mods\hd_upscayl` (ou
    `mods\hd_upscayl_<modèle>`), avec **un seul modèle pour tout le pack**.
-   Pour un pack de décors déjà fait : bouton **+ sprites HD** sur sa ligne.
+   Pour un pack de décors déjà fait : bouton **+ sprites HD** sur sa ligne. Les 24 images fixes des
+   cinématiques (pyramide, cartes, journaux…) sont faites avec les décors.
+   **Fermez les jeux et applications 3D pendant la création** : Upscayl sollicite fortement la carte
+   graphique. Si des images manquent après un plantage, bouton **Réparer** sur la ligne du pack.
 3. Vérifiez que **Activer les mods**, **Pack HD** et **Décors** sont cochés (pour le moment,
    décochez **Personnages et objets** : voir l'encadré ci-dessus), puis jouez. Chaque case se coupe à part, aussi en jeu avec F12.
 
@@ -418,7 +422,7 @@ Feuille de route : [ROADMAP.md](ROADMAP.md).
 | **Écran noir ou le jeu ne s'ouvre pas** | Mettez à jour le pilote graphique (OpenGL 3.3 requis). Cochez **Journal détaillé** et relancez : le journal du launcher montre la cause. |
 | **« jeu terminé, code 0 »** | C'est une sortie normale (vous avez quitté le jeu). |
 | **Pas de décors HD** | Vérifiez **Activer les mods**, **Pack HD**, **Décors** et la case du mod ; le filtre **CRT** affiche toujours les décors d'origine. |
-| **Image trop petite / trop grande** | Taille de la fenêtre dans le launcher ou F12, ou plein écran (F11). |
+| **Image trop petite / trop grande** | Résolution de la fenêtre dans le launcher ou F12, ou plein écran (F11). |
 | **Réglages bizarres** | Supprimez `%APPDATA%\DoubleTroubleRecomp\settings.ini` : le jeu repart des valeurs par défaut. |
 
 Pour signaler un problème : ouvrez un ticket sur le dépôt avec votre version de Windows, votre

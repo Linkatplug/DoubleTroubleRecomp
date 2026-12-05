@@ -120,7 +120,9 @@ python tools/hd_export.py ..\extracted\iso\TUCKER export_png
 This command exports the backgrounds as 320×200 PNGs. Upscale them with the tool of your choice
 (retouching by hand, waifu2x, ESRGAN…), then put them in `mods/<name>/hd/` under the same name.
 `--echelle 2` or `--echelle 4` (scale) directly produces a Scale2x upscale, without blur, to try a pack
-right away. `--motif` (pattern) selects the files (default `LOC*`).
+right away. `--motif` (pattern) selects the files, as a comma-separated list (default: `LOC*` and the 24
+still pictures of the cutscenes and part screens: `CLIO1`, `MAP1`, `NEWS1`, `PT1BAK`…; full list:
+`CINEMATIQUES` in `tools/hd_export.py`). The engine shows them in HD like the backgrounds.
 
 ## HD sprites
 
@@ -150,7 +152,10 @@ recognises at drawing time:
    sheets are freed beyond 48 MB of textures.
 
 A sprite without an HD image stays as the game drew it. An HD image whose size does not match the
-export (other layout) is ignored, with an "à réexporter" (re-export) message in the log.
+export (other layout) is ignored, with an "à réexporter" (re-export) message in the log. A fully
+transparent HD image (Upscayl sometimes produces one without reporting an error) is ignored too, and a
+sprite whose HD region is more than 40 % empty keeps its original picture: a character no longer
+disappears.
 
 ### Creating the HD sprites
 
@@ -168,6 +173,16 @@ python tools/hd_export.py ..\extracted\iso\TUCKER mods\hd_upscayl\hd --sans-deco
 - **Use the same Upscayl model as for the backgrounds**, in the same mod: two different models do not
   upscale colours the same way, and the objects' background would show as a rectangle over the
   background.
+- Upscayl puts a heavy load on the graphics card: on a large batch, the driver can reset (black
+  screens, and in the worst case a PC to restart), and the pictures computed at that moment come out
+  empty. `hd_export.py` therefore goes easy on it: one picture at a time, small tiles (128 px, then 64
+  on retry), a short pause between two pictures, low priority; a picture that comes out empty is
+  retried, then removed from the pack (the game keeps the original), and the export stops if three
+  pictures in a row fail. Close games and 3D applications during the export.
+- For a pack made before these checks, `--reparer` (repair) redoes only the empty pictures, and also
+  resumes an interrupted export:
+  `python tools/hd_export.py ..\extracted\iso\TUCKER mods\hd_upscayl\hd --reparer --upscayl` (same model
+  as the pack).
 - The object sheets have their own palette, different from the rooms': upscaling is done with this
   palette, then corrected in game. The result is faithful for the colours, a little less so for the
   outlines of objects whose palette differs a lot.

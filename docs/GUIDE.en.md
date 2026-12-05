@@ -156,7 +156,7 @@ time.
 - **Resume my game**: starts straight on a saved game, skipping the intro and the game menu. The last
   one played by default; the list below lets you pick another one (with its thumbnail), and the
   launcher shows under **PLAY** which game will be loaded.
-- **Display**: full screen, filter, 4:3 format, vertical sync, window size.
+- **Display**: full screen, filter, 4:3 format, vertical sync, window resolution (1280 × 960, 1920 × 1080…).
 - **Volume**: master, music, voices, sound effects.
 - **PLAY** starts the game. The launcher stays open and refreshes when you quit.
 
@@ -216,7 +216,8 @@ Main options (the option names are French; full list in [SETTINGS.en.md](SETTING
 | `--son` | enables sound |
 | `--sans-intro` / `--intro` | skips the intro / plays only the intro |
 | `--charger N` | starts directly on save `SAVEGM.N`, without the intro (recent engine, see section 11) |
-| `--plein`, `--fenetre`, `--echelle N` | full screen, window, ×N size |
+| `--plein`, `--fenetre` | full screen, window |
+| `--resolution WxH` | W × H pixel window (for example `--resolution 1920x1080`); `--echelle N`: old ×N setting |
 | `--filtre nearest\|smooth\|xbr\|crt` | picture filter |
 | `--sans-mods`, `--sans-hd` | no mods, no HD pack |
 | `-v` | verbose log |
@@ -227,7 +228,7 @@ Display options only apply to the session; lasting settings live in `settings.in
 
 | Key | Effect |
 |---|---|
-| **F12** | settings menu: volumes, full screen, size, filter, 4:3, sync, HD pack (backgrounds, characters and objects), quit the game |
+| **F12** | settings menu: volumes, full screen, resolution, filter, 4:3, sync, HD pack (backgrounds, characters and objects), quit the game |
 | **Esc** | closes the F12 menu (otherwise, the original game's key) |
 | **F11** or **Alt+Enter** | full screen / window |
 | **F10** | HD pack on / off, with a fade (to compare with the original picture); a bubble confirms |
@@ -282,7 +283,9 @@ Texts and the action panel stay the game's own. The pictures are made
    backgrounds are upscaled ×4 in a few minutes; the characters and objects (several thousand
    images) take much longer. Everything goes into `mods\hd_upscayl` (or `mods\hd_upscayl_<model>`),
    with **one model for the whole pack**. For an existing background pack: **+ HD sprites** button
-   on its line.
+   on its line. The 24 still pictures of the cutscenes (pyramid, maps, newspapers…) are made with the
+   backgrounds. **Close games and 3D applications while the pack is made**: Upscayl puts a heavy load
+   on the graphics card. If pictures are missing after a crash, **Repair** button on the pack's line.
 3. Make sure **Enable mods**, **HD pack** and **Backgrounds** are ticked (for now, untick
    **Characters and objects**: see the box above), then play. Each box can be turned off separately, in game too with F12.
 
@@ -407,7 +410,7 @@ Roadmap: [ROADMAP.en.md](ROADMAP.en.md).
 | **Black screen or the game does not open** | Update the graphics driver (OpenGL 3.3 required). Tick **Verbose log** and relaunch: the launcher log shows the cause. |
 | **"game exited, code 0"** | That is a normal exit (you quit the game). |
 | **No HD backgrounds** | Check **Enable mods**, **HD pack**, **Backgrounds** and the mod's checkbox; the **CRT** filter always shows the original backgrounds. |
-| **Picture too small / too big** | Window size in the launcher or F12, or full screen (F11). |
+| **Picture too small / too big** | Window resolution in the launcher or F12, or full screen (F11). |
 | **Odd settings** | Delete `%APPDATA%\DoubleTroubleRecomp\settings.ini`: the game starts again from the defaults. |
 
 To report a problem: open an issue on the repository with your Windows version, graphics card and

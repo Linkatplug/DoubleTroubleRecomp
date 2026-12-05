@@ -11,6 +11,9 @@ pub const VOLUMES: [&str; 4] = ["master_volume", "music_volume", "voice_volume",
 pub struct GameSettings {
     pub fullscreen: bool,
     pub window_scale: u32,
+    /// taille de la fenêtre en pixels ; 0 = `window_scale` est utilisé
+    pub window_width: u32,
+    pub window_height: u32,
     pub filter: usize,
     pub aspect_43: bool,
     pub vsync: bool,
@@ -32,6 +35,8 @@ impl Default for GameSettings {
         Self {
             fullscreen: false,
             window_scale: 3,
+            window_width: 0,
+            window_height: 0,
             filter: 0,
             aspect_43: true,
             vsync: false,
@@ -97,6 +102,12 @@ impl GameSettings {
                 ("display", "window_scale") => {
                     s.window_scale = v.parse().map(|n: u32| n.clamp(1, 16)).unwrap_or(s.window_scale)
                 }
+                ("display", "window_width") => {
+                    s.window_width = v.parse().map(|n: u32| n.min(16384)).unwrap_or(s.window_width)
+                }
+                ("display", "window_height") => {
+                    s.window_height = v.parse().map(|n: u32| n.min(16384)).unwrap_or(s.window_height)
+                }
                 ("display", "filter") => {
                     s.filter = FILTERS.iter().position(|f| f.eq_ignore_ascii_case(v)).unwrap_or(s.filter)
                 }
@@ -126,6 +137,8 @@ impl GameSettings {
         let mut e = vec![
             ("display", "fullscreen", b(self.fullscreen)),
             ("display", "window_scale", self.window_scale.to_string()),
+            ("display", "window_width", self.window_width.to_string()),
+            ("display", "window_height", self.window_height.to_string()),
             ("display", "filter", FILTERS[self.filter].to_string()),
             ("display", "aspect_43", b(self.aspect_43)),
             ("display", "vsync", b(self.vsync)),

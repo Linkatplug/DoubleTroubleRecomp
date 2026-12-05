@@ -43,6 +43,7 @@ Contents:
 | Element | In HD? |
 |---|---|
 | **Room backgrounds** (`LOC01` to `LOC82`, 122 images) | ✅ yes, this is what the tutorial covers |
+| Still pictures of the cutscenes and part screens (pyramid, maps, newspapers, "PART ONE"…, 24 images) | ✅ yes, exported and upscaled with the backgrounds |
 | Characters (Bud, Fester…), animated objects, cursor, inventory | ✅ yes: [section I](#i-hd-characters-and-objects-sprites) |
 | Text, speech bubbles, action panel | ❌ no (they stay the game's own) |
 
@@ -110,7 +111,9 @@ Upscayl won't work, but you can:
 3. Pick a **model** (see the table). Leave **Backgrounds** ticked; also tick **Characters and
    objects** for HD sprites (much longer, see [section I](#i-hd-characters-and-objects-sprites)). Then **Create pack**.
 4. Wait: a few seconds to a few minutes depending on the graphics card. The log (**Log** button, at
-   the bottom) shows progress.
+   the bottom) shows progress. **Close games and 3D applications meanwhile**: Upscayl puts a heavy
+   load on the graphics card. The export goes easy on it (one picture at a time, small tiles, pauses)
+   and stops by itself if the card fails; see [troubleshooting](#troubleshooting).
 5. The pack appears in the mod list: `hd_upscayl` for the default model, `hd_upscayl_<model>` for the
    others.
 6. Make sure **Enable mods**, **HD pack** and **Backgrounds** (and **Characters and objects**) are
@@ -143,7 +146,7 @@ python tools\hd_export.py "C:\Games\TUCKER" mods\hd_upscayl\hd --upscayl digital
 To work with your own tool, you first need the original backgrounds as PNG files.
 
 **With the launcher:** **Mods & HD backgrounds** card → **Export original images**. The 122
-backgrounds land in `mods\_decors_originaux\`, then the characters and objects in its `SHEETS\` and
+backgrounds and the 24 cutscene pictures land in `mods\_decors_originaux\`, then the characters and objects in its `SHEETS\` and
 `SPRITES\` subfolders (2-3 minutes, see section I); the folder opens by itself at the end.
 
 **On the command line:**
@@ -382,6 +385,8 @@ backgrounds', because the object sheet has its own palette.
 | Problem | Fix |
 |---|---|
 | The launcher says "Upscayl is not installed" but it is | Click **Refresh**. Otherwise Upscayl is in a non-standard place: `UPSCAYL_BIN` variable ([section 1](#1-install-upscayl)). |
+| Black or flickering screens while the pack is being made, or a frozen PC | The graphics driver failed under Upscayl's load. Close games and 3D apps, update the driver, then resume with **Repair** (below); the export stops by itself after three failures in a row. On a modest PC, pick `upscayl-lite-4x`. |
+| Pictures are missing after a crash or an interrupted export | Failed pictures are removed from the pack (the game keeps the original). **Repair** button on the pack's line, or: `python tools\hd_export.py "C:\Games\TUCKER" mods\hd_upscayl\hd --reparer --upscayl <pack model>`. |
 | The pack is created but stays empty / Vulkan error in the log | Update your graphics driver; open Upscayl on its own to check that it works. On a laptop with two GPUs, pick the dedicated one in Upscayl's settings. |
 | My image doesn't show in game | Exact name (`LOC01.png`, not `LOC01_upscayl…png`); `mods\<name>\hd\` folder; mod ticked; **HD pack** and **Backgrounds** ticked; a filter other than CRT; 16:10 image. |
 | The image is offset or "bleeds" around characters | The framing changed (crop, border, ratio). Start again from the export and keep the whole image. |

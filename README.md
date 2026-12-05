@@ -138,7 +138,8 @@ build\tucker.exe --son
 | `--son` | active le son |
 | `--sans-intro` | lance directement le jeu |
 | `--intro` | ne joue que l'intro |
-| `--echelle N` | taille de la fenêtre (défaut 3 : 960×720) |
+| `--resolution LxH` | taille de la fenêtre en pixels (par exemple `1920x1080`) |
+| `--echelle N` | ancien réglage ×N (défaut 3 : 960×720) |
 | `--plein` | démarre en plein écran |
 | `--filtre NOM` | `nearest`, `smooth`, `xbr` ou `crt` |
 | `--sans-mods`, `--sans-hd` | sans mods, sans pack HD |

@@ -134,7 +134,8 @@ build\tucker.exe --son
 | `--son` | enables sound |
 | `--sans-intro` | skips the intro |
 | `--intro` | plays the intro only |
-| `--echelle N` | window scale (default 3: 960×720) |
+| `--resolution WxH` | window size in pixels (for example `1920x1080`) |
+| `--echelle N` | old ×N setting (default 3: 960×720) |
 | `--plein` | starts fullscreen |
 | `--filtre NAME` | `nearest`, `smooth`, `xbr` or `crt` |
 | `--sans-mods`, `--sans-hd` | no mods, no HD pack |
