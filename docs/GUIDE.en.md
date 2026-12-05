@@ -151,6 +151,9 @@ time.
 <p align="center"><img src="images/launcher-en-carte-jouer.jpg" alt="Ready to play card" width="900"></p>
 
 - **Sound**, **Skip intro**, **Verbose log**: launch options.
+- **Resume my game**: starts straight on a saved game, skipping the intro and the game menu. The last
+  one played by default; the list below lets you pick another one (with its thumbnail), and the
+  launcher shows under **PLAY** which game will be loaded.
 - **Display**: full screen, filter, 4:3 format, vertical sync, window size.
 - **Volume**: master, music, voices, sound effects.
 - **PLAY** starts the game. The launcher stays open and refreshes when you quit.
@@ -207,6 +210,7 @@ Main options (the option names are French; full list in [SETTINGS.md](SETTINGS.m
 | `--saves FOLDER` | saved games folder (default: `saves`) |
 | `--son` | enables sound |
 | `--sans-intro` / `--intro` | skips the intro / plays only the intro |
+| `--charger N` | starts on save `SAVEGM.N` (depending on the engine version, see section 11) |
 | `--plein`, `--fenetre`, `--echelle N` | full screen, window, ×N size |
 | `--filtre nearest\|smooth\|xbr\|crt` | picture filter |
 | `--sans-mods`, `--sans-hd` | no mods, no HD backgrounds |
@@ -334,7 +338,12 @@ It also lets you:
 - **delete** a game: a copy is kept, and later games are renumbered the way the game expects;
 - make a **backup** of all games (`saves\backups\`);
 - **restore** a backup: the current saves are copied first;
-- **open the folder**.
+- **open the folder**;
+- **play** a game: the yellow button starts the game straight on that save.
+
+Loading at startup (that button and **Resume my game**) needs an engine that knows the `--charger`
+option: if the compiled game is older, the launcher says so; just rebuild it after updating the
+project.
 
 These actions are locked while the game runs. To keep your games, back up the `saves\` folder.
 

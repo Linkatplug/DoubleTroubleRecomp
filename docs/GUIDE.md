@@ -156,6 +156,9 @@ Cliquez alors sur **Replier la configuration** (en bas à droite) : la page prin
 <p align="center"><img src="images/launcher-fr-carte-jouer.jpg" alt="Carte Prêt à jouer" width="900"></p>
 
 - **Son**, **Passer l'intro**, **Journal détaillé** : options du lancement.
+- **Reprendre ma partie** : démarre directement sur une sauvegarde, sans l'intro ni le menu du jeu.
+  Par défaut la dernière jouée ; la liste en dessous permet d'en choisir une autre (avec sa
+  miniature), et le launcher affiche sous **JOUER** la partie qui sera chargée.
 - **Affichage** : plein écran, filtre, format 4:3, synchronisation verticale, taille de la fenêtre.
 - **Volumes** : général, musique, voix, bruitages.
 - **JOUER** lance le jeu. Le launcher reste ouvert et se met à jour quand vous quittez la partie.
@@ -212,6 +215,7 @@ Options principales (liste complète dans [SETTINGS.md](SETTINGS.md)) :
 | `--saves DOSSIER` | dossier des sauvegardes (défaut : `saves`) |
 | `--son` | active le son |
 | `--sans-intro` / `--intro` | saute l'intro / ne joue que l'intro |
+| `--charger N` | démarre sur la sauvegarde `SAVEGM.N` (selon la version du moteur, voir section 11) |
 | `--plein`, `--fenetre`, `--echelle N` | plein écran, fenêtre, taille ×N |
 | `--filtre nearest\|smooth\|xbr\|crt` | filtre d'image |
 | `--sans-mods`, `--sans-hd` | sans mods, sans décors HD |
@@ -342,7 +346,12 @@ Elle permet aussi de :
   le jeu les attend ;
 - créer une **copie de sécurité** de toutes les parties (`saves\backups\`) ;
 - **restaurer** une copie : les sauvegardes du moment sont elles-mêmes copiées avant ;
-- **ouvrir le dossier**.
+- **ouvrir le dossier** ;
+- **jouer** une partie : le bouton jaune lance le jeu directement sur cette sauvegarde.
+
+Le chargement au démarrage (ce bouton et **Reprendre ma partie**) demande un moteur qui connaît
+l'option `--charger` : si le jeu compilé est plus ancien, le launcher le signale, et il suffit de le
+recompiler après la mise à jour du projet.
 
 Ces actions sont bloquées pendant que le jeu tourne. Pour garder vos parties, sauvegardez le
 dossier `saves\`.
