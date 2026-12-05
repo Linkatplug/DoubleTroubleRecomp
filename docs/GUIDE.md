@@ -271,6 +271,11 @@ le pack les contient, Bud, les personnages, les objets et le curseur ([sprites H
 Les textes et le panneau d'actions restent ceux du jeu. Les images sont
 créées **sur votre PC à partir de votre copie** : rien n'est téléchargé ni distribué.
 
+> ⚠️ **Pour le moment : décors HD oui, sprites HD non.** Les décors HD rendent bien, mais les
+> personnages et objets HD (sprites) sont encore bogués : images coupées, certains personnages
+> n'apparaissent pas. Il est conseillé de jouer avec un pack HD **en décochant « Personnages et
+> objets »** (dans le launcher, ou en jeu avec F12).
+
 <p align="center"><img src="images/launcher-fr-carte-mods.jpg" alt="Carte Mods et décors HD" width="900"></p>
 
 ### Avec Upscayl (le plus simple)
@@ -283,8 +288,8 @@ créées **sur votre PC à partir de votre copie** : rien n'est téléchargé ni
    milliers d'images) prennent nettement plus longtemps. Le tout va dans `mods\hd_upscayl` (ou
    `mods\hd_upscayl_<modèle>`), avec **un seul modèle pour tout le pack**.
    Pour un pack de décors déjà fait : bouton **+ sprites HD** sur sa ligne.
-3. Vérifiez que **Activer les mods**, **Pack HD**, **Décors** et **Personnages et objets** sont
-   cochés, puis jouez. Chaque case se coupe à part, aussi en jeu avec F12.
+3. Vérifiez que **Activer les mods**, **Pack HD** et **Décors** sont cochés (pour le moment,
+   décochez **Personnages et objets** : voir l'encadré ci-dessus), puis jouez. Chaque case se coupe à part, aussi en jeu avec F12.
 
 Les modèles donnent des rendus différents ; vous pouvez en créer plusieurs et basculer avec les
 cases de chaque mod :

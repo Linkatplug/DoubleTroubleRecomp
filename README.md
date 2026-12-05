@@ -13,6 +13,11 @@ mods, sans jamais modifier ni redistribuer les fichiers originaux.
 
 > 💿 **Version compatible pour le moment : la version française du CD, en image ISO**, celle de [cette fiche Abandonware France](https://www.abandonware-france.org/ltf_abandon/ltf_jeu.php?id=662&fic=liens) (partie « version ISO », tout y est expliqué). Repère : `TUCKER\TUCKER.EXE` fait **284 677 octets**. Les versions anglaise, allemande, espagnole et polonaise ne sont pas encore prises en charge : leur exécutable est différent ([détails](docs/TECHNIQUE.md#7-les-versions-du-jeu)).
 
+> ⚠️ **Pour le moment : décors HD oui, sprites HD non.** Les décors HD rendent bien, mais les
+> personnages et objets HD (sprites) sont encore bogués : images coupées, certains personnages
+> n'apparaissent pas. Il est conseillé de jouer avec un pack HD **en décochant « Personnages et
+> objets »** (dans le launcher, ou en jeu avec F12).
+
 ### 📖 [Guide complet : installer, compiler et jouer](docs/GUIDE.md)
 
 Tout est expliqué pas à pas, d'un PC vide jusqu'au jeu en 4K : outils à installer, launcher,

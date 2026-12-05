@@ -17,7 +17,7 @@ game**: the project downloads and distributes nothing.
 | To pick Upscayl's settings myself | [B. Export](#b-export-the-original-backgrounds), then [C. Upscayl by hand](#c-upscale-with-upscayl-by-hand) | 15 min |
 | To use another AI (chaiNNer, waifu2x, Topaz…) | [B](#b-export-the-original-backgrounds), then [D. Another tool](#d-upscale-with-another-tool) | varies |
 | To redraw or fix some rooms | [E. Retouch by hand](#e-retouch-by-hand) | your own pace |
-| Bud, the characters and the objects in HD too | [I. HD characters and objects](#i-hd-characters-and-objects-sprites) | long |
+| Bud, the characters and the objects in HD too (⚠️ still buggy) | [I. HD characters and objects](#i-hd-characters-and-objects-sprites) | long |
 
 Contents:
 
@@ -310,6 +310,11 @@ The **CRT** filter always shows the original image (it simulates a 1996 screen):
 - To compare two full packs, tick only one at a time.
 
 ## I. HD characters and objects (sprites)
+
+> ⚠️ **For now: HD backgrounds yes, HD sprites no.** HD backgrounds look good, but HD characters
+> and objects (sprites) are still buggy: cut-off pictures, some characters don't show up. It is
+> recommended to play with an HD pack **with "Characters and objects" unticked** (in the launcher,
+> or in game with F12).
 
 The pack can also contain **Bud, the other characters, the objects and the cursor** in HD. The engine
 recognises them when the game draws them, and gives them the game's colours on every frame: fades,

@@ -265,6 +265,11 @@ the pack has them, Bud, the characters, the objects and the cursor ([HD sprites]
 Texts and the action panel stay the game's own. The pictures are made
 **on your PC from your copy**: nothing is downloaded or distributed.
 
+> ⚠️ **For now: HD backgrounds yes, HD sprites no.** HD backgrounds look good, but HD characters
+> and objects (sprites) are still buggy: cut-off pictures, some characters don't show up. It is
+> recommended to play with an HD pack **with "Characters and objects" unticked** (in the launcher,
+> or in game with F12).
+
 <p align="center"><img src="images/launcher-en-carte-mods.jpg" alt="Mods & HD backgrounds card" width="900"></p>
 
 ### With Upscayl (easiest)
@@ -277,8 +282,8 @@ Texts and the action panel stay the game's own. The pictures are made
    images) take much longer. Everything goes into `mods\hd_upscayl` (or `mods\hd_upscayl_<model>`),
    with **one model for the whole pack**. For an existing background pack: **+ HD sprites** button
    on its line.
-3. Make sure **Enable mods**, **HD pack**, **Backgrounds** and **Characters and objects** are ticked,
-   then play. Each box can be turned off separately, in game too with F12.
+3. Make sure **Enable mods**, **HD pack** and **Backgrounds** are ticked (for now, untick
+   **Characters and objects**: see the box above), then play. Each box can be turned off separately, in game too with F12.
 
 Models give different looks; you can create several and switch with each mod's checkbox:
 

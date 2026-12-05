@@ -17,7 +17,7 @@ votre copie du jeu** : rien n'est téléchargé ni distribué par le projet.
 | Choisir moi-même l'outil ou les réglages d'Upscayl | [B. Exporter](#b-exporter-les-décors-dorigine) puis [C. Upscayl à la main](#c-agrandir-avec-upscayl-à-la-main) | 15 min |
 | Utiliser une autre IA (chaiNNer, waifu2x, Topaz…) | [B](#b-exporter-les-décors-dorigine) puis [D. Autre outil](#d-agrandir-avec-un-autre-outil) | variable |
 | Redessiner ou corriger certaines pièces | [E. Retoucher à la main](#e-retoucher-à-la-main) | à votre rythme |
-| Bud, les personnages et les objets en HD aussi | [I. Personnages et objets HD](#i-personnages-et-objets-hd-sprites) | long |
+| Bud, les personnages et les objets en HD aussi (⚠️ encore bogué) | [I. Personnages et objets HD](#i-personnages-et-objets-hd-sprites) | long |
 
 Sommaire :
 
@@ -313,6 +313,11 @@ Le filtre **CRT** affiche toujours l'image d'origine (il simule un écran de 199
 - Pour comparer deux packs complets, n'en cochez qu'un à la fois.
 
 ## I. Personnages et objets HD (sprites)
+
+> ⚠️ **Pour le moment : décors HD oui, sprites HD non.** Les décors HD rendent bien, mais les
+> personnages et objets HD (sprites) sont encore bogués : images coupées, certains personnages
+> n'apparaissent pas. Il est conseillé de jouer avec un pack HD **en décochant « Personnages et
+> objets »** (dans le launcher, ou en jeu avec F12).
 
 Le pack peut aussi contenir **Bud, les autres personnages, les objets et le curseur** en HD. Le moteur
 les reconnaît au moment où le jeu les dessine, et leur donne à chaque image les couleurs du jeu :

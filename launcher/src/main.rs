@@ -886,7 +886,11 @@ impl App {
                     ui.add_space(24.0);
                     ui.add_enabled_ui(self.gs.mods_enabled && self.gs.hd_pack, |ui| {
                         ui.checkbox(&mut self.gs.hd_decors, tr("Décors", "Backgrounds"));
-                        ui.checkbox(&mut self.gs.hd_sprites, tr("Personnages et objets", "Characters and objects"));
+                        ui.checkbox(&mut self.gs.hd_sprites, tr("Personnages et objets", "Characters and objects")).on_hover_text(tr(
+                            "Expérimental, encore bogué (images coupées, personnages absents) : à décocher pour le moment.",
+                            "Experimental, still buggy (cut-off pictures, missing characters): untick for now.",
+                        ));
+                        ui.label(RichText::new(tr("(expérimental)", "(experimental)")).color(ACCENT).small());
                     });
                 });
                 if self.gs.filter == 3 && self.gs.hd_pack {

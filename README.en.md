@@ -13,6 +13,11 @@ SDL2. The goal is to bring the game back to life: sharp and smooth on big screen
 
 > 💿 **Supported version for now: the French CD, as an ISO image**, the one on [this Abandonware France page](https://www.abandonware-france.org/ltf_abandon/ltf_jeu.php?id=662&fic=liens) ("ISO version" section, everything is explained there). How to check: `TUCKER\TUCKER.EXE` is **284,677 bytes**. The English, German, Spanish and Polish versions are not supported yet: their executable is different ([details](docs/TECHNIQUE.en.md#7-game-versions)).
 
+> ⚠️ **For now: HD backgrounds yes, HD sprites no.** HD backgrounds look good, but HD characters
+> and objects (sprites) are still buggy: cut-off pictures, some characters don't show up. It is
+> recommended to play with an HD pack **with "Characters and objects" unticked** (in the launcher,
+> or in game with F12).
+
 ### 📖 [Complete guide: install, build and play](docs/GUIDE.en.md)
 
 Everything step by step, from an empty PC to the game in 4K: tools to install, launcher, filters, HD
