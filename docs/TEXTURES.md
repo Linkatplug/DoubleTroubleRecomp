@@ -144,8 +144,9 @@ python tools\hd_export.py "C:\Jeux\TUCKER" mods\hd_upscayl\hd --upscayl digital-
 
 Pour travailler avec votre propre outil, il faut d'abord les décors d'origine en PNG.
 
-**Avec le launcher :** carte **Mods et décors HD** → **Exporter les décors d'origine**. Les 122
-images arrivent dans `mods\_decors_originaux\` et le dossier s'ouvre tout seul.
+**Avec le launcher :** carte **Mods et décors HD** → **Exporter les images d'origine**. Les 122
+décors arrivent dans `mods\_decors_originaux\`, puis les personnages et objets dans ses sous-dossiers
+`SHEETS\` et `SPRITES\` (2 à 3 minutes, voir la section I) ; le dossier s'ouvre tout seul à la fin.
 
 **En ligne de commande :**
 

@@ -302,11 +302,13 @@ En ligne de commande : `python tools\hd_export.py C:\Jeux\TUCKER mods\hd_upscayl
 
 ### Avec l'outil de votre choix
 
-1. Launcher : **Exporter les décors d'origine**. Les PNG 320×200 arrivent dans
-   `mods\_decors_originaux` (le `_` fait que le jeu ignore ce dossier) et le dossier s'ouvre.
+1. Launcher : **Exporter les images d'origine**. Les décors (PNG 320×200) arrivent dans
+   `mods\_decors_originaux` (le `_` fait que le jeu ignore ce dossier), puis les personnages et objets
+   dans ses sous-dossiers `SHEETS` et `SPRITES` (2 à 3 minutes). Le dossier s'ouvre à la fin.
 2. Agrandissez-les avec ce que vous voulez : Upscayl, chaiNNer, waifu2x, Topaz, retouche à la main…
 3. Launcher : tapez un nom, puis **Nouveau mod**. Le dossier `mods\<nom>\hd\` est créé et s'ouvre.
-4. Déposez-y les images agrandies, **sous le même nom** (`LOC01.png`), puis **Actualiser**.
+4. Déposez-y les images agrandies, **sous le même nom et dans le même sous-dossier** (`LOC01.png`,
+   `SHEETS\BUD_1.png`, `SPRITES\A01_04.png`), puis **Actualiser**.
 
 Règles pour les images :
 

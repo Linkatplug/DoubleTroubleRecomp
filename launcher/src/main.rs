@@ -988,14 +988,17 @@ impl App {
                     ui.hyperlink_to(tr("(tutoriel)", "(tutorial)"), textures_guide(en));
                 });
                 if ui
-                    .add_enabled(can_create, egui::Button::new(tr("Exporter les décors d'origine", "Export original backgrounds")))
+                    .add_enabled(can_create, egui::Button::new(tr("Exporter les images d'origine", "Export original images")))
                     .clicked()
                 {
                     export = true;
                 }
                 ui.label(RichText::new(format!(
                     "{} mods\\{}",
-                    tr("PNG 320×200 à agrandir avec l'outil de votre choix. Dossier :", "320×200 PNGs to upscale with any tool. Folder:"),
+                    tr(
+                        "Décors (PNG 320×200), puis personnages et objets (sous-dossiers SHEETS et SPRITES, 2 à 3 min), à agrandir avec l'outil de votre choix. Dossier :",
+                        "Backgrounds (320×200 PNGs), then characters and objects (SHEETS and SPRITES subfolders, 2-3 min), to upscale with any tool. Folder:",
+                    ),
                     mods::EXPORT_DIR
                 )).weak().small());
                 ui.horizontal(|ui| {
@@ -1006,8 +1009,8 @@ impl App {
                     }
                 });
                 ui.label(RichText::new(tr(
-                    "Crée mods\\<nom>\\hd : déposez-y les PNG agrandis sous le même nom (LOC01.png), image entière, ratio 16:10 (1280×800 par exemple).",
-                    "Creates mods\\<name>\\hd: drop the upscaled PNGs there with the same name (LOC01.png), whole image, 16:10 (e.g. 1280×800).",
+                    "Crée mods\\<nom>\\hd : déposez-y les PNG agrandis sous le même nom et dans le même sous-dossier (LOC01.png, SHEETS\\BUD_1.png, SPRITES\\A01_04.png), image entière agrandie du même facteur (×4 : 1280×800 pour un décor).",
+                    "Creates mods\\<name>\\hd: drop the upscaled PNGs there with the same name and subfolder (LOC01.png, SHEETS\\BUD_1.png, SPRITES\\A01_04.png), whole image upscaled by the same factor (×4: 1280×800 for a background).",
                 )).weak().small());
                 if let Some((good, m)) = &self.mod_msg {
                     ui.label(RichText::new(m).color(if *good { OK } else { BAD }));
@@ -1039,14 +1042,17 @@ impl App {
         }
     }
 
-    /// décors d'origine en PNG 320×200 dans mods/_decors_originaux (ignoré par le jeu), puis ouvre le dossier
+    /// images d'origine en PNG dans mods/_decors_originaux (ignoré par le jeu) : décors 320×200, puis
+    /// personnages et objets dans SHEETS/ et SPRITES/ ; ouvre le dossier à la fin
     fn export_originals(&mut self) {
         let (Some(game), Some(mdir)) = (self.checks.game_dir.clone(), self.mods_dir()) else { return };
         let out = mdir.join(mods::EXPORT_DIR);
-        let cmd = format!("python -I tools\\hd_export.py \"{}\" \"{}\"", game.display(), out.display());
+        let base = format!("python -I tools\\hd_export.py \"{}\" \"{}\"", game.display(), out.display());
+        // décors d'abord (quelques secondes), puis planches PCX et fichiers SPR (2 à 3 minutes)
+        let steps = vec![base.clone(), format!("{base} --sans-decors --planches --sprites")];
         self.open_after = Some(out);
         self.mod_msg = None;
-        self.start_task("hd-export", vec![cmd]);
+        self.start_task("hd-export", steps);
     }
 
     fn new_mod(&mut self) {

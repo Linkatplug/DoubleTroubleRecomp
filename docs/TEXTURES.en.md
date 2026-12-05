@@ -142,8 +142,9 @@ python tools\hd_export.py "C:\Games\TUCKER" mods\hd_upscayl\hd --upscayl digital
 
 To work with your own tool, you first need the original backgrounds as PNG files.
 
-**With the launcher:** **Mods & HD backgrounds** card → **Export original backgrounds**. The 122
-images land in `mods\_decors_originaux\` and the folder opens by itself.
+**With the launcher:** **Mods & HD backgrounds** card → **Export original images**. The 122
+backgrounds land in `mods\_decors_originaux\`, then the characters and objects in its `SHEETS\` and
+`SPRITES\` subfolders (2-3 minutes, see section I); the folder opens by itself at the end.
 
 **On the command line:**
 

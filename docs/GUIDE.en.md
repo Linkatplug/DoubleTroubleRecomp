@@ -295,11 +295,13 @@ Command line: `python tools\hd_export.py C:\Games\TUCKER mods\hd_upscayl\hd --up
 
 ### With the tool of your choice
 
-1. Launcher: **Export original backgrounds**. The 320×200 PNGs go to `mods\_decors_originaux` (the
-   `_` makes the game ignore that folder) and the folder opens.
+1. Launcher: **Export original images**. The backgrounds (320×200 PNGs) go to `mods\_decors_originaux`
+   (the `_` makes the game ignore that folder), then the characters and objects into its `SHEETS` and
+   `SPRITES` subfolders (2-3 minutes). The folder opens at the end.
 2. Upscale them with anything you like: Upscayl, chaiNNer, waifu2x, Topaz, hand retouching…
 3. Launcher: type a name, then **New mod**. The `mods\<name>\hd\` folder is created and opens.
-4. Drop the upscaled pictures there **with the same name** (`LOC01.png`), then **Refresh**.
+4. Drop the upscaled pictures there **with the same name and subfolder** (`LOC01.png`,
+   `SHEETS\BUD_1.png`, `SPRITES\A01_04.png`), then **Refresh**.
 
 Picture rules:
 
