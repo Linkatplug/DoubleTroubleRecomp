@@ -87,7 +87,7 @@ impl Default for Config {
             preview_zoom: true,
             preview_compare: false,
             music_mute: false,
-            music_volume: 75,
+            music_volume: 50,
             ui_scale: 0,
         }
     }
@@ -121,7 +121,7 @@ impl Config {
                 "preview_compare" => c.preview_compare = b,
                 "music_mute" => c.music_mute = b,
                 "ui_scale" => c.ui_scale = v.parse::<u32>().unwrap_or(0).min(300),
-                "music_volume" => c.music_volume = v.parse::<u32>().unwrap_or(75).min(100),
+                "music_volume" => c.music_volume = v.parse::<u32>().unwrap_or(50).min(100),
                 _ => {}
             }
         }
