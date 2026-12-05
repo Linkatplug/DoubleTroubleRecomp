@@ -1,12 +1,13 @@
 /* Sprites HD : savoir exactement quels sprites le jeu dessine, d'où ils viennent, et où, à chaque image.
  *
  * Le jeu compose chaque image dans un tampon de 640 pixels de large (la pièce entière) : décor propre,
- * puis sprites par trois routines de décodage RLE (0x10f18, 0x11038, 0x11168 : normal et « derrière le
- * premier plan »), puis copie d'une fenêtre 320×200 vers l'écran (0x10d88, défilement compris).
+ * puis sprites par trois routines de décodage RLE (FN_SPR_DESSINE, FN_SPR_DESSINE_DERRIERE,
+ * FN_SPR_DESSINE_PROFONDEUR : normal, « derrière le premier plan », avec profondeur), puis copie d'une
+ * fenêtre 320×200 vers l'écran (FN_COPIE_ECRAN, défilement compris). Noms : addr.h.
  * Les sprites viennent de deux sources :
  *   - fichiers SPRITES\*.SPR, chargés tels quels en mémoire (animations, personnages, scènes) ;
  *   - planches PCX (BUD_1.PCX, SCROBJ10.PCX, POINTER.PCX…) : le jeu décode la planche dans le tampon
- *     [0x46858] (320 de large) puis découpe et encode chaque rectangle en RLE (0x10df0).
+ *     ADR_TAMPON_PLANCHE (320 de large) puis découpe et encode chaque rectangle en RLE (FN_PLANCHE_DECOUPE).
  * Ces routines sont interceptées (overrides.c) ; dos.c signale chaque lecture de fichier. On sait donc,
  * pour l'image affichée : l'image d'origine de chaque sprite, sa position à l'écran et ses pixels.
  *

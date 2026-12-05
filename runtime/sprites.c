@@ -5,10 +5,10 @@
 #include <string.h>
 #include "cpu.h"
 #include "rt.h"
+#include "addr.h"
 #include "sprites.h"
 
 
-#define SHEET_BUF 0x46858u       /* [ds:0x46858] : tampon 320 de large où le jeu décode les planches PCX */
 #define ROW 640                  /* largeur du tampon de la pièce */
 #define NREG 96                  /* fichiers SPR suivis */
 #define NENC 4096                /* sprites découpés dans des planches PCX */
@@ -157,7 +157,7 @@ void spr_file_read(const char *rel, const char *host, long fileoff, uint32_t add
 }
 
 void spr_encode(uint32_t src, uint32_t dest, int w, int h, uint32_t len) {
-    uint32_t base = RD32(SB(S_DS) + SHEET_BUF), off = src - base, lin = (SB(S_DS) + dest) & MEM_MASK;
+    uint32_t base = RD32(SB(S_DS) + ADR_TAMPON_PLANCHE), off = src - base, lin = (SB(S_DS) + dest) & MEM_MASK;
     if (!cur_pcx[0] || off >= 320u * 200u || w <= 0 || h <= 0 || !len || len > 1u << 20) return;
     drop_overlapping(lin, len);
     if (nenc == NENC) nenc = 0;
@@ -204,7 +204,7 @@ static int make_layout(Region *r) {
     return 1;
 }
 
-/* RLE : octet non nul = pixel, 00 n = n pixels transparents (même lecture que la routine 0x10f18) */
+/* RLE : octet non nul = pixel, 00 n = n pixels transparents (même lecture que FN_SPR_DESSINE) */
 static void decode(uint32_t src, int w, int h, uint8_t *out) {
     int i = 0, total = w * h;
     while (i < total) {

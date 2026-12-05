@@ -1,0 +1,92 @@
+/* Adresses propres à la version française du jeu (TUCKER.EXE et INTRO.EXE du CD français).
+ *
+ * Tout ce que le runtime sait du code ou des données d'origine passe par ces noms : aucune adresse brute
+ * ailleurs dans runtime/. Les autres versions (EN, DE, ES, PL) ont leur propre TUCKER.EXE, au code décalé :
+ * les gérer reviendra à écrire un addr_xx.h avec les mêmes noms (et les listes overrides_*.txt
+ * correspondantes), puis à le choisir dans addr.h.
+ *
+ * FN_xxx   : fonction du jeu, sous le nom que lui donne le recompilateur (F_ + adresse sur 8 chiffres).
+ *            Une fonction remplacée doit aussi figurer dans overrides_tucker.txt ; l'originale reste
+ *            appelable sous ORIG(FN_xxx).
+ * ADR_xxx  : adresse linéaire d'une variable (segment de données) ou d'un point du code.
+ * INTRO_xxx : idem pour INTRO.EXE (fonctions I_ + adresse). */
+#pragma once
+
+/* ================================================================== TUCKER.EXE : fonctions remplacées */
+#define FN_INT386X                F_0002eea5   /* int386x (Watcom) : saute dans la table de stubs « int N ; ret » */
+
+/* Module son (de FN_SON_INIT 0x114d4 à 0x122f9) : toutes ses fonctions qui appellent AIL sont remplacées */
+#define FN_SON_INIT               F_000114d4   /* int son_init(void) -> 0 = succès (AIL_startup, pilote .DIG) */
+#define FN_SON_FIN                F_00011598   /* son_fin : arrête tous les canaux */
+#define FN_BRUITAGE_JOUE          F_000118b0   /* (eax = décalage du WAV dans la zone, edx = canal, ebx = volume) */
+#define FN_BRUITAGE_ARRETE        F_00011614   /* (eax = canal) */
+#define FN_BRUITAGE_VOLUME        F_00011d78   /* (eax = canal, edx = volume) */
+#define FN_MUSIQUE_JOUE           F_00011c14   /* (eax = décalage du WAV, edx = canal, ebx = volume) */
+#define FN_MUSIQUE_ARRETE         F_000115dc   /* (eax = canal) */
+#define FN_MUSIQUE_VOLUME         F_00011d2c   /* (eax = canal, edx = volume) */
+#define FN_VOIX_JOUE              F_00011f64   /* (eax = numéro, edx = volume) : speech\samNNNN.wav */
+#define FN_VOIX_SUITE             F_00011eb4   /* remplissage du tampon de lecture en flux */
+#define FN_VOIX_ARRETE            F_00011f24
+#define FN_MINUTEUR_DEBUT         F_00012274   /* AIL_register_timer à TUCKER_MINUTEUR_HZ -> poignée */
+#define FN_MINUTEUR_FIN           F_000122c8
+/* non remplacées, citées pour mémoire : chargement des WAV en mémoire (ne travaillent que si ADR_SOUND_ON = 1) */
+#define FN_CHARGE_BRUITAGES       F_00011784
+#define FN_CHARGE_MUSIQUES        F_00011ae8
+
+/* Dessin (sprites HD) */
+#define FN_SPR_DESSINE            F_00010f18   /* sprite RLE -> tampon de la pièce (eax = dest, edx = pixels, ebx = largeur, ecx = hauteur) */
+#define FN_SPR_DESSINE_DERRIERE   F_00011038   /* idem, ne couvre pas les pixels du premier plan (indices >= 0xE0) */
+#define FN_SPR_DESSINE_PROFONDEUR F_00011168   /* idem, avec test de profondeur (2 paramètres sur la pile) */
+#define FN_PLANCHE_DECOUPE        F_00010df0   /* rectangle de ADR_TAMPON_PLANCHE -> RLE (eax = source, edx = dest, ebx, ecx) */
+#define FN_COPIE_ECRAN            F_00010d88   /* tampon de la pièce -> écran 320×200 (eax = première ligne, défilement compris) */
+
+/* ================================================================== TUCKER.EXE : code */
+#define ADR_MINUTEUR_RAPPEL       0x12250u     /* fonction appelée par le minuteur du jeu */
+#define TUCKER_MINUTEUR_HZ        46           /* fréquence de ce minuteur */
+#define ADR_INT_STUBS             0x377ccu     /* table de stubs « int N ; ret » de FN_INT386X (pour mémoire) */
+
+/* ================================================================== TUCKER.EXE : variables */
+/* son */
+#define ADR_SOUND_ON              0x41f90u     /* 1 = son actif : les chargements de WAV du jeu ne travaillent qu'à 1 */
+#define ADR_SON_ZONE              0x4661cu     /* pointeur : début de la zone où le jeu charge ses WAV (fx, musiques) */
+#define ADR_SON_ZONE_COPIE        0x46618u     /* copie de ce pointeur, faite par son_init */
+#define ADR_SON_PILOTE            0x46674u     /* « pilote » AIL : seulement testé à zéro */
+#define ADR_FX_BOUCLE             0x46dd4u     /* dword par canal de bruitage : type de son, 2, 5, 7 = en boucle */
+#define ADR_MUS_BOUCLE            0x472a8u     /* dword par canal de musique : 2 = en boucle */
+#define ADR_FX_EN_COURS           0x46644u     /* dword par canal de bruitage 0..6 : « en cours » */
+#define ADR_MUS_EN_COURS          0x4663cu     /* dword par musique 0..1 : « en cours » */
+#define ADR_VOIX_EN_COURS         0x46638u     /* dword : voix « en cours » */
+#define ADR_LECTEUR_CD            0x4671cu     /* octet : lecteur du CD (1 = A:), pour X:\tucker\speech\ */
+/* affichage */
+#define ADR_TAMPON_PLANCHE        0x46858u     /* pointeur : tampon 320 de large où le jeu décode les planches PCX */
+#define ADR_TAMPON_PIECE          0x4685cu     /* pointeur : tampon de la pièce, 640 de large (pour mémoire) */
+#define ADR_DEFILEMENT            0x46854u     /* défilement horizontal de la pièce (pour mémoire) */
+/* souris */
+#define ADR_SOURIS_X              0x46880u     /* position lue par int 33h fonction 3, en pixels 320×200 (pour mémoire) */
+#define ADR_SOURIS_Y              0x46882u
+
+/* ================================================================== INTRO.EXE */
+#define INTRO_FN_INT386X          I_000222a4   /* int386x, même bibliothèque Watcom que FN_INT386X */
+/* API AIL de Miles, émulée par ail.c */
+#define INTRO_FN_AIL_STARTUP                   I_00014cf9
+#define INTRO_FN_AIL_SHUTDOWN                  I_00014e75
+#define INTRO_FN_AIL_SET_PREFERENCE            I_00014f08
+#define INTRO_FN_AIL_INSTALL_DIG_INI           I_00016032
+#define INTRO_FN_AIL_ALLOCATE_SAMPLE_HANDLE    I_0001626a
+#define INTRO_FN_AIL_RELEASE_SAMPLE_HANDLE     I_00016448
+#define INTRO_FN_AIL_INIT_SAMPLE               I_000164b5
+#define INTRO_FN_AIL_SET_SAMPLE_FILE           I_00016522
+#define INTRO_FN_AIL_SET_SAMPLE_TYPE           I_000166aa
+#define INTRO_FN_AIL_START_SAMPLE              I_0001672c
+#define INTRO_FN_AIL_STOP_SAMPLE               I_00016799
+#define INTRO_FN_AIL_SET_SAMPLE_PLAYBACK_RATE  I_000168e0
+#define INTRO_FN_AIL_SET_SAMPLE_VOLUME         I_00016956
+#define INTRO_FN_AIL_SET_SAMPLE_LOOP_COUNT     I_00016a42
+#define INTRO_FN_AIL_SAMPLE_STATUS             I_00016ab8
+#define INTRO_FN_AIL_MINIMUM_SAMPLE_BUFFER_SIZE I_00017036
+#define INTRO_FN_AIL_SAMPLE_BUFFER_READY       I_0001712f
+#define INTRO_FN_AIL_LOAD_SAMPLE_BUFFER        I_00017214
+/* canaux AIL de l'intro */
+#define INTRO_ADR_CANAL_MUSIQUE   0x35f80u     /* poignée du canal de musique */
+#define INTRO_ADR_CANAL_NARRATION 0x35f70u     /* poignée du flux audio\*.raw (narration) */
+#define INTRO_ADR_CANAUX_FX       0x35e14u     /* poignées des bruitages (dword par canal, pour mémoire) */

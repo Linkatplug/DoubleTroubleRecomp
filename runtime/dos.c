@@ -444,7 +444,7 @@ void bios_int16(void) {
 static int mouse_minx = 0, mouse_maxx = 639, mouse_miny = 0, mouse_maxy = 199;
 static int mouse_lastx, mouse_lasty;
 
-/* Le jeu lit une position absolue en pixels 320x200 (fonction 3, rangée en [0x46880]/[0x46882])
+/* Le jeu lit une position absolue en pixels 320x200 (fonction 3, rangée en ADR_SOURIS_X / ADR_SOURIS_Y)
  * et ne fixe pas de plage : on renvoie donc la position de l'hôte telle quelle, bornée à la plage
  * éventuelle. La fonction 4 (le jeu bloque le curseur à x <= 307, y <= 195) est sans effet : l'hôte
  * ne peut pas déplacer le pointeur, et le jeu borne lui-même ce qu'il lit. */

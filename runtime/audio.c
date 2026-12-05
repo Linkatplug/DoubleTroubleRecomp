@@ -2,9 +2,9 @@
  * son fil audio (SDL) ou à chaque image (sans fenêtre), et fournit host_audio_lock/unlock.
  *
  * Voix 0..36 : module son de TUCKER.EXE (overrides.c)
- *   bruitages : 32 voix, « en cours » en [0x46644 + 4n] (n < 7)
- *   musiques  :  4 voix, « en cours » en [0x4663c + 4n] (n < 2)
- *   voix      :  1 voix, speech\samNNNN.wav lu sur le CD, « en cours » en [0x46638]
+ *   bruitages : 32 voix, « en cours » en [ADR_FX_EN_COURS + 4n] (n < 7)
+ *   musiques  :  4 voix, « en cours » en [ADR_MUS_EN_COURS + 4n] (n < 2)
+ *   voix      :  1 voix, speech\samNNNN.wav lu sur le CD, « en cours » en [ADR_VOIX_EN_COURS]
  * Voix 40..63 : canaux AIL émulés (ail.c), utilisés par INTRO.EXE ; double tampon possible. */
 #include <stdio.h>
 #include <stdlib.h>
