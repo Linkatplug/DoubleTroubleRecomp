@@ -56,7 +56,7 @@ Le pack HD remplace à l'écran les **décors** du jeu par des images haute déf
 3. Chaque pixel de l'écran identique au pixel du décor d'origine laisse voir l'image HD. Les autres pixels (personnages, objets, panneau) restent ceux du jeu.
 4. Les fondus de palette (entrée et sortie de pièce, nuit…) sont appliqués à l'image HD.
 
-Le moteur n'a besoin d'aucune connaissance du jeu, et un pack incomplet fonctionne : un décor sans PNG reste en 320×200. Les filtres `nearest`, `smooth` et `xbr` s'appliquent à la couche du jeu. Le filtre `crt` affiche l'image d'origine, sans le pack HD. Dans le menu F12, « Pack HD (mods) » (clé `hd_pack`) active ou coupe tout le pack en cours de partie ; en dessous, « Décors HD » (`hd_decors`) et « Personnages et objets HD » (`hd_sprites`) coupent une partie seulement, par exemple pour garder les décors HD avec les sprites d'origine.
+Le moteur n'a besoin d'aucune connaissance du jeu, et un pack incomplet fonctionne : un décor sans PNG reste en 320×200. Les filtres `nearest`, `smooth` et `xbr` s'appliquent à la couche du jeu. Le filtre `crt` affiche l'image d'origine, sans le pack HD. La touche **F10** active ou coupe tout le pack en cours de partie, avec un fondu (clé `hd_pack`, enregistrée). Dans le menu F12, « Pack HD (mods) » fait la même chose ; en dessous, « Décors HD » (`hd_decors`) et « Personnages et objets HD » (`hd_sprites`) coupent une partie seulement, par exemple pour garder les décors HD avec les sprites d'origine.
 
 ### Règles pour les images
 
@@ -121,6 +121,6 @@ python tools/hd_export.py ..\extracted\iso\TUCKER mods\hd_upscayl\hd --sans-deco
 
 - Lister les mods : sous-dossiers de `mods/` dont le nom ne commence ni par `_` ni par `.`, avec `mod.ini` pour le nom affiché. Un mod a des décors HD s'il contient `hd/*.png`.
 - Activer ou désactiver un mod : écrire la liste dans `[mods] disabled` de `settings.ini`. La liste est prise en compte au lancement suivant.
-- Pack HD on/off : clé `[display] hd_pack`, également réglable en jeu (F12). Sous-réglages : `hd_decors` (décors HD) et `hd_sprites` (personnages et objets HD), sans effet si `hd_pack=0`.
+- Pack HD on/off : clé `[display] hd_pack`, également réglable en jeu (F10, ou F12). Sous-réglages : `hd_decors` (décors HD) et `hd_sprites` (personnages et objets HD), sans effet si `hd_pack=0`.
 - Un mod a des sprites HD s'il contient `hd/SHEETS/*.png` ou `hd/SPRITES/*.png`.
 - Options pour une seule session : `--mods DOSSIER`, `--sans-mods`, `--sans-hd`.

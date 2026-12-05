@@ -235,6 +235,10 @@ typedef struct { GLuint id; GLint src, src_size, out_size, alpha, color, flip; }
 static float pass_flip = 1.f;    /* -1 : la cible est une texture intermédiaire (lue ensuite à l'endroit) */
 static Prog prog[PG_COUNT];
 static GLuint vao, tex_game, tex_ovl, tex_xbr, fbo_xbr;
+/* fondu entre deux images (F10) : copie de l'image d'avant, posée par-dessus avec une opacité décroissante */
+static GLuint tex_snap, fbo_snap, target_fb;
+static int snap_w, snap_h;
+static float snap_alpha;
 static int game_w = 320, game_h = 200;
 #define XBR_SCALE 4
 static GLuint tex_hd[GFX_HD_PARTS];
@@ -345,6 +349,8 @@ void gfx_shutdown(void) {
     if (!p_glDeleteProgram) return;
     for (i = 0; i < PG_COUNT; i++) if (prog[i].id) p_glDeleteProgram(prog[i].id);
     if (fbo_xbr) p_glDeleteFramebuffers(1, &fbo_xbr);
+    if (fbo_snap) p_glDeleteFramebuffers(1, &fbo_snap);
+    if (tex_snap) glDeleteTextures(1, &tex_snap);
     if (tex_game) glDeleteTextures(1, &tex_game);
     if (tex_ovl) glDeleteTextures(1, &tex_ovl);
     if (tex_xbr) glDeleteTextures(1, &tex_xbr);
@@ -518,10 +524,11 @@ void gfx_draw(int out_w, int out_h, int filter, int game_aspect_h, float veil, f
     GfxRect g = gfx_fit(out_w, out_h, 320, game_aspect_h);
     p_glBindVertexArray(vao);
     glDisable(GL_BLEND);
-    p_glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    p_glBindFramebuffer(GL_FRAMEBUFFER, target_fb);
     glViewport(0, 0, out_w, out_h);
     glClearColor(0, 0, 0, 1);
     glClear(GL_COLOR_BUFFER_BIT);
+    if (target_fb) glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_FALSE);   /* copie pour le fondu : reste opaque */
     if ((hd.active || spr_n) && filter != FILTER_CRT) {
         if (hd.active) draw_hd(g, out_h);
         if (spr_n) draw_sprites(g, out_h);
@@ -536,10 +543,12 @@ void gfx_draw(int out_w, int out_h, int filter, int game_aspect_h, float veil, f
         GLboolean blend = glIsEnabled(GL_BLEND);
         glDisable(GL_BLEND);   /* l'alpha est recopié tel quel dans la texture intermédiaire */
         p_glBindFramebuffer(GL_FRAMEBUFFER, fbo_xbr);
+        glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
         pass_flip = -1.f;
         pass(&prog[PG_XBR], tex_game, game_w, game_h, f, f.h);
         pass_flip = 1.f;
-        p_glBindFramebuffer(GL_FRAMEBUFFER, 0);
+        p_glBindFramebuffer(GL_FRAMEBUFFER, target_fb);
+        if (target_fb) glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_FALSE);
         if (blend) glEnable(GL_BLEND);
         pass(&prog[PG_SMOOTH], tex_xbr, f.w, f.h, g, out_h);
         break;
@@ -547,6 +556,18 @@ void gfx_draw(int out_w, int out_h, int filter, int game_aspect_h, float veil, f
     default: pass(&prog[PG_NEAREST], tex_game, game_w, game_h, g, out_h); break;
     }
     glDisable(GL_BLEND);
+    if (target_fb) { glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE); return; }
+    if (snap_alpha > 0 && tex_snap && snap_w == out_w && snap_h == out_h) {
+        GfxRect all = {0, 0, out_w, out_h};
+        glEnable(GL_BLEND);
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+        p_glUseProgram(prog[PG_OVERLAY].id);
+        p_glUniform1f(prog[PG_OVERLAY].alpha, snap_alpha);
+        pass_flip = -1.f;      /* la copie est à l'envers (ligne 0 en bas) */
+        pass(&prog[PG_OVERLAY], tex_snap, out_w, out_h, all, out_h);
+        pass_flip = 1.f;
+        glDisable(GL_BLEND);
+    }
     if (veil > 0 || overlay_alpha > 0) {
         glEnable(GL_BLEND);
         glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
@@ -564,3 +585,27 @@ void gfx_draw(int out_w, int out_h, int filter, int game_aspect_h, float veil, f
         pass(&prog[PG_OVERLAY], tex_ovl, MENU_W, MENU_H, gfx_fit(out_w, out_h, 4, 3), out_h);
     }
 }
+
+int gfx_snapshot(int out_w, int out_h, int filter, int game_aspect_h) {
+    if (out_w <= 0 || out_h <= 0) return 0;
+    if (!tex_snap || snap_w != out_w || snap_h != out_h) {
+        if (!tex_snap) p_glGenFramebuffers(1, &fbo_snap);
+        else glDeleteTextures(1, &tex_snap);
+        tex_snap = make_tex(out_w, out_h, GL_NEAREST);
+        p_glBindFramebuffer(GL_FRAMEBUFFER, fbo_snap);
+        p_glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, tex_snap, 0);
+        snap_w = out_w; snap_h = out_h;
+        if (p_glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
+            p_glBindFramebuffer(GL_FRAMEBUFFER, 0);
+            snap_w = snap_h = 0;
+            return 0;
+        }
+    }
+    target_fb = fbo_snap;
+    gfx_draw(out_w, out_h, filter, game_aspect_h, 0, 0);
+    target_fb = 0;
+    p_glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    return 1;
+}
+
+void gfx_snapshot_alpha(float a) { snap_alpha = a; }

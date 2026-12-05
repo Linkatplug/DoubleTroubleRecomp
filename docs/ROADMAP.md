@@ -42,7 +42,7 @@ jamais modifier les originaux.
       originaux, créés depuis le launcher
 - [x] **Sprites HD** : personnages et objets (`.SPR`, `BUD_*`, `SCROBJ*`, `PANOBJS*`), couleurs
       suivant la palette du jeu, réglage séparé dans F12
-- [ ] **Basculement original ↔ HD en jeu avec F10**, avec un fondu (même effet que « Décors HD »
+- [x] **Basculement original ↔ HD en jeu avec F10**, avec un fondu (même effet que « Pack HD »
       dans F12, enregistré dans `hd_pack`). Le jeu n'utilise F10 qu'en mode débogage : l'hôte
       l'intercepte et ne la transmet pas
 - [ ] **Écran large sans bandes noires** : bords remplis par le décor flouté ou une illustration

@@ -18,7 +18,7 @@ Le jeu (`build\tucker.exe`), son menu en jeu (touche **F12**) et le launcher lis
 - Les lignes qui commencent par `#` ou `;` sont des commentaires.
 - Quand le jeu enregistre, il ne réécrit que la valeur de ses propres clés. L'ordre, les commentaires et les clés qu'il ne connaît pas restent intacts. Le launcher peut donc ajouter les siennes sans qu'elles soient effacées.
 - Une clé absente ou invalide prend sa valeur par défaut. Une valeur numérique hors limites est ramenée dans les limites.
-- Le jeu enregistre à la fermeture du menu F12 et après un passage en plein écran avec F11.
+- Le jeu enregistre à la fermeture du menu F12, après un passage en plein écran avec F11 et après F10 (pack HD activé / désactivé).
 
 Exemple :
 
@@ -88,7 +88,7 @@ Les volumes sont des pourcentages de curseur. Le mixeur applique une courbe quad
 | `dir` | chemin | vide | Dossier des mods. Vide : `mods` à côté de l'exécutable, sinon `mods` dans le dossier parent (cas de `build\tucker.exe`), sinon `mods` dans le dossier courant |
 | `disabled` | noms séparés par des virgules | vide | Mods (noms de dossiers) à ignorer, par exemple `disabled=hd_upscayl,voix_fr` |
 
-Les mods sont lus au démarrage : un changement de `[mods]` prend effet au lancement suivant. `hd_pack`, `hd_decors` et `hd_sprites`, eux, s'appliquent tout de suite depuis le menu F12. Le format des mods est décrit dans [MODS.md](MODS.md).
+Les mods sont lus au démarrage : un changement de `[mods]` prend effet au lancement suivant. `hd_pack`, `hd_decors` et `hd_sprites`, eux, s'appliquent tout de suite depuis le menu F12 ; la touche F10 bascule `hd_pack` en cours de partie, avec un fondu. Le format des mods est décrit dans [MODS.md](MODS.md).
 
 ## Ligne de commande
 

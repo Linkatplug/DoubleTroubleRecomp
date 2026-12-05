@@ -33,6 +33,8 @@ static char cfg_path[600];
 static uint64_t press_until[3];             /* un appui reste visible au moins 80 ms : le jeu lit l'état des boutons à chaque image */
 #define FULL_SMOOTH 45                      /* images régulières (< 100 ms d'écart) avant le plein écran du démarrage */
 static int full_wait;                       /* plein écran demandé, en attente de ces images (voir host_init) */
+#define FADE_S 0.4                          /* durée du fondu de F10 (secondes) */
+static uint64_t fade_t0;                    /* début du fondu de F10, 0 : pas de fondu */
 static int redraw = 1;                      /* l'image doit être redessinée même si le jeu n'a rien changé */
 
 /* ------------------------------------------------------------------ clavier : SDL → scancodes PC (jeu 1) */
@@ -326,7 +328,7 @@ void host_frame(void) {
     }
     if (hds_poll()) redraw = 1;                           /* une image de sprites HD vient d'être chargée */
     if (SDL_GetWindowFlags(win) & (SDL_WINDOW_MINIMIZED | SDL_WINDOW_HIDDEN)) { redraw = 1; return; }
-    if (!redraw && !toast_t0 && !memcmp(last_fb, src, sizeof last_fb) && !memcmp(last_dac, vga_dac, sizeof last_dac))
+    if (!redraw && !toast_t0 && !fade_t0 && !memcmp(last_fb, src, sizeof last_fb) && !memcmp(last_dac, vga_dac, sizeof last_dac))
         return;
     redraw = 0;
     memcpy(last_fb, src, sizeof last_fb);
@@ -351,7 +353,31 @@ void host_frame(void) {
         if (t >= 5.0) toast_t0 = 0;
         else toast = t < 4.0 ? 1.f : (float)(5.0 - t);
     }
+    if (fade_t0) {                                        /* F10 : fondu de l'image d'avant vers la nouvelle */
+        double t = (double)(SDL_GetPerformanceCounter() - fade_t0) / (double)freq;
+        if (t >= FADE_S) fade_t0 = 0;
+        gfx_snapshot_alpha(fade_t0 ? (float)(1.0 - t / FADE_S) : 0.f);
+    }
     present(0, toast);
+}
+
+/* F10 : pack HD activé / désactivé en jeu (même réglage que « Pack HD (mods) » dans F12), avec un fondu */
+static void toggle_hd(void) {
+    int w, h;
+    float k;
+    if (!menu_hd_available) {
+        menu_draw_toast(ovl_px, "Aucun pack HD installé");
+    } else {
+        out_size(&w, &h, &k);
+        if (settings.filter != FILTER_CRT && gfx_snapshot(w, h, settings.filter, game_h)) fade_t0 = SDL_GetPerformanceCounter();
+        settings.hd_pack ^= 1;
+        hd_set_enabled(settings.hd_pack && settings.hd_decors);
+        settings_save(cfg_path);
+        menu_draw_toast(ovl_px, settings.hd_pack ? "HD : activé (F10)" : "HD : désactivé (F10)");
+    }
+    gfx_set_overlay(ovl_px, MENU_W, MENU_H);
+    toast_t0 = SDL_GetPerformanceCounter() - freq * 5 / 2;   /* bulle : 1,5 s, puis fondu d'1 s */
+    redraw = 1;
 }
 
 /* ------------------------------------------------------------------ menu de réglages (modal : le jeu est en pause) */
@@ -454,6 +480,10 @@ void host_pump(void) {
                 full_wait = 0;
                 apply_display();
                 settings_save(cfg_path);
+                break;
+            }
+            if (e.key.keysym.scancode == SDL_SCANCODE_F10) {   /* le jeu ne s'en sert qu'en mode débogage */
+                if (e.type == SDL_KEYDOWN && !e.key.repeat) toggle_hd();
                 break;
             }
             if (e.key.keysym.scancode == SDL_SCANCODE_F12) {

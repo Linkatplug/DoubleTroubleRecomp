@@ -13,6 +13,10 @@ GfxRect gfx_fit(int out_w, int out_h, int aspect_w, int aspect_h);   /* plus gra
 /* dessine une image complète (sans échange de tampons) :
  * game_aspect_h = 240 (4:3) ou 200 (pixels carrés) ; veil 0..1 assombrit tout ; overlay_alpha 0 = pas de surimpression */
 void gfx_draw(int out_w, int out_h, int filter, int game_aspect_h, float veil, float overlay_alpha);
+/* fondu : copie l'image telle que gfx_draw la dessinerait maintenant (sans surimpression), puis la pose
+ * par-dessus les images suivantes avec l'opacité donnée (0 : plus de fondu). 0 si la copie est impossible. */
+int gfx_snapshot(int out_w, int out_h, int filter, int game_aspect_h);
+void gfx_snapshot_alpha(float a);
 
 /* Pack HD : jusqu'à GFX_HD_PARTS images de décor côte à côte, chacune couvrant 320×200 pixels d'origine */
 #define GFX_HD_PARTS 4
