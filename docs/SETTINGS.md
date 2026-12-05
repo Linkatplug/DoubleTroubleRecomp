@@ -116,6 +116,7 @@ Autres options du jeu, inchangées :
 - `--son` ;
 - `--sans-intro` ;
 - `--intro` ;
+- `--charger N` : démarre directement sur la partie sauvegardée `SAVEGM.NN` du dossier `--saves`, sans intro ni menu (comme le panneau Charger du jeu ; `NOFILES.DTA` retient cette partie comme la dernière utilisée). Si la sauvegarde manque ou est invalide, message sur la sortie d'erreur et démarrage normal ;
 - `-v` : journal détaillé sur la sortie d'erreur, y compris le chemin du fichier de réglages utilisé.
 
 ## Compilation

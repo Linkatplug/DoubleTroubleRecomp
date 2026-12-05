@@ -63,8 +63,8 @@ jamais modifier les originaux.
 - [ ] Afficher les zones cliquables en maintenant Espace
 - [ ] Double-clic sur une sortie pour changer de lieu instantanément
 - [ ] Passer les dialogues au clic ; accélérer les déplacements de Bud
-- [ ] Démarrer sur une sauvegarde (`--charger N`) : launcher prêt (« Reprendre ma partie », bouton
-      Jouer par sauvegarde) ; reste l'option dans le moteur
+- [x] Démarrer sur une sauvegarde (`--charger N`) : « Reprendre ma partie » et bouton Jouer par
+      sauvegarde dans le launcher ; le moteur charge la partie par la routine du jeu
 - [ ] Sauvegarde automatique ; emplacements illimités avec miniature
 - [ ] Manette : curseur au joystick, roue des verbes
 - [ ] Sous-titres toujours affichés

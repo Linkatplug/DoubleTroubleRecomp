@@ -179,3 +179,62 @@ void FN_PLANCHE_DECOUPE(void) {
 }
 /* copie vers l'écran : l'image est complète */
 void FN_COPIE_ECRAN(void) { spr_present(R(0)); ORIG(FN_COPIE_ECRAN)(); }
+
+/* ------------------------------------------------------------------ --charger N
+ * Le jeu initialisé demande le lieu 1 ; juste avant d'y entrer, on charge la partie comme le panneau
+ * Charger du jeu (FN_PARTIE_CHARGE), qui remplace le lieu demandé par celui de la partie. On évite ainsi
+ * de passer par la chambre. NOFILES.DTA est mis à jour comme quand le jeu sauvegarde : dernière partie
+ * utilisée (choisie par défaut dans le panneau) et nombre de parties. */
+static int save_path(const char *name, char *path, size_t n) {
+    return dos_map_path(name, path, n, 1);
+}
+
+static int save_valid(int slot, int *lieu) {
+    char name[16], path[600];
+    uint8_t buf[TUCKER_PARTIE_TAILLE + 1];
+    size_t got;
+    FILE *f;
+    snprintf(name, sizeof name, "SAVEGM.%02d", slot);
+    if (!save_path(name, path, sizeof path) || !(f = fopen(path, "rb"))) {
+        fprintf(stderr, "--charger %d : %s introuvable, démarrage normal\n", slot, name);
+        return 0;
+    }
+    got = fread(buf, 1, sizeof buf, f);
+    fclose(f);
+    *lieu = got == TUCKER_PARTIE_TAILLE ? (int)(buf[TUCKER_PARTIE_OFS_LIEU] | buf[TUCKER_PARTIE_OFS_LIEU + 1] << 8 |
+                                               buf[TUCKER_PARTIE_OFS_LIEU + 2] << 16 | (uint32_t)buf[TUCKER_PARTIE_OFS_LIEU + 3] << 24) : 0;
+    if (got != TUCKER_PARTIE_TAILLE || *lieu < 1 || *lieu > 98) {
+        fprintf(stderr, "--charger %d : %s invalide, démarrage normal\n", slot, name);
+        return 0;
+    }
+    return 1;
+}
+
+static void nofiles_update(int slot) {
+    char path[600];
+    uint8_t buf[TUCKER_NOFILES_TAILLE] = {0};
+    FILE *f;
+    if (!save_path("NOFILES.DTA", path, sizeof path)) return;
+    if ((f = fopen(path, "rb")) != NULL) { if (fread(buf, 1, sizeof buf, f)) {} fclose(f); }
+    if (buf[0] < slot) buf[0] = (uint8_t)slot;
+    buf[4] = (uint8_t)slot;
+    WR8(ADR_NB_PARTIES, buf[0]);
+    WR8(ADR_DERNIERE_PARTIE, buf[4]);
+    if ((f = fopen(path, "wb")) != NULL) { fwrite(buf, 1, sizeof buf, f); fclose(f); }
+    else fprintf(stderr, "--charger : impossible d'écrire %s\n", path);
+}
+
+void ORIG(FN_CHANGE_LIEU)(void);
+void FN_CHANGE_LIEU(void) {
+    int slot = rt_cfg.load_slot, lieu;
+    rt_cfg.load_slot = 0;
+    if (slot && save_valid(slot, &lieu)) {
+        uint32_t keep = R(0);
+        if (rt_cfg.verbose) fprintf(stderr, "[charger] partie %d, lieu %d\n", slot, lieu);
+        R(0) = (uint32_t)slot;
+        PUSH32(0); FN_PARTIE_CHARGE();
+        R(0) = keep;
+        nofiles_update(slot);
+    }
+    ORIG(FN_CHANGE_LIEU)();
+}

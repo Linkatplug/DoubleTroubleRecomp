@@ -40,6 +40,10 @@
 #define FN_PLANCHE_DECOUPE        F_00010df0   /* rectangle de ADR_TAMPON_PLANCHE -> RLE (eax = source, edx = dest, ebx, ecx) */
 #define FN_COPIE_ECRAN            F_00010d88   /* tampon de la pièce -> écran 320×200 (eax = première ligne, défilement compris) */
 
+/* Parties sauvegardées (--charger) */
+#define FN_PARTIE_CHARGE          F_000255d0   /* charge SAVEGM.NN (eax = NN) : état du jeu, lieu demandé, palette au noir, planches de Bud */
+#define FN_CHANGE_LIEU            F_000136dc   /* boucle principale, si un lieu est demandé : passe dans ce lieu */
+
 /* ================================================================== TUCKER.EXE : code */
 #define ADR_MINUTEUR_RAPPEL       0x12250u     /* fonction appelée par le minuteur du jeu */
 #define TUCKER_MINUTEUR_HZ        46           /* fréquence de ce minuteur */
@@ -67,6 +71,13 @@
 /* souris */
 #define ADR_SOURIS_X              0x46880u     /* position lue par int 33h fonction 3, en pixels 320×200 (pour mémoire) */
 #define ADR_SOURIS_Y              0x46882u
+/* parties sauvegardées */
+#define ADR_LIEU_DEMANDE          0x468c8u     /* dword : lieu où aller au prochain tour (0 = aucun) ; 1 au démarrage */
+#define ADR_NB_PARTIES            0x46820u     /* octet : nombre de parties (NOFILES.DTA, octet 0) */
+#define ADR_DERNIERE_PARTIE       0x46821u     /* octet : dernière partie utilisée (NOFILES.DTA, octet 4) */
+#define TUCKER_PARTIE_TAILLE      2000         /* taille d'un SAVEGM.NN */
+#define TUCKER_PARTIE_OFS_LIEU    0x730        /* dword dans SAVEGM.NN : lieu de la partie */
+#define TUCKER_NOFILES_TAILLE     10           /* taille de NOFILES.DTA */
 
 /* ================================================================== INTRO.EXE */
 #define INTRO_FN_INT386X          I_000222a4   /* int386x, même bibliothèque Watcom que FN_INT386X */

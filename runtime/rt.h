@@ -31,6 +31,7 @@ typedef struct {
     const char *exe_path;   /* TUCKER.EXE */
     int mute;               /* G.IN virtuel sans pilote */
     int verbose;
+    int load_slot;          /* --charger N : partie à charger au démarrage (0 = aucune) */
 } RtConfig;
 extern RtConfig rt_cfg;
 

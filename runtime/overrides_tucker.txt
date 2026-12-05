@@ -19,4 +19,5 @@
 11038   # FN_SPR_DESSINE_DERRIERE                  idem, derrière le premier plan (indices >= 0xE0)
 11168   # FN_SPR_DESSINE_PROFONDEUR                idem, avec profondeur (2 paramètres sur la pile)
 10d88   # FN_COPIE_ECRAN                           copie du tampon de la pièce vers l'écran (eax = première ligne, défilement compris) -> fin d'image
+136dc   # FN_CHANGE_LIEU                           passage dans le lieu demandé -> --charger : la partie est chargée juste avant le premier lieu
 10df0   # FN_PLANCHE_DECOUPE                       découpe un rectangle d'une planche PCX en RLE (sprites HD : origine de chaque sprite)

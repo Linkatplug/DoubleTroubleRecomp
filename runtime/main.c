@@ -2,6 +2,7 @@
  * INTRO.EXE (logo, cinématiques), puis TUCKER.EXE (le jeu).
  *   --sans-intro   lance directement le jeu
  *   --intro        ne joue que l'intro
+ *   --charger N    démarre directement sur la partie sauvegardée SAVEGM.NN (implique --sans-intro)
  *   --cd D --hd D --root D --saves D   dossiers des fichiers du jeu
  *   -v             journal détaillé */
 #include <setjmp.h>
@@ -95,12 +96,21 @@ int main(int argc, char **argv) {
     snprintf(intro_path, sizeof intro_path, "%s/INTRO.EXE", rt_cfg.cd_dir);
     rt_cfg.mute = !flag(argc, argv, "--son");
     rt_cfg.verbose = flag(argc, argv, "-v");
+    {
+        const char *charger = arg(argc, argv, "--charger", NULL);
+        if (charger) {
+            char *end;
+            long n = strtol(charger, &end, 10);
+            if (*end || n < 1 || n > 99) fprintf(stderr, "--charger %s : numéro de partie invalide (1 à 99)\n", charger);
+            else rt_cfg.load_slot = (int)n;
+        }
+    }
 
     progs[0].name = "intro"; progs[0].host_path = intro_path; progs[0].dos_name = "E:\\TUCKER\\INTRO.EXE";
     progs[0].table = intro_fn_table; progs[0].count = intro_fn_count; progs[0].entry = INTRO_ENTRY;
     progs[1].name = "jeu"; progs[1].host_path = rt_cfg.exe_path; progs[1].dos_name = "C:\\TUCKER\\TUCKER.EXE";
     progs[1].table = tucker_fn_table; progs[1].count = tucker_fn_count; progs[1].entry = TUCKER_ENTRY;
-    first = flag(argc, argv, "--sans-intro") ? 1 : 0;
+    first = flag(argc, argv, "--sans-intro") || rt_cfg.load_slot ? 1 : 0;
     last = flag(argc, argv, "--intro") ? 0 : 1;
 
     M = (uint8_t *)calloc(MEM_SIZE + 16, 1);
