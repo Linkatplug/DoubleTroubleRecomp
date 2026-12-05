@@ -168,10 +168,5 @@ void ail_load_sample_buffer(void) {           /* (HSAMPLE, U32 n°, void *donné
         audio_v_group(v, group_of(h, AUDIO_SPEECH));
         audio_v_queue(v, (int)n, M + (p & MEM_MASK), len > (16u << 20) ? 0 : len);
     }
-    if (rt_cfg.verbose) {
-        static int shown;
-        if (shown++ < 6) fprintf(stderr, "[ail] load_sample_buffer(%08x, %u, %08x, %u) %02x %02x %02x %02x %02x %02x %02x %02x\n",
-                                 h, n, p, len, RD8(p), RD8(p + 1), RD8(p + 2), RD8(p + 3), RD8(p + 4), RD8(p + 5), RD8(p + 6), RD8(p + 7));
-    }
     RET(0);
 }

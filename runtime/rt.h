@@ -118,6 +118,7 @@ void ail_load_sample_buffer(void);
 extern int (*ail_group_hint)(uint32_t hsample);   /* groupe de volume d'un canal, propre au programme */
 extern int audio_volume[AUDIO_GROUPS];   /* % par groupe */
 extern int audio_master;                 /* % général */
+extern int audio_hold;                   /* 1 = pause (menu) sauf sons en boucle */
 void audio_mix(int16_t *out, int frames);            /* stéréo entrelacé, AUDIO_RATE */
 void audio_update(void);                             /* fil principal, à chaque image */
 void audio_play_mem(int group, int ch, uint32_t addr, int vol, int loop, uint32_t flag);

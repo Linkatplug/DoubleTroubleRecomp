@@ -35,19 +35,22 @@ typedef struct {
 static Voice voices[AUDIO_VOICES];
 int audio_volume[AUDIO_GROUPS] = {100, 100, 100};   /* réglages utilisateur, en % */
 int audio_master = 100;
+int audio_hold;                 /* menu ouvert : seules les boucles (ambiances, musique) continuent */
 
 static int fixed_voice(int group, int ch) {
     return group == AUDIO_FX ? ch : group == AUDIO_MUSIC ? AUDIO_FX_CH + ch : AUDIO_FX_CH + AUDIO_MUS_CH;
 }
 
 /* ------------------------------------------------------------------ WAV → PCM 16 bits */
-static int16_t *to_pcm16(const uint8_t *d, uint32_t len, int bits16, int sign8, uint32_t *samples) {
+/* signed = 0 : données non signées (8 ou 16 bits), comme AIL sans DIG_PCM_SIGN */
+static int16_t *to_pcm16(const uint8_t *d, uint32_t len, int bits16, int is_signed, uint32_t *samples) {
     uint32_t i, n = bits16 ? len / 2 : len;
+    uint16_t flip = is_signed ? 0 : 0x8000;
     int16_t *p = (int16_t *)malloc((n ? n : 1) * sizeof(int16_t));
     if (!p) return NULL;
     for (i = 0; i < n; i++)
-        p[i] = bits16 ? (int16_t)(d[2 * i] | d[2 * i + 1] << 8)
-                      : (int16_t)(sign8 ? (int8_t)d[i] << 8 : (d[i] - 128) << 8);
+        p[i] = bits16 ? (int16_t)((uint16_t)(d[2 * i] | d[2 * i + 1] << 8) ^ flip)
+                      : (int16_t)(is_signed ? (int8_t)d[i] << 8 : (d[i] - 128) << 8);
     *samples = n;
     return p;
 }
@@ -73,7 +76,7 @@ static int wav_decode(const uint8_t *d, uint32_t len, Chunk *c, int *chans, uint
         p += 8 + sz + (sz & 1);
     }
     if (tag != 1 || !data_off || !*rate || (bits != 8 && bits != 16) || fmt_ch < 1 || fmt_ch > 2) return 0;
-    c->pcm = to_pcm16(d + data_off, data_len, bits == 16, 0, &n);
+    c->pcm = to_pcm16(d + data_off, data_len, bits == 16, bits == 16, &n);   /* WAV : 8 bits non signé, 16 bits signé */
     if (!c->pcm) return 0;
     *chans = (int)fmt_ch;
     c->frames = n / fmt_ch;
@@ -104,6 +107,7 @@ void audio_mix(int16_t *out, int frames) {
             Voice *v = &voices[k];
             int32_t gain;
             if (!v->active || v->paused) continue;
+            if (audio_hold && (v->streaming || v->loops != 0)) continue;   /* reprend exactement au même endroit */
             gain = v->vol * audio_volume[v->group] * audio_master / 100;   /* 0..12700 */
             for (i = 0; i < n; i++) {
                 const Chunk *c = cur_chunk(v);

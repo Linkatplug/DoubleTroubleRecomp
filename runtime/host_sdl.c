@@ -1,8 +1,9 @@
-/* Hôte SDL2 : fenêtre, temps réel, souris, clavier.
+/* Hôte SDL2 : fenêtre, temps réel, souris, clavier, menu de réglages.
  *   --echelle N    taille de la fenêtre (défaut 3 → 960×720)
  *   --plein        démarre en plein écran
- * F11 ou Alt+Entrée : plein écran ; fermer la fenêtre : quitter.
- * L'image 320×200 est affichée au format 4:3 (pixels plus hauts que larges, comme sur un écran VGA). */
+ * F12 : menu de réglages (le jeu est en pause) ; F11 ou Alt+Entrée : plein écran ; fermer la fenêtre : quitter.
+ * Réglages enregistrés dans <saves>/reglages.ini ; les options de la ligne de commande priment.
+ * Par défaut l'image 320×200 est affichée au format 4:3 (pixels plus hauts que larges, comme sur un écran VGA). */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -10,14 +11,19 @@
 #include <SDL.h>
 #include "cpu.h"
 #include "rt.h"
+#include "menu.h"
 
 int host_quit;
 static SDL_Window *win;
 static SDL_Renderer *ren;
-static SDL_Texture *tex;
+static SDL_Texture *tex, *ovl;              /* image du jeu ; surimpression (menu, bulle d'aide) */
+static uint32_t *ovl_px;
 static SDL_AudioDeviceID adev;
-static uint64_t t0, freq;
+static uint64_t t0, freq, toast_t0;
 static int mx = 160, my = 100, mb;
+static int game_h = 240;                    /* hauteur logique : 240 (4:3) ou 200 (pixels carrés) */
+static int swallow_esc_up;                  /* Échap a fermé le menu : son relâchement ne va pas au jeu */
+static char cfg_path[600];
 static uint64_t press_until[3];             /* un appui reste visible au moins 80 ms : le jeu lit l'état des boutons à chaque image */
 
 /* ------------------------------------------------------------------ clavier : SDL → scancodes PC (jeu 1) */
@@ -75,26 +81,75 @@ static void SDLCALL audio_cb(void *user, Uint8 *stream, int len) {
 void host_audio_lock(void) { if (adev) SDL_LockAudioDevice(adev); }
 void host_audio_unlock(void) { if (adev) SDL_UnlockAudioDevice(adev); }
 
+/* ------------------------------------------------------------------ affichage */
+/* plus grande échelle de fenêtre qui tient dans l'espace utilisable de l'écran */
+static int max_scale(void) {
+    SDL_Rect r;
+    int d = win ? SDL_GetWindowDisplayIndex(win) : 0, m;
+    if (d < 0 || SDL_GetDisplayUsableBounds(d, &r) != 0) return 4;
+    m = r.w / 320;
+    if ((r.h - 40) / 240 < m) m = (r.h - 40) / 240;     /* place de la barre de titre */
+    return m < 1 ? 1 : m;
+}
+
+/* applique settings à la fenêtre ; ne redimensionne que si l'échelle ou le format ont changé */
+static void apply_display(void) {
+    static int done_scale = -1, done_fmt = -1, done_full = -1;
+    int full = (SDL_GetWindowFlags(win) & SDL_WINDOW_FULLSCREEN_DESKTOP) != 0;
+    game_h = settings.format_43 ? 240 : 200;
+    if (full != settings.plein_ecran) SDL_SetWindowFullscreen(win, settings.plein_ecran ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0);
+    if (!settings.plein_ecran && (settings.echelle != done_scale || settings.format_43 != done_fmt || done_full == 1)) {
+        SDL_SetWindowSize(win, 320 * settings.echelle, game_h * settings.echelle);
+        SDL_SetWindowPosition(win, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
+    }
+    done_scale = settings.echelle; done_fmt = settings.format_43; done_full = settings.plein_ecran;
+    SDL_SetTextureScaleMode(tex, settings.lissage ? SDL_ScaleModeLinear : SDL_ScaleModeNearest);
+    SDL_RenderSetLogicalSize(ren, 320, game_h);
+}
+
+/* surimpression : repère 4:3 de MENU_W × MENU_H, quel que soit le format du jeu */
+static void draw_overlay(int alpha) {
+    SDL_RenderSetLogicalSize(ren, MENU_W, MENU_H);
+    SDL_SetTextureAlphaMod(ovl, (Uint8)alpha);
+    SDL_RenderCopy(ren, ovl, NULL, NULL);
+    SDL_RenderSetLogicalSize(ren, 320, game_h);
+}
+
 /* ------------------------------------------------------------------ cycle de vie */
 int host_init(int argc, char **argv) {
-    int i, scale = 3, full = 0;
+    int i, scale = 0, full = 0;
     for (i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--echelle") && i + 1 < argc) scale = atoi(argv[i + 1]);
         else if (!strcmp(argv[i], "--plein")) full = 1;
     }
-    if (scale < 1) scale = 1;
+    settings_defaults();
+    snprintf(cfg_path, sizeof cfg_path, "%s/reglages.ini", rt_cfg.save_dir);
+    settings_load(cfg_path);
+    if (scale >= 1) settings.echelle = scale;
+    if (full) settings.plein_ecran = 1;
+    settings_apply_audio();
     SDL_SetMainReady();
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_TIMER | SDL_INIT_AUDIO) != 0) {
         fprintf(stderr, "SDL : %s\n", SDL_GetError());
         return 0;
     }
     SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "0");
-    win = SDL_CreateWindow("Bud Tucker in Double Trouble (recomp)", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
-                           320 * scale, 240 * scale, SDL_WINDOW_RESIZABLE | (full ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0));
+    if (settings.echelle > max_scale()) settings.echelle = max_scale();
+    game_h = settings.format_43 ? 240 : 200;
+    win = SDL_CreateWindow("Bud Tucker in Double Trouble (recomp)  —  F12 : réglages", SDL_WINDOWPOS_CENTERED,
+                           SDL_WINDOWPOS_CENTERED, 320 * settings.echelle, game_h * settings.echelle,
+                           SDL_WINDOW_RESIZABLE | (settings.plein_ecran ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0));
     ren = win ? SDL_CreateRenderer(win, -1, SDL_RENDERER_ACCELERATED) : NULL;
     if (!ren) { fprintf(stderr, "SDL : %s\n", SDL_GetError()); return 0; }
-    SDL_RenderSetLogicalSize(ren, 320, 240);            /* 4:3 ; souris convertie par SDL */
     tex = SDL_CreateTexture(ren, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, 320, 200);
+    ovl = SDL_CreateTexture(ren, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, MENU_W, MENU_H);
+    ovl_px = (uint32_t *)malloc((size_t)MENU_W * MENU_H * 4);
+    if (!tex || !ovl || !ovl_px) { fprintf(stderr, "SDL : %s\n", SDL_GetError()); return 0; }
+    SDL_SetTextureBlendMode(ovl, SDL_BLENDMODE_BLEND);
+    SDL_SetTextureScaleMode(ovl, SDL_ScaleModeLinear);
+    apply_display();
+    menu_draw_toast(ovl_px, "F12 : réglages");
+    SDL_UpdateTexture(ovl, NULL, ovl_px, MENU_W * 4);
     SDL_ShowCursor(SDL_DISABLE);                         /* le jeu dessine son propre curseur */
     {
         SDL_AudioSpec want, got;
@@ -106,12 +161,14 @@ int host_init(int argc, char **argv) {
         else fprintf(stderr, "SDL : pas de sortie audio (%s)\n", SDL_GetError());
     }
     freq = SDL_GetPerformanceFrequency();
-    t0 = SDL_GetPerformanceCounter();
+    t0 = toast_t0 = SDL_GetPerformanceCounter();
     return 1;
 }
 
 void host_shutdown(void) {
     if (adev) SDL_CloseAudioDevice(adev);
+    if (ovl) SDL_DestroyTexture(ovl);
+    free(ovl_px);
     if (tex) SDL_DestroyTexture(tex);
     if (ren) SDL_DestroyRenderer(ren);
     if (win) SDL_DestroyWindow(win);
@@ -142,7 +199,99 @@ void host_frame(void) {
     SDL_SetRenderDrawColor(ren, 0, 0, 0, 255);
     SDL_RenderClear(ren);
     SDL_RenderCopy(ren, tex, NULL, NULL);
+    if (toast_t0) {                                       /* bulle « F12 : réglages » : 4 s, puis fondu d'1 s */
+        double t = (double)(SDL_GetPerformanceCounter() - toast_t0) / (double)freq;
+        if (t >= 5.0) toast_t0 = 0;
+        else draw_overlay(t < 4.0 ? 255 : (int)(255 * (5.0 - t)));
+    }
     SDL_RenderPresent(ren);
+}
+
+/* ------------------------------------------------------------------ menu de réglages (modal : le jeu est en pause) */
+static int is_fullscreen_key(const SDL_KeyboardEvent *k) {
+    return k->keysym.scancode == SDL_SCANCODE_F11 ||
+           ((k->keysym.scancode == SDL_SCANCODE_RETURN || k->keysym.scancode == SDL_SCANCODE_KP_ENTER) && (k->keysym.mod & KMOD_ALT));
+}
+
+static void menu_render(void) {
+    SDL_Rect game;
+    menu_draw(ovl_px);
+    SDL_UpdateTexture(ovl, NULL, ovl_px, MENU_W * 4);
+    SDL_RenderSetLogicalSize(ren, MENU_W, MENU_H);         /* souris du menu dans ce repère */
+    game.x = 0; game.w = MENU_W; game.h = MENU_W * game_h / 320; game.y = (MENU_H - game.h) / 2;
+    SDL_SetRenderDrawColor(ren, 0, 0, 0, 255);
+    SDL_RenderClear(ren);
+    SDL_RenderCopy(ren, tex, NULL, &game);                 /* dernière image du jeu, figée */
+    SDL_SetTextureAlphaMod(ovl, 255);
+    SDL_RenderCopy(ren, ovl, NULL, NULL);
+    SDL_RenderPresent(ren);
+}
+
+static void menu_modal(void) {
+    uint64_t start = SDL_GetPerformanceCounter();
+    int open = 1, dirty = 1, pmx = -1, pmy = -1;
+    SDL_Event e;
+    menu_open(max_scale());
+    toast_t0 = 0;
+    host_audio_lock(); audio_hold = 1; host_audio_unlock();
+    SDL_ShowCursor(SDL_ENABLE);
+    SDL_RenderSetLogicalSize(ren, MENU_W, MENU_H);
+    while (open && !host_quit) {
+        int r = 0;
+        while (SDL_PollEvent(&e)) {
+            switch (e.type) {
+            case SDL_QUIT: host_quit = 1; break;
+            case SDL_KEYDOWN: {
+                SDL_Scancode s = e.key.keysym.scancode;
+                dirty = 1;
+                if (is_fullscreen_key(&e.key)) { settings.plein_ecran ^= 1; r |= MENU_DISPLAY; break; }
+                switch (s) {
+                case SDL_SCANCODE_F12: if (!e.key.repeat) r |= MENU_CLOSE; break;
+                case SDL_SCANCODE_ESCAPE: if (!e.key.repeat) { r |= MENU_CLOSE; swallow_esc_up = 1; } break;
+                case SDL_SCANCODE_UP: case SDL_SCANCODE_KP_8: r |= menu_key(MK_UP); break;
+                case SDL_SCANCODE_DOWN: case SDL_SCANCODE_KP_2: case SDL_SCANCODE_TAB: r |= menu_key(MK_DOWN); break;
+                case SDL_SCANCODE_LEFT: case SDL_SCANCODE_KP_4: r |= menu_key(MK_LEFT); break;
+                case SDL_SCANCODE_RIGHT: case SDL_SCANCODE_KP_6: r |= menu_key(MK_RIGHT); break;
+                case SDL_SCANCODE_HOME: r |= menu_key(MK_HOME); break;
+                case SDL_SCANCODE_END: r |= menu_key(MK_END); break;
+                case SDL_SCANCODE_RETURN: case SDL_SCANCODE_KP_ENTER: case SDL_SCANCODE_SPACE:
+                    if (!e.key.repeat) r |= menu_key(MK_OK);
+                    break;
+                default: break;
+                }
+                break;
+            }
+            case SDL_MOUSEMOTION:
+                pmx = e.motion.x; pmy = e.motion.y;
+                r |= menu_mouse(pmx, pmy, 0, 0, 0); dirty = 1;
+                break;
+            case SDL_MOUSEBUTTONDOWN: case SDL_MOUSEBUTTONUP:
+                pmx = e.button.x; pmy = e.button.y;
+                if (e.button.button == SDL_BUTTON_LEFT)
+                    r |= menu_mouse(pmx, pmy, e.type == SDL_MOUSEBUTTONDOWN, e.type == SDL_MOUSEBUTTONUP, 0);
+                else if (e.button.button == SDL_BUTTON_RIGHT && e.type == SDL_MOUSEBUTTONDOWN) r |= MENU_CLOSE;
+                dirty = 1;
+                break;
+            case SDL_MOUSEWHEEL:                               /* agit sur la rangée survolée */
+                if (e.wheel.y) r |= menu_mouse(pmx, pmy, 0, 0, e.wheel.y > 0 ? 1 : -1);
+                dirty = 1;
+                break;
+            case SDL_WINDOWEVENT: dirty = 1; break;
+            default: break;
+            }
+        }
+        if (r & MENU_DISPLAY) apply_display();
+        if (r & MENU_QUIT) host_quit = 1;
+        if (r & MENU_CLOSE) open = 0;
+        if (dirty && open) { SDL_RenderSetLogicalSize(ren, MENU_W, MENU_H); menu_render(); dirty = 0; }
+        SDL_Delay(8);
+    }
+    settings_save(cfg_path);
+    SDL_RenderSetLogicalSize(ren, 320, game_h);
+    SDL_ShowCursor(SDL_DISABLE);
+    host_audio_lock(); audio_hold = 0; host_audio_unlock();
+    mb = 0; memset(press_until, 0, sizeof press_until);
+    t0 += SDL_GetPerformanceCounter() - start;            /* le temps du jeu ne s'est pas écoulé pendant le menu */
 }
 
 /* ------------------------------------------------------------------ événements */
@@ -152,21 +301,29 @@ void host_pump(void) {
         switch (e.type) {
         case SDL_QUIT: host_quit = 1; break;
         case SDL_MOUSEMOTION:
-            mx = e.motion.x; my = e.motion.y * 200 / 240;
+            mx = e.motion.x; my = e.motion.y * 200 / game_h;
             break;
         case SDL_MOUSEBUTTONDOWN: case SDL_MOUSEBUTTONUP: {
             int bit = e.button.button == SDL_BUTTON_LEFT ? 1 : e.button.button == SDL_BUTTON_RIGHT ? 2 : 4;
-            mx = e.button.x; my = e.button.y * 200 / 240;
+            mx = e.button.x; my = e.button.y * 200 / game_h;
             if (e.type == SDL_MOUSEBUTTONDOWN) { mb |= bit; press_until[bit >> 1] = host_time_us() + 80000; }
             else mb &= ~bit;
             break;
         }
         case SDL_KEYDOWN: case SDL_KEYUP: {
             uint8_t sc;
-            if (e.type == SDL_KEYDOWN && (e.key.keysym.scancode == SDL_SCANCODE_F11 ||
-                (e.key.keysym.scancode == SDL_SCANCODE_RETURN && (e.key.keysym.mod & KMOD_ALT)))) {
-                uint32_t fl = SDL_GetWindowFlags(win);
-                SDL_SetWindowFullscreen(win, (fl & SDL_WINDOW_FULLSCREEN_DESKTOP) ? 0 : SDL_WINDOW_FULLSCREEN_DESKTOP);
+            if (e.type == SDL_KEYDOWN && is_fullscreen_key(&e.key)) {
+                settings.plein_ecran = !(SDL_GetWindowFlags(win) & SDL_WINDOW_FULLSCREEN_DESKTOP);
+                apply_display();
+                settings_save(cfg_path);
+                break;
+            }
+            if (e.key.keysym.scancode == SDL_SCANCODE_F12) {
+                if (e.type == SDL_KEYDOWN && !e.key.repeat) menu_modal();
+                break;
+            }
+            if (e.type == SDL_KEYUP && e.key.keysym.scancode == SDL_SCANCODE_ESCAPE && swallow_esc_up) {
+                swallow_esc_up = 0;
                 break;
             }
             sc = pc_scancode(e.key.keysym.scancode);
