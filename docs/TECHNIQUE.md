@@ -202,6 +202,8 @@ sans toucher au reste du code.
 
 ## 7. Les versions du jeu
 
+> 💿 **Pour jouer aujourd'hui** : la version française en image ISO, celle de [cette fiche Abandonware France](https://www.abandonware-france.org/ltf_abandon/ltf_jeu.php?id=662&fic=liens) (partie « version ISO »). C'est la version de référence du tableau ci-dessous.
+
 Relevé du 2026-12-05 sur les versions disponibles :
 
 | Version | `TUCKER.EXE` | Textes | Voix | État |

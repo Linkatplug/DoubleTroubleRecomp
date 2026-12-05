@@ -11,6 +11,8 @@ mods, sans jamais modifier ni redistribuer les fichiers originaux.
 > ⚠️ Projet en cours de développement. **Vous devez posséder le jeu original** : ce dépôt ne
 > contient aucun fichier du jeu, ni aucun code généré à partir de ses exécutables.
 
+> 💿 **Version compatible pour le moment : la version française du CD, en image ISO**, celle de [cette fiche Abandonware France](https://www.abandonware-france.org/ltf_abandon/ltf_jeu.php?id=662&fic=liens) (partie « version ISO », tout y est expliqué). Repère : `TUCKER\TUCKER.EXE` fait **284 677 octets**. Les versions anglaise, allemande, espagnole et polonaise ne sont pas encore prises en charge : leur exécutable est différent ([détails](docs/TECHNIQUE.md#7-les-versions-du-jeu)).
+
 ### 📖 [Guide complet : installer, compiler et jouer](docs/GUIDE.md)
 
 Tout est expliqué pas à pas, d'un PC vide jusqu'au jeu en 4K : outils à installer, launcher,
@@ -98,7 +100,7 @@ Les réglages sont enregistrés dans `%APPDATA%\DoubleTroubleRecomp\launcher.ini
 - Python 3.12 avec `capstone` 5 : `pip install capstone`
 - [SDL2 2.32.10](https://github.com/libsdl-org/SDL/releases) (archive `SDL2-devel-2.32.10-VC.zip`),
   décompressée dans `third_party/SDL2-2.32.10/`
-- Le jeu original (CD ou ISO)
+- Le jeu original (CD ou ISO), **version française** (voir plus haut)
 
 ### Fichiers du jeu
 

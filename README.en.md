@@ -11,6 +11,8 @@ SDL2. The goal is to bring the game back to life: sharp and smooth on big screen
 > ⚠️ Work in progress. **You must own the original game**: this repository contains no game files
 > and no code generated from its executables.
 
+> 💿 **Supported version for now: the French CD, as an ISO image**, the one on [this Abandonware France page](https://www.abandonware-france.org/ltf_abandon/ltf_jeu.php?id=662&fic=liens) ("ISO version" section, everything is explained there). How to check: `TUCKER\TUCKER.EXE` is **284,677 bytes**. The English, German, Spanish and Polish versions are not supported yet: their executable is different ([details](docs/TECHNIQUE.en.md#7-game-versions)).
+
 ### 📖 [Complete guide: install, build and play](docs/GUIDE.en.md)
 
 Everything step by step, from an empty PC to the game in 4K: tools to install, launcher, filters, HD
@@ -94,7 +96,7 @@ Settings are saved to `%APPDATA%\DoubleTroubleRecomp\launcher.ini`.
 - Python 3.12 with `capstone` 5: `pip install capstone`
 - [SDL2 2.32.10](https://github.com/libsdl-org/SDL/releases) (`SDL2-devel-2.32.10-VC.zip`),
   extracted to `third_party/SDL2-2.32.10/`
-- The original game (CD or ISO)
+- The original game (CD or ISO), **French version** (see above)
 
 ### Game files
 

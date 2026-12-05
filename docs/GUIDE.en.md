@@ -38,7 +38,7 @@ full screen, with filters, the HD pack and mods. Allow about half an hour, mostl
 
 | | |
 |---|---|
-| **The original game** | *Bud Tucker in Double Trouble* (Merit Studios, 1996): the CD, its `.iso` image, or a copy of its files. The project ships **no** game files. |
+| **The original game** | *Bud Tucker in Double Trouble* (Merit Studios, 1996): the CD, its `.iso` image, or a copy of its files, **French version** (see [§ 4](#4-prepare-the-original-game)). The project ships **no** game files. |
 | **System** | Windows 10 or 11, 64-bit. |
 | **Graphics** | OpenGL 3.3 capable: any graphics card or chip from the last ten years. |
 | **Disk** | About 8 GB for the tools (mostly Visual Studio Build Tools), 700 MB for the built project with the launcher, and about 350 MB per HD pack. |
@@ -87,6 +87,8 @@ Without Git: on the repository page, use the **Download** button (or *Code → Z
 archive. Avoid synced folders (OneDrive): building there is slow.
 
 ## 4. Prepare the original game
+
+> 💿 **Supported version for now: the French CD, as an ISO image**, the one on [this Abandonware France page](https://www.abandonware-france.org/ltf_abandon/ltf_jeu.php?id=662&fic=liens) ("ISO version" section, everything is explained there). How to check: `TUCKER\TUCKER.EXE` is **284,677 bytes**. The English, German, Spanish and Polish versions are not supported yet: their executable is different ([details](TECHNIQUE.en.md#7-game-versions)).
 
 The project needs the folder that contains **`TUCKER.EXE`** and **`INTRO.EXE`**, along with the
 other CD files (pictures, sounds, videos). Three options:

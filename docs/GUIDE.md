@@ -38,7 +38,7 @@ les filtres, le pack HD et les mods. Comptez une demi-heure, surtout pour les t�
 
 | | |
 |---|---|
-| **Le jeu original** | *Bud Tucker in Double Trouble* (Merit Studios, 1996) : le CD, son image `.iso`, ou une copie de ses fichiers. Le projet ne fournit **aucun** fichier du jeu. |
+| **Le jeu original** | *Bud Tucker in Double Trouble* (Merit Studios, 1996) : le CD, son image `.iso`, ou une copie de ses fichiers, **version française** (voir [§ 4](#4-préparer-le-jeu-original)). Le projet ne fournit **aucun** fichier du jeu. |
 | **Système** | Windows 10 ou 11, 64 bits. |
 | **Carte graphique** | Compatible OpenGL 3.3 : toute carte ou puce graphique de moins de dix ans convient. |
 | **Disque** | Environ 8 Go pour les outils (surtout Visual Studio Build Tools), 700 Mo pour le projet compilé avec le launcher, et environ 350 Mo par pack HD. |
@@ -89,6 +89,8 @@ Sans Git : sur la page du dépôt, bouton **Télécharger** (ou *Code → ZIP*),
 l'archive. Évitez les dossiers synchronisés (OneDrive) : la compilation y est lente.
 
 ## 4. Préparer le jeu original
+
+> 💿 **Version compatible pour le moment : la version française du CD, en image ISO**, celle de [cette fiche Abandonware France](https://www.abandonware-france.org/ltf_abandon/ltf_jeu.php?id=662&fic=liens) (partie « version ISO », tout y est expliqué). Repère : `TUCKER\TUCKER.EXE` fait **284 677 octets**. Les versions anglaise, allemande, espagnole et polonaise ne sont pas encore prises en charge : leur exécutable est différent ([détails](TECHNIQUE.md#7-les-versions-du-jeu)).
 
 Le projet a besoin du dossier qui contient **`TUCKER.EXE`** et **`INTRO.EXE`**, avec les autres
 fichiers du CD (images, sons, vidéos). Trois possibilités :
