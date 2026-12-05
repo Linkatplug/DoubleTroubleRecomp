@@ -12,6 +12,7 @@
 mod art;
 mod mods;
 mod music;
+mod parties;
 mod preview;
 mod reports;
 mod saves;
@@ -840,6 +841,12 @@ struct App {
     progress: Option<Progress>,
     /// rapports de bug du jeu, le plus récent d'abord ; suppression à confirmer ; message du dernier geste
     reports: Vec<reports::Report>,
+    /// parties du menu F12 (dossier parties/), la plus récente d'abord, et leurs miniatures
+    parties: Vec<parties::Partie>,
+    partie_tex: std::collections::HashMap<PathBuf, Option<egui::TextureHandle>>,
+    partie_confirm: Option<PathBuf>,
+    partie_msg: Option<(bool, String)>,
+    parties_all: bool,
     report_confirm: Option<PathBuf>,
     report_msg: Option<(bool, String)>,
     /// taille de la fenêtre (points egui) au moment où le zoom automatique a été changé : tant qu'elle n'a
@@ -1021,6 +1028,11 @@ impl App {
             progress: None,
             reports: reports::list(),
             report_confirm: None,
+            parties: parties::list(),
+            partie_tex: Default::default(),
+            partie_confirm: None,
+            partie_msg: None,
+            parties_all: false,
             report_msg: None,
             zoom_wait: None,
             pos_fix: None,
@@ -1612,6 +1624,153 @@ impl App {
     fn reload_saves(&mut self) {
         if let Some(d) = self.saves_dir() {
             self.saves = saves::list(&d);
+        }
+        self.parties = parties::list();
+    }
+
+    fn partie_thumb(&mut self, path: &Path) -> Option<egui::TextureHandle> {
+        if !self.partie_tex.contains_key(path) {
+            let name = format!("partie:{}", path.display());
+            let t = parties::thumb(path).map(|img| self.ctx.load_texture(name, to_image(&img), egui::TextureOptions::LINEAR));
+            self.partie_tex.insert(path.to_path_buf(), t);
+        }
+        self.partie_tex.get(path).cloned().flatten()
+    }
+
+    /// parties enregistrées depuis le menu F12 du jeu (illimitées, avec l'image du jeu au moment de la sauvegarde)
+    fn parties_card(&mut self, ui: &mut egui::Ui) {
+        let en = self.cfg.lang == Lang::En;
+        let tr = |fr: &'static str, e: &'static str| if en { e } else { fr };
+        const SHOWN: usize = 6;
+        let total = self.parties.len();
+        let shown = if self.parties_all { total } else { total.min(SHOWN) };
+        let rows: Vec<(PathBuf, u32, String)> = self.parties[..shown]
+            .iter()
+            .map(|p| {
+                let t = std::time::UNIX_EPOCH + std::time::Duration::from_secs(p.time.max(0) as u64);
+                (p.path.clone(), p.location, stamp(t, false))
+            })
+            .collect();
+        let thumbs: Vec<Option<egui::TextureHandle>> = rows.iter().map(|r| self.partie_thumb(&r.0)).collect();
+        let can_play = self.checks.can_load && self.checks.built && self.checks.game_dir.is_some() && self.busy == Busy::No && !self.game_running;
+        let confirm = self.partie_confirm.clone();
+        let msg = self.partie_msg.clone();
+        enum Act {
+            Play(PathBuf),
+            Ask(PathBuf),
+            Cancel,
+            Trash(PathBuf),
+            All(bool),
+            OpenFolder,
+            Refresh,
+        }
+        let mut act: Option<Act> = None;
+        card(ui, |ui| {
+            title(ui, tr("Parties du menu F12", "F12 menu saves"));
+            ui.label(RichText::new(tr(
+                "En jeu : F12, onglet Jeu, « Sauvegarder la partie ». Autant de parties que vous voulez, chacune avec l'image du moment.",
+                "In game: F12, Jeu tab, “Sauvegarder la partie”. As many saves as you like, each with a picture of the moment.",
+            )).weak());
+            if rows.is_empty() {
+                ui.label(RichText::new(tr("Aucune partie pour l'instant.", "No save yet.")).weak());
+            }
+            for ((path, loc, date), tex) in rows.iter().zip(&thumbs) {
+                ui.horizontal(|ui| {
+                    let (r, _) = ui.allocate_exact_size(egui::vec2(96.0, 60.0), egui::Sense::hover());
+                    match tex {
+                        Some(t) => paint_cover(ui.painter(), r, t, 1.0, 0.0),
+                        None => {
+                            ui.painter().rect_filled(r, CornerRadius::ZERO, CARD_DARK);
+                        }
+                    }
+                    ui.painter().rect_stroke(r, CornerRadius::ZERO, Stroke::new(1.5, Color32::BLACK), egui::StrokeKind::Inside);
+                    ui.vertical(|ui| {
+                        ui.label(RichText::new(date).strong());
+                        ui.label(RichText::new(format!("{} {loc}", tr("Lieu", "Location"))).weak());
+                    });
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        if confirm.as_ref() == Some(path) {
+                            if ui.button(tr("Annuler", "Cancel")).clicked() {
+                                act = Some(Act::Cancel);
+                            }
+                            if ui.button(RichText::new(tr("Mettre à la corbeille", "Move to the bin")).color(BAD)).clicked() {
+                                act = Some(Act::Trash(path.clone()));
+                            }
+                        } else {
+                            if ui.small_button(tr("Supprimer", "Delete")).clicked() {
+                                act = Some(Act::Ask(path.clone()));
+                            }
+                            if can_play
+                                && ui
+                                    .add(egui::Button::new(RichText::new(tr("Jouer", "Play")).strong().color(Color32::BLACK)).fill(ACCENT))
+                                    .on_hover_text(tr("Lance le jeu directement sur cette partie.", "Starts the game straight on this save."))
+                                    .clicked()
+                            {
+                                act = Some(Act::Play(path.clone()));
+                            }
+                        }
+                    });
+                });
+            }
+            ui.add_space(4.0);
+            ui.horizontal_wrapped(|ui| {
+                if total > SHOWN {
+                    let label = if shown < total {
+                        format!("{} ({total})", tr("Tout afficher", "Show all"))
+                    } else {
+                        tr("Afficher moins", "Show less").to_string()
+                    };
+                    if ui.button(label).clicked() {
+                        act = Some(Act::All(shown < total));
+                    }
+                }
+                if ui.button(tr("Ouvrir le dossier", "Open folder")).clicked() {
+                    act = Some(Act::OpenFolder);
+                }
+                if ui.button(tr("Actualiser", "Refresh")).clicked() {
+                    act = Some(Act::Refresh);
+                }
+            });
+            if let Some((ok, m)) = &msg {
+                ui.label(RichText::new(m).color(if *ok { OK } else { BAD }));
+            }
+        });
+        let Some(a) = act else { return };
+        match a {
+            Act::Play(path) => {
+                // la partie passe par l'emplacement 97 des sauvegardes (réservé, caché de la liste), comme dans le jeu
+                let Some(dir) = self.saves_dir() else { return };
+                let _ = std::fs::create_dir_all(&dir);
+                match parties::export_state(&path, &dir.join(format!("SAVEGM.{}", saves::MENU_SLOT))) {
+                    Ok(()) => {
+                        self.partie_msg = None;
+                        self.play_slot(Some(saves::MENU_SLOT));
+                    }
+                    Err(e) => self.partie_msg = Some((false, format!("{} : {e}", path.display()))),
+                }
+            }
+            Act::Ask(path) => self.partie_confirm = Some(path),
+            Act::Cancel => self.partie_confirm = None,
+            Act::Trash(path) => {
+                self.partie_confirm = None;
+                self.partie_msg = if parties::trash(&path) {
+                    Some((true, tr("Partie mise à la corbeille.", "Save moved to the bin.").to_string()))
+                } else {
+                    Some((false, tr("Impossible de supprimer cette partie.", "Couldn't delete this save.").to_string()))
+                };
+                self.partie_tex.remove(&path);
+                self.parties = parties::list();
+            }
+            Act::All(all) => self.parties_all = all,
+            Act::OpenFolder => {
+                if let Some(d) = parties::dir() {
+                    saves::open_folder(&d);
+                }
+            }
+            Act::Refresh => {
+                self.partie_msg = None;
+                self.parties = parties::list();
+            }
         }
     }
 
@@ -2696,6 +2855,8 @@ impl App {
             self.preview_card(ui);
             ui.add_space(10.0);
             self.saves_card(ui);
+            ui.add_space(10.0);
+            self.parties_card(ui);
             ui.add_space(10.0);
             self.reports_card(ui);
             return;

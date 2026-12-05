@@ -25,9 +25,11 @@ pub struct Listing {
 const NOFILES: &str = "NOFILES.DTA";
 
 /// emplacements réservés, hors des parties du joueur (ni comptés dans NOFILES.DTA, ni renumérotés) :
-/// 99 = sauvegarde automatique du jeu, 98 = partie d'un rapport de bug rejouée par le launcher
+/// 99 = sauvegarde automatique du jeu, 98 = partie d'un rapport de bug rejouée par le launcher,
+/// 97 = partie du menu F12 (dossier parties/) en cours de chargement
 pub const AUTO_SLOT: u32 = 99;
 pub const REPORT_SLOT: u32 = 98;
+pub const MENU_SLOT: u32 = 97;
 
 fn slot_of(name: &str) -> Option<u32> {
     let up = name.to_ascii_uppercase();
@@ -49,7 +51,7 @@ pub fn list(dir: &Path) -> Listing {
         for e in rd.flatten() {
             let name = e.file_name().to_string_lossy().to_string();
             let Some(slot) = slot_of(&name) else { continue };
-            if slot >= REPORT_SLOT && slot != AUTO_SLOT {
+            if slot >= MENU_SLOT && slot != AUTO_SLOT {
                 continue;
             }
             let data = std::fs::read(e.path()).unwrap_or_default();
@@ -182,6 +184,7 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("SAVEGM.01"), save(3)).unwrap();
         std::fs::write(dir.join("SAVEGM.02"), save(9)).unwrap();
+        std::fs::write(dir.join("SAVEGM.97"), save(20)).unwrap();
         std::fs::write(dir.join("SAVEGM.98"), save(32)).unwrap();
         std::fs::write(dir.join("SAVEGM.99"), save(15)).unwrap();
         let l = list(&dir);

@@ -378,6 +378,13 @@ from your games (it never replaces them). It shows at the top of the card, frame
 **Play** button. **Resume my game** picks it when it is more recent than your last game. A box on the
 card (or F12, Game tab) turns it off. Slot `SAVEGM.98` is used by the bug reports' **Replay** button.
 
+**F12 menu saves**: in game, F12, Jeu tab, **Sauvegarder la partie** makes a new save each time,
+with no limit and without overwriting anything, along with a picture of the game at that moment.
+The launcher's **F12 menu saves** card lists them (newest first) with that picture, the location and
+the date: **Play** starts the game on it, **Delete** moves the file to the bin after a confirmation.
+They're kept in `%APPDATA%\DoubleTroubleRecomp\parties`, apart from the original game's saves; to
+load one, the launcher (like the F12 menu) goes through the reserved slot `SAVEGM.97`.
+
 Loading at startup (that button and **Resume my game**) needs an engine that knows the `--charger`
 option: if the compiled game is older, the launcher says so; just rebuild it after updating the
 project.

@@ -130,10 +130,42 @@ fade. The mod format is described in [MODS.en.md](MODS.en.md).
 | `skip_speech` | `0` / `1` | `0` | A left click during a line skips it: the voice is cut and the speech bubble disappears. That click isn't passed on to the game, so it starts no action. In the original game, a click during a line does nothing (F12 menu, Jeu tab: « Passer les dialogues au clic »; launcher: **Game**) |
 | `walk_speed` | `normal`, `fast`, `faster` | `normal` | Bud's walking speed: normal, × 1.5 or × 2. It only applies to moves the player asks for, not to cutscenes. While Bud walks, the whole game logic runs faster; music and voices don't change (F12 menu, Jeu tab: « Vitesse de marche de Bud »; launcher: **Game**) |
 
-The automatic save goes to `SAVEGM.99`, in the saves folder. It uses the game's format and goes through a temporary file, so a crash can't leave it half written. It isn't counted in `NOFILES.DTA`: the game's Load panel doesn't show it, and it replaces none of the player's games. To load it:
+The automatic save goes to `SAVEGM.99`, in the saves folder, and to `partiesuto.sav` with a thumbnail (see « Saved games » below). It uses the game's format and goes through a temporary file, so a crash can't leave it half written. It isn't counted in `NOFILES.DTA`: the game's Load panel doesn't show it, and it replaces none of the player's games. To load it:
 
-- during play: F12 menu, Jeu tab, « Charger la sauvegarde auto ». The line shows the saved location. The game leaves the current location as if through an exit and resumes the saved game;
+- during play: F12 menu, Jeu tab, « Parties sauvegardées ». It comes first in the list;
 - at startup: `--charger 99` (the launcher's **Play** button on the automatic save, or **Resume my game** when it is the most recent).
+
+## Saved games
+
+The original game keeps its saves in `SAVEGM.01` to `SAVEGM.NN`, through its options panel. Those saves stay where they are and nothing changes for them. The F12 menu adds its own saves, as many as you like, each with a thumbnail:
+
+- **Sauvegarder la partie** (Jeu tab) writes a new save each time; nothing is overwritten. It isn't possible during a cutscene or a line of dialogue, nor before the game has started;
+- **Parties sauvegardées** opens the list: the automatic save first, then the newest. Each box shows the game picture at the time of the save, the date and the location. **Charger** resumes the chosen game (Enter does the same): the game leaves the current location as if through an exit. **Supprimer** (or Backspace) asks for confirmation, then deletes the file. The automatic save can't be deleted from here.
+
+The launcher lists the same saves in its **F12 menu saves** card (**Play**, **Delete** to the bin).
+
+The files are in the `parties` folder next to `settings.ini` (on Windows: `%APPDATA%\DoubleTroubleRecomp\parties`):
+
+| File | Content |
+|---|---|
+| `partie-YYYYMMDD-HHMMSS.sav` | Save made by the player (`-2`, `-3`… if two are made in the same second) |
+| `auto.sav` | Automatic save, rewritten at each change of location |
+
+Format of a `.sav` (66,832 bytes, little-endian integers):
+
+| Bytes | Content |
+|---|---|
+| 0–7 | `DTRSAVE1` |
+| 8 | Header size: 64 |
+| 12 | Location |
+| 16 | Date (seconds since 1970, 64-bit) |
+| 24 | Game state size: 2000 |
+| 28, 32 | Picture size: 320, 200 |
+| 64 | The game state: the 2000 bytes of a `SAVEGM.NN` |
+| 2064 | Picture palette: 256 RGB colours, 8 bits each |
+| 2832 | Game picture: 320 × 200 pixels, one byte per pixel |
+
+The picture is the last clearly visible view of the game, not one taken during a fade to black. It is the original 320 × 200, even with the HD pack. When loading, the 2000 bytes of the game state are copied to `SAVEGM.97`, and the game loads them like its own saves: the loading logic stays the game's own. `SAVEGM.97` isn't counted in `NOFILES.DTA`.
 
 ### `[debug]`
 

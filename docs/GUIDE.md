@@ -388,6 +388,14 @@ encadrée de jaune, avec son bouton **Jouer**. **Reprendre ma partie** la choisi
 récente que votre dernière partie. Une case de la carte (ou F12, onglet Jeu) la désactive.
 L'emplacement `SAVEGM.98` sert au bouton **Rejouer** des rapports de bug.
 
+**Parties du menu F12** : en jeu, F12, onglet Jeu, **Sauvegarder la partie** crée une nouvelle
+partie à chaque appui, sans limite et sans rien écraser, avec l'image du jeu au moment de la
+sauvegarde. La carte **Parties du menu F12** du launcher les liste (les plus récentes d'abord) avec
+cette image, le lieu et la date : **Jouer** lance le jeu dessus, **Supprimer** met le fichier à la
+corbeille après confirmation. Elles sont rangées dans `%APPDATA%\DoubleTroubleRecomp\parties`, à
+part des sauvegardes du jeu d'origine ; pour en charger une, le launcher (comme le menu F12) passe
+par l'emplacement réservé `SAVEGM.97`.
+
 Le chargement au démarrage (ce bouton et **Reprendre ma partie**) demande un moteur qui connaît
 l'option `--charger` : si le jeu compilé est plus ancien, le launcher le signale, et il suffit de le
 recompiler après la mise à jour du projet.
