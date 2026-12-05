@@ -28,6 +28,7 @@ void settings_defaults(void) {
     settings.filter = FILTER_NEAREST;
     settings.aspect_43 = 1;
     settings.vsync = 0;
+    settings.wide_fill = 1;
     settings.hd_pack = 1;
     settings.hd_decors = 1;
     settings.hd_sprites = 1;
@@ -55,6 +56,7 @@ static const struct {
     {"display", "filter", &settings.filter, 0, FILTER_COUNT - 1, filter_names},
     {"display", "aspect_43", &settings.aspect_43, 0, 1, NULL},
     {"display", "vsync", &settings.vsync, 0, 1, NULL},
+    {"display", "wide_fill", &settings.wide_fill, 0, 1, NULL},
     {"display", "hd_pack", &settings.hd_pack, 0, 1, NULL},
     {"display", "hd_decors", &settings.hd_decors, 0, 1, NULL},
     {"display", "hd_sprites", &settings.hd_sprites, 0, 1, NULL},
@@ -422,6 +424,7 @@ static Item items[] = {
     {"Taille de la fenêtre", IT_CHOICE, &res_index, 0, 0, 1, res_names},   /* liste : menu_open */
     {"Filtre d'image", IT_CHOICE, &settings.filter, 0, FILTER_COUNT - 1, 1, filter_labels},
     {"Format d'origine 4:3", IT_SWITCH, &settings.aspect_43, 0, 1, 1, NULL},
+    {"Bords flous (écran large)", IT_SWITCH, &settings.wide_fill, 0, 1, 1, NULL},
     {"Synchro verticale", IT_SWITCH, &settings.vsync, 0, 1, 1, NULL},
     {"Pack HD (mods)", IT_SWITCH, &settings.hd_pack, 0, 1, 1, NULL},
     {"     Décors HD", IT_SWITCH, &settings.hd_decors, 0, 1, 1, NULL},
@@ -432,8 +435,8 @@ static Item items[] = {
 #define N_ITEMS ((int)(sizeof items / sizeof items[0]))
 #define FIRST_DISPLAY 4
 #define ITEM_SCALE 5
-#define ITEM_HD 9
-#define ITEM_HD_LAST 12                  /* Décors, personnages et objets, barre d'actions : sous l'interrupteur du pack */
+#define ITEM_HD 10
+#define ITEM_HD_LAST 13                  /* Décors, personnages et objets, barre d'actions : sous l'interrupteur du pack */
 
 static int sel, button, dragging = -1, last_mx = -1, last_my = -1;
 
@@ -442,7 +445,7 @@ static int sel, button, dragging = -1, last_mx = -1, last_my = -1;
 #define PANEL_X1 810
 #define PANEL_Y0 40
 #define PANEL_Y1 700
-#define ROW_H 32
+#define ROW_H 30
 #define CTRL_X0 (PANEL_X0 + 330)
 #define CTRL_X1 (PANEL_X1 - 44)
 #define SLIDER_X1 (CTRL_X1 - 84)
@@ -452,7 +455,7 @@ static int sel, button, dragging = -1, last_mx = -1, last_my = -1;
 
 static int row_y(int i) {
     if (i < FIRST_DISPLAY) return 146 + i * ROW_H;
-    if (i < N_ITEMS - 1) return 316 + (i - FIRST_DISPLAY) * ROW_H;
+    if (i < N_ITEMS - 1) return 304 + (i - FIRST_DISPLAY) * ROW_H;
     return 618;
 }
 
@@ -645,7 +648,7 @@ void menu_draw(uint32_t *px) {
     text(&font_title, PANEL_X0 + 44, PANEL_Y0 + 26, "Réglages", C_ACCENT, 255);
     round_rect(PANEL_X0 + 44, 114, PANEL_X1 - 44, 116, 1, C_BORDER, 255);
     text(&font_small, PANEL_X0 + 44, 124, "SON", C_MUTED, 255);
-    text(&font_small, PANEL_X0 + 44, 292, "AFFICHAGE", C_MUTED, 255);
+    text(&font_small, PANEL_X0 + 44, 280, "AFFICHAGE", C_MUTED, 255);
 
     for (i = 0; i < N_ITEMS; i++) {
         const Item *it = &items[i];

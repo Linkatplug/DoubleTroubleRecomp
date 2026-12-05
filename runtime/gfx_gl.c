@@ -97,6 +97,17 @@ static const char *FS_OVERLAY = FS_HEAD
     "    o_color = vec4(c.rgb, c.a * u_alpha);\n"
     "}\n";
 
+/* Fond des bords en écran large : image du jeu réduite à BG_W × BG_H (floutée et assombrie sur le processeur),
+ * lissée encore par 9 lectures bilinéaires : le reste du flou ne coûte presque rien au GPU. */
+static const char *FS_BACKDROP = FS_HEAD
+    "void main() {\n"
+    "    vec2 t = 1.0 / u_src_size;\n"
+    "    vec3 c = vec3(0.0);\n"
+    "    for (int y = -1; y <= 1; y++)\n"
+    "        for (int x = -1; x <= 1; x++) c += texture(u_src, v_uv + vec2(float(x), float(y)) * t).rgb;\n"
+    "    o_color = vec4(c / 9.0 * u_color.rgb, 1.0);\n"
+    "}\n";
+
 static const char *FS_SOLID = FS_HEAD
     "void main() { o_color = u_color; }\n";
 
@@ -232,7 +243,7 @@ static const char *FS_CRT = FS_HEAD
     "}\n";
 
 /* ------------------------------------------------------------------ état */
-enum { PG_NEAREST, PG_SMOOTH, PG_XBR, PG_CRT, PG_OVERLAY, PG_SOLID, PG_HD, PG_SPR, PG_COUNT };
+enum { PG_NEAREST, PG_SMOOTH, PG_XBR, PG_CRT, PG_OVERLAY, PG_SOLID, PG_HD, PG_SPR, PG_BACKDROP, PG_COUNT };
 typedef struct { GLuint id; GLint src, src_size, out_size, alpha, color, flip; } Prog;
 static float pass_flip = 1.f;    /* -1 : la cible est une texture intermédiaire (lue ensuite à l'endroit) */
 static Prog prog[PG_COUNT];
@@ -246,6 +257,11 @@ static int game_w = 320, game_h = 200;
 static GLuint tex_hd[GFX_HD_PARTS];
 static int hd_w[GFX_HD_PARTS];
 static struct { int active, parts, offset; float tint[3]; } hd;
+#define BG_W 80
+#define BG_H 50
+#define BG_DARK 0.55f                    /* luminosité des bords */
+static GLuint tex_bg;
+static int bg_on, bg_ok;
 static GLuint tex_panel[GFX_PANELS];
 static int panel_ok[GFX_PANELS], panel_n;
 static GfxRun panel_runs[GFX_PANEL_RUNS];
@@ -313,7 +329,7 @@ static GLuint make_tex(int w, int h, GLint filter) {
 }
 
 int gfx_init(void) {
-    const char *const fs[PG_COUNT] = {FS_NEAREST, FS_SMOOTH, FS_XBR, FS_CRT, FS_OVERLAY, FS_SOLID, FS_HD, FS_SPR};
+    const char *const fs[PG_COUNT] = {FS_NEAREST, FS_SMOOTH, FS_XBR, FS_CRT, FS_OVERLAY, FS_SOLID, FS_HD, FS_SPR, FS_BACKDROP};
     int i;
 #define X(type, name) \
     if (!(p_##name = (type)SDL_GL_GetProcAddress(#name))) { fprintf(stderr, "[gfx] fonction GL absente : %s\n", #name); return 0; }
@@ -328,6 +344,7 @@ int gfx_init(void) {
     p_glGenVertexArrays(1, &vao);
     tex_game = make_tex(game_w, game_h, GL_LINEAR);
     tex_ovl = make_tex(MENU_W, MENU_H, GL_LINEAR);
+    tex_bg = make_tex(BG_W, BG_H, GL_LINEAR);
     tex_xbr = make_tex(game_w * XBR_SCALE, game_h * XBR_SCALE, GL_LINEAR);
     glGenTextures(1, &tex_mask);
     glBindTexture(GL_TEXTURE_2D, tex_mask);
@@ -359,6 +376,7 @@ void gfx_shutdown(void) {
     if (tex_snap) glDeleteTextures(1, &tex_snap);
     if (tex_game) glDeleteTextures(1, &tex_game);
     if (tex_ovl) glDeleteTextures(1, &tex_ovl);
+    if (tex_bg) glDeleteTextures(1, &tex_bg);
     if (tex_xbr) glDeleteTextures(1, &tex_xbr);
     for (i = 0; i < GFX_HD_PARTS; i++) if (tex_hd[i]) glDeleteTextures(1, &tex_hd[i]);
     for (i = 0; i < GFX_PANELS; i++) if (tex_panel[i]) glDeleteTextures(1, &tex_panel[i]);
@@ -367,9 +385,71 @@ void gfx_shutdown(void) {
     if (vao) p_glDeleteVertexArrays(1, &vao);
 }
 
+/* fond des bords : moyenne par blocs de l'image du jeu (alpha ignoré : ce sont les couleurs d'origine), puis flou
+ * en boîte séparable de rayon 2 ; quelques milliers d'opérations par image, seulement quand l'image change */
+static void update_backdrop(const uint32_t *argb, int w, int h) {
+    static float acc[BG_H][BG_W][3], tmp[BG_H][BG_W][3];
+    static uint32_t out[BG_W * BG_H];
+    int bw = w / BG_W, bh = h / BG_H, x, y, c, k;
+    if (bw < 1 || bh < 1) return;
+    for (y = 0; y < BG_H; y++)
+        for (x = 0; x < BG_W; x++) {
+            float s[3] = {0, 0, 0};
+            int i, j;
+            for (j = 0; j < bh; j++)
+                for (i = 0; i < bw; i++) {
+                    uint32_t v = argb[(y * bh + j) * w + x * bw + i];
+                    s[0] += (float)(v >> 16 & 255); s[1] += (float)(v >> 8 & 255); s[2] += (float)(v & 255);
+                }
+            for (c = 0; c < 3; c++) acc[y][x][c] = s[c] / (float)(bw * bh);
+        }
+    for (y = 0; y < BG_H; y++)
+        for (x = 0; x < BG_W; x++)
+            for (c = 0; c < 3; c++) {
+                float s = 0;
+                for (k = -2; k <= 2; k++) s += acc[y][x + k < 0 ? 0 : x + k >= BG_W ? BG_W - 1 : x + k][c];
+                tmp[y][x][c] = s / 5.f;
+            }
+    for (y = 0; y < BG_H; y++)
+        for (x = 0; x < BG_W; x++) {
+            uint32_t v = 0xff000000u;
+            for (c = 0; c < 3; c++) {
+                float s = 0;
+                for (k = -2; k <= 2; k++) s += tmp[y + k < 0 ? 0 : y + k >= BG_H ? BG_H - 1 : y + k][x][c];
+                v |= (uint32_t)(s / 5.f * BG_DARK + 0.5f) << (16 - 8 * c);
+            }
+            out[y * BG_W + x] = v;
+        }
+    glBindTexture(GL_TEXTURE_2D, tex_bg);
+    glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, BG_W, BG_H, GL_BGRA, GL_UNSIGNED_BYTE, out);
+    bg_ok = 1;
+}
+
 void gfx_set_game(const uint32_t *argb, int w, int h) {
     glBindTexture(GL_TEXTURE_2D, tex_game);
     glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, w, h, GL_BGRA, GL_UNSIGNED_BYTE, argb);
+    if (bg_on) update_backdrop(argb, w, h);
+}
+
+void gfx_set_backdrop(int on) {
+    if (!on) bg_ok = 0;
+    bg_on = on;
+}
+
+/* bords : fond flou étiré pour couvrir toute la sortie (centré, rogné), sous l'image du jeu */
+static void draw_backdrop(int out_w, int out_h, int game_aspect_h) {
+    const Prog *p = &prog[PG_BACKDROP];
+    double s = (double)out_w / 320.0 > (double)out_h / game_aspect_h ? (double)out_w / 320.0 : (double)out_h / game_aspect_h;
+    int w = (int)(320.0 * s + 0.5), h = (int)(game_aspect_h * s + 0.5);
+    glViewport((out_w - w) / 2, (out_h - h) / 2, w, h);
+    p_glUseProgram(p->id);
+    p_glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, tex_bg);
+    if (p->src >= 0) p_glUniform1i(p->src, 0);
+    if (p->src_size >= 0) p_glUniform2f(p->src_size, (float)BG_W, (float)BG_H);
+    if (p->flip >= 0) p_glUniform1f(p->flip, pass_flip);
+    p_glUniform4f(p->color, 1.f, 1.f, 1.f, 1.f);
+    glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
 }
 
 void gfx_set_overlay(const uint32_t *argb, int w, int h) {
@@ -580,6 +660,7 @@ void gfx_draw(int out_w, int out_h, int filter, int game_aspect_h, float veil, f
     glClearColor(0, 0, 0, 1);
     glClear(GL_COLOR_BUFFER_BIT);
     if (target_fb) glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_FALSE);   /* copie pour le fondu : reste opaque */
+    if (bg_on && bg_ok && (g.w < out_w - 1 || g.h < out_h - 1)) draw_backdrop(out_w, out_h, game_aspect_h);
     if ((hd.active || panel_n || spr_n) && filter != FILTER_CRT) {
         if (hd.active) draw_hd(g, out_h);
         if (panel_n) draw_panel(g, out_h);

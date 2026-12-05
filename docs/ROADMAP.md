@@ -45,7 +45,7 @@ jamais modifier les originaux.
 - [x] **Basculement original ↔ HD en jeu avec F10**, avec un fondu (même effet que « Pack HD »
       dans F12, enregistré dans `hd_pack`). Le jeu n'utilise F10 qu'en mode débogage : l'hôte
       l'intercepte et ne la transmet pas
-- [ ] **Écran large sans bandes noires** : bords remplis par le décor flouté ou une illustration
+- [x] **Écran large sans bandes noires** : bords remplis par le décor flouté ou une illustration
 - [ ] **Cinématiques FLC agrandies**
 - [ ] Police HD pour les textes et les sous-titres
 - [ ] Icône du jeu : `tucker.exe` (ressource `assets/icon/dtr.rc` compilée avec `rc` dans `build.bat`)

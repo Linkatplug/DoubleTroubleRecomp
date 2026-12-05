@@ -153,6 +153,7 @@ static void apply_display(void) {
     }
     if (settings.vsync != done_vsync) SDL_GL_SetSwapInterval(settings.vsync ? 1 : 0);
     hd_set_enabled(settings.hd_pack && settings.hd_decors);
+    gfx_set_backdrop(settings.wide_fill);
     hd_set_panel_enabled(settings.hd_pack && settings.hd_panel);
     redraw = 1;
     done_scale = settings.window_scale; done_w = settings.window_width; done_h = settings.window_height;

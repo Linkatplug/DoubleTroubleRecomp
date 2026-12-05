@@ -20,6 +20,7 @@ typedef struct {
     int filter;             /* FILTER_* */
     int aspect_43;          /* 1 = 320×200 étiré en 4:3 comme sur un écran VGA, 0 = pixels carrés */
     int vsync;              /* 0/1 */
+    int wide_fill;          /* 0/1 : écran large, bords remplis par l'image floutée au lieu de bandes noires */
     int hd_pack;            /* 0/1 : pack HD des mods (interrupteur général des trois suivants) */
     int hd_decors;          /* 0/1 : décors HD */
     int hd_sprites;         /* 0/1 : personnages et objets HD (sprites) */

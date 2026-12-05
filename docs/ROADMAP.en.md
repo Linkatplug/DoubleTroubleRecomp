@@ -43,7 +43,7 @@ INTRO.EXE stays local (`build/`). Mods replace files at runtime, never touching 
 - [x] **Original ↔ HD toggle in game with F10**, with a crossfade (same as "HD pack" in
       F12, saved in `hd_pack`). The game only uses F10 in debug mode: the host intercepts it and
       does not pass it on
-- [ ] **Widescreen without black bars**: sides filled with a blurred background or an illustration
+- [x] **Widescreen without black bars**: sides filled with a blurred background or an illustration
 - [ ] **Upscaled FLC cutscenes**
 - [ ] Game icon: `tucker.exe` (`assets/icon/dtr.rc` resource compiled with `rc` in `build.bat`) and
       window (`SDL_SetWindowIcon` with `assets/icon/dtr-256.png`). The launcher already has it

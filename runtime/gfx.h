@@ -18,6 +18,9 @@ void gfx_draw(int out_w, int out_h, int filter, int game_aspect_h, float veil, f
 int gfx_snapshot(int out_w, int out_h, int filter, int game_aspect_h);
 void gfx_snapshot_alpha(float a);
 
+/* Écran large : bords remplis par l'image du jeu floutée et assombrie (1) au lieu de bandes noires (0) */
+void gfx_set_backdrop(int on);
+
 /* Pack HD : jusqu'à GFX_HD_PARTS images de décor côte à côte, chacune couvrant 320×200 pixels d'origine */
 #define GFX_HD_PARTS 4
 int gfx_hd_load(int part, const uint32_t *argb, int w, int h);   /* 0 si l'image est trop grande pour le GPU */
