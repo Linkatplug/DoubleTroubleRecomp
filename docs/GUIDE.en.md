@@ -58,7 +58,7 @@ otherwise.
 | **Python 3.12** | Runs the x86 → C translator (`tools/recomp.py`). | [python.org/downloads](https://www.python.org/downloads/) |
 | **Rust** | Builds the launcher. | [rustup.rs](https://rustup.rs/) (`rustup-init.exe`) |
 | **Git** *(optional)* | To get the project and update it. | [git-scm.com](https://git-scm.com/download/win) |
-| **Upscayl** *(optional)* | To create the HD background pack. | [upscayl.org](https://upscayl.org) |
+| **Upscayl** *(optional)* | To create the HD background pack in one click. Not bundled with the project: install it if you want the HD pack ([details](TEXTURES.en.md#1-install-upscayl)). | [upscayl.org](https://upscayl.org) |
 
 Watch out for:
 
@@ -252,6 +252,9 @@ The game always draws its picture at 320×200; the graphics card then scales it 
 
 ## 9. HD background pack
 
+> 🎨 **Full tutorial: [HD textures](TEXTURES.en.md)**: install Upscayl, export the backgrounds,
+> upscale them with the tool of your choice, retouch them by hand, troubleshooting.
+
 The HD pack replaces the room backgrounds (320×200) on screen with high-definition pictures.
 Characters, objects, texts and the cursor stay the game's own, drawn on top. The pictures are made
 **on your PC from your copy**: nothing is downloaded or distributed.
@@ -260,7 +263,8 @@ Characters, objects, texts and the cursor stay the game's own, drawn on top. The
 
 ### With Upscayl (easiest)
 
-1. Install [Upscayl](https://upscayl.org).
+1. Install [Upscayl](https://upscayl.org) ([step by step](TEXTURES.en.md#1-install-upscayl)). While
+   it's missing, the launcher shows a yellow "Upscayl is not installed" box.
 2. In the launcher, **Mods & HD backgrounds** card, "Create an HD pack with Upscayl": pick a model,
    then **Create pack**. The 122 backgrounds are upscaled ×4 in a few minutes, into
    `mods\hd_upscayl` (or `mods\hd_upscayl_<model>`).
@@ -295,7 +299,7 @@ Picture rules:
 - RGB or RGBA PNG (alpha is ignored), non-interlaced;
 - a partial pack works: a background without a PNG stays at 320×200.
 
-Technical details: [MODS.md](MODS.md) (in French).
+Step by step, retouching and troubleshooting: [TEXTURES.en.md](TEXTURES.en.md). Technical details: [MODS.md](MODS.md) (in French).
 
 ## 10. Mods
 

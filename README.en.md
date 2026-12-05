@@ -16,6 +16,12 @@ SDL2. The goal is to bring the game back to life: sharp and smooth on big screen
 Everything step by step, from an empty PC to the game in 4K: tools to install, launcher, filters, HD
 pack, mods, saved games, troubleshooting. Also on the [wiki](https://git.linkatplug.be/linkatplug/DoubleTroubleRecomp/wiki).
 
+### 🎨 [HD textures: export, upscale, retouch](docs/TEXTURES.en.md)
+
+One-click HD background pack with [Upscayl](https://upscayl.org) (free, **installed separately**), or
+with the tool of your choice: original background export, other AIs, hand retouching, rules and
+troubleshooting.
+
 ---
 
 ## Status
@@ -123,7 +129,7 @@ build\tucker.exe --son
 | `-v` | verbose log |
 
 **F11** or **Alt+Enter**: toggle fullscreen. **F12**: settings menu. All options and settings
-keys: [docs/SETTINGS.md](docs/SETTINGS.md). Mods and HD pack: [docs/MODS.md](docs/MODS.md) (in French).
+keys: [docs/SETTINGS.md](docs/SETTINGS.md). Mods and HD pack: [docs/TEXTURES.en.md](docs/TEXTURES.en.md) (tutorial) and [docs/MODS.md](docs/MODS.md) (format, in French).
 
 ## Layout
 

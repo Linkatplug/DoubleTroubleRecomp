@@ -58,7 +58,7 @@ défaut sauf mention contraire.
 | **Python 3.12** | Lance le traducteur x86 → C (`tools/recomp.py`). | [python.org/downloads](https://www.python.org/downloads/) |
 | **Rust** | Pour compiler le launcher. | [rustup.rs](https://rustup.rs/) (`rustup-init.exe`) |
 | **Git** *(facultatif)* | Pour récupérer le projet et le mettre à jour. | [git-scm.com](https://git-scm.com/download/win) |
-| **Upscayl** *(facultatif)* | Pour créer le pack HD des décors. | [upscayl.org](https://upscayl.org) |
+| **Upscayl** *(facultatif)* | Pour créer le pack HD des décors en un clic. Pas fourni avec le projet : installez-le si vous voulez le pack HD ([détails](TEXTURES.md#1-installer-upscayl)). | [upscayl.org](https://upscayl.org) |
 
 Points d'attention :
 
@@ -258,6 +258,9 @@ Le jeu calcule toujours son image en 320×200, puis la carte graphique l'agrandi
 
 ## 9. Pack HD des décors
 
+> 🎨 **Tutoriel complet : [Textures HD](TEXTURES.md)** : installer Upscayl, exporter les décors,
+> les agrandir avec l'outil de votre choix, les retoucher à la main, dépannage.
+
 Le pack HD remplace à l'écran les décors des pièces (320×200) par des images haute définition. Les
 personnages, objets, textes et le curseur restent ceux du jeu, posés par-dessus. Les images sont
 créées **sur votre PC à partir de votre copie** : rien n'est téléchargé ni distribué.
@@ -266,7 +269,8 @@ créées **sur votre PC à partir de votre copie** : rien n'est téléchargé ni
 
 ### Avec Upscayl (le plus simple)
 
-1. Installez [Upscayl](https://upscayl.org).
+1. Installez [Upscayl](https://upscayl.org) ([pas à pas](TEXTURES.md#1-installer-upscayl)). Tant
+   qu'il manque, le launcher affiche un encadré jaune « Upscayl n'est pas installé ».
 2. Dans le launcher, carte **Mods et décors HD**, section « Créer un pack HD avec Upscayl » :
    choisissez un modèle, puis **Créer le pack**. Les 122 décors sont agrandis ×4 en quelques
    minutes, dans `mods\hd_upscayl` (ou `mods\hd_upscayl_<modèle>`).
@@ -302,7 +306,7 @@ Règles pour les images :
 - PNG RVB ou RVBA (l'alpha est ignoré), non entrelacé ;
 - un pack incomplet fonctionne : un décor sans PNG reste en 320×200.
 
-Détails techniques : [MODS.md](MODS.md).
+Pas à pas, retouche et dépannage : [TEXTURES.md](TEXTURES.md). Détails techniques : [MODS.md](MODS.md).
 
 ## 10. Mods
 

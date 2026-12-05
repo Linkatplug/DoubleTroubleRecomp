@@ -16,6 +16,12 @@ mods, sans jamais modifier ni redistribuer les fichiers originaux.
 Tout est expliqué pas à pas, d'un PC vide jusqu'au jeu en 4K : outils à installer, launcher,
 filtres, pack HD, mods, sauvegardes, dépannage. Aussi sur le [wiki](https://git.linkatplug.be/linkatplug/DoubleTroubleRecomp/wiki).
 
+### 🎨 [Textures HD : exporter, agrandir, retoucher](docs/TEXTURES.md)
+
+Pack HD des décors en un clic avec [Upscayl](https://upscayl.org) (gratuit, **à installer à part**),
+ou avec l'outil de votre choix : export des décors d'origine, autre IA, retouche à la main, règles et
+dépannage.
+
 ---
 
 ## État
@@ -126,7 +132,7 @@ build\tucker.exe --son
 | `-v` | journal détaillé |
 
 **F11** ou **Alt+Entrée** : plein écran. **F12** : menu des réglages. Toutes les options et
-clés de réglage : [docs/SETTINGS.md](docs/SETTINGS.md). Mods et pack HD : [docs/MODS.md](docs/MODS.md).
+clés de réglage : [docs/SETTINGS.md](docs/SETTINGS.md). Mods et pack HD : [docs/TEXTURES.md](docs/TEXTURES.md) (tutoriel) et [docs/MODS.md](docs/MODS.md) (format).
 
 ## Arborescence
 

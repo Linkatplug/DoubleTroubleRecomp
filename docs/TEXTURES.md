@@ -1,0 +1,347 @@
+# Textures HD : exporter, agrandir, retoucher
+
+🇫🇷 **Français** · 🇺🇸 [English](TEXTURES.en.md)
+
+Ce tutoriel explique comment remplacer les décors du jeu (320×200) par vos propres images haute
+définition : automatiquement avec Upscayl, ou à la main avec l'outil de votre choix (autre IA,
+logiciel de dessin, retouche pièce par pièce). Les images sont créées **sur votre PC, à partir de
+votre copie du jeu** : rien n'est téléchargé ni distribué par le projet.
+
+<p align="center"><img src="images/textures-fr.jpg" alt="Le même coin de la chambre de Bud : original, Scale2x, Upscayl digital-art-4x, Upscayl high-fidelity-4x" width="900"></p>
+
+## ⚡ En bref
+
+| Je veux… | Chemin | Temps |
+|---|---|---|
+| Un pack HD tout de suite, sans rien régler | [A. Tout automatique (launcher + Upscayl)](#a-tout-automatique-launcher--upscayl) | 5 min |
+| Choisir moi-même l'outil ou les réglages d'Upscayl | [B. Exporter](#b-exporter-les-décors-dorigine) puis [C. Upscayl à la main](#c-agrandir-avec-upscayl-à-la-main) | 15 min |
+| Utiliser une autre IA (chaiNNer, waifu2x, Topaz…) | [B](#b-exporter-les-décors-dorigine) puis [D. Autre outil](#d-agrandir-avec-un-autre-outil) | variable |
+| Redessiner ou corriger certaines pièces | [E. Retoucher à la main](#e-retoucher-à-la-main) | à votre rythme |
+
+Sommaire :
+
+- [0. Ce qu'on peut remplacer (et ce qu'on ne peut pas encore)](#0-ce-quon-peut-remplacer-et-ce-quon-ne-peut-pas-encore)
+- [1. Installer Upscayl](#1-installer-upscayl)
+- [A. Tout automatique (launcher + Upscayl)](#a-tout-automatique-launcher--upscayl)
+- [B. Exporter les décors d'origine](#b-exporter-les-décors-dorigine)
+- [C. Agrandir avec Upscayl à la main](#c-agrandir-avec-upscayl-à-la-main)
+- [D. Agrandir avec un autre outil](#d-agrandir-avec-un-autre-outil)
+- [E. Retoucher à la main](#e-retoucher-à-la-main)
+- [F. Ranger les images dans un mod](#f-ranger-les-images-dans-un-mod)
+- [G. Vérifier en jeu](#g-vérifier-en-jeu)
+- [H. Combiner plusieurs packs](#h-combiner-plusieurs-packs)
+- [Les règles, en un tableau](#les-règles-en-un-tableau)
+- [Dépannage](#dépannage)
+- [Partager son pack ?](#partager-son-pack-)
+
+---
+
+## 0. Ce qu'on peut remplacer (et ce qu'on ne peut pas encore)
+
+| Élément | En HD ? |
+|---|---|
+| **Décors des pièces** (`LOC01` à `LOC82`, 122 images) | ✅ oui, c'est l'objet de ce tutoriel |
+| Personnages (Bud, Fester…), objets animés, curseur, inventaire | 🚧 en cours de développement : ils restent en 320×200, posés par-dessus le décor HD |
+| Textes, bulles de dialogue, panneau d'actions | ❌ non (restent ceux du jeu) |
+
+Comment ça marche, en une phrase : le jeu tourne toujours en 320×200 ; à chaque image, le moteur
+repère le décor affiché et montre à sa place votre image HD, partout où le jeu n'a rien dessiné
+par-dessus. C'est pour ça que **l'image HD doit garder exactement le même cadrage que l'originale**.
+
+> Sur l'image du haut, le carré noir sous la pendule n'est pas un défaut de l'agrandissement : c'est
+> l'endroit où le jeu dessine lui-même le balancier animé. En jeu, il est recouvert.
+
+---
+
+## 1. Installer Upscayl
+
+[Upscayl](https://upscayl.org) est un logiciel **gratuit et libre** qui agrandit les images avec une
+IA (Real-ESRGAN). Le launcher s'en sert pour créer un pack HD en un clic. Il n'est **pas** fourni avec
+le projet : installez-le vous-même.
+
+**Il faut :** une carte graphique compatible **Vulkan** (NVIDIA, AMD ou Intel des dix dernières
+années, pilotes à jour) et environ 500 Mo d'espace disque.
+
+### Windows
+
+1. Ouvrez [upscayl.org](https://upscayl.org) → **Download** → **Windows**.
+2. Lancez l'installateur `upscayl-…-win.exe` et laissez le dossier proposé.
+3. Ouvrez une fois Upscayl pour vérifier qu'il démarre, puis fermez-le.
+4. Dans le launcher, carte **Mods et décors HD**, cliquez sur **Actualiser** : l'encadré jaune
+   « Upscayl n'est pas installé » laisse place à la ligne « Créer un pack HD avec Upscayl », avec la
+   liste des modèles.
+
+Le launcher cherche Upscayl ici, dans l'ordre :
+
+| Emplacement | Quand |
+|---|---|
+| variable d'environnement `UPSCAYL_BIN` | chemin complet de `upscayl-bin.exe`, si vous l'avez mis ailleurs |
+| `C:\Program Files\Upscayl\` | installation « pour tous les utilisateurs » |
+| `C:\Program Files (x86)\Upscayl\` | idem, ancien emplacement |
+| `%LOCALAPPDATA%\Programs\Upscayl\` | installation « pour moi seulement » (le cas le plus courant) |
+
+Le fichier recherché est `resources\bin\upscayl-bin.exe` dans ce dossier.
+
+> Upscayl installé ailleurs (Microsoft Store, version portable, autre disque) : créez la variable
+> d'environnement `UPSCAYL_BIN` avec le chemin complet de `upscayl-bin.exe`
+> (Démarrer → « variables d'environnement » → Variables utilisateur → Nouvelle), puis redémarrez le
+> launcher.
+
+### Linux (pour plus tard)
+
+Upscayl existe en AppImage, en `.deb` et sur Flathub. Le jeu ne tourne pas encore sous Linux (c'est
+prévu, voir la [feuille de route](ROADMAP.md)) ; en attendant, les étapes B à F marchent avec Upscayl
+Linux, en déposant ensuite les images sur la machine Windows.
+
+### Sans carte graphique compatible
+
+Upscayl ne marchera pas, mais vous pouvez :
+
+- utiliser l'agrandissement **Scale2x** intégré, sans IA (image n°2 en haut de la page) :
+  `python tools\hd_export.py CHEMIN_DU_JEU mods\scale2x\hd --echelle 4` ;
+- agrandir avec un autre outil (section D) ou un service en ligne, en respectant les règles.
+
+---
+
+## A. Tout automatique (launcher + Upscayl)
+
+1. Installez Upscayl ([section 1](#1-installer-upscayl)).
+2. Launcher → carte **Mods et décors HD** → « Créer un pack HD avec Upscayl ».
+3. Choisissez un **modèle** (voir le tableau), puis **Créer le pack**.
+4. Patientez : de quelques secondes à quelques minutes selon la carte graphique. Le journal
+   (bouton **Journal**, en bas) montre l'avancement.
+5. Le pack apparaît dans la liste des mods : `hd_upscayl` pour le modèle par défaut,
+   `hd_upscayl_<modèle>` pour les autres.
+6. Vérifiez que **Activer les mods** et **Décors HD** sont cochés, puis **JOUER**.
+
+<p align="center"><img src="images/launcher-fr-carte-mods.jpg" alt="Carte Mods et décors HD du launcher" width="900"></p>
+
+| Modèle | Rendu | Pour qui |
+|---|---|---|
+| `digital-art-4x` (défaut) | aplats propres, contours nets, look « dessin animé » | la plupart des joueurs |
+| `high-fidelity-4x` | très proche de l'original, garde la trame des pixels | les puristes |
+| `ultramix-balanced-4x` | compromis plus doux | entre les deux |
+| `ultrasharp-4x` | très net, peut accentuer les défauts | essais |
+| `remacri-4x` | détaillé, pensé pour les photos | essais |
+| `upscayl-standard-4x`, `upscayl-lite-4x` | polyvalents ; « lite » va plus vite | PC modestes |
+
+Vous pouvez créer plusieurs packs et passer de l'un à l'autre avec leur case dans la liste des mods
+(un seul coché à la fois, sinon c'est le dernier par ordre alphabétique qui s'affiche).
+
+En ligne de commande, c'est la même chose :
+
+```
+python tools\hd_export.py "C:\Jeux\TUCKER" mods\hd_upscayl\hd --upscayl digital-art-4x
+```
+
+---
+
+## B. Exporter les décors d'origine
+
+Pour travailler avec votre propre outil, il faut d'abord les décors d'origine en PNG.
+
+**Avec le launcher :** carte **Mods et décors HD** → **Exporter les décors d'origine**. Les 122
+images arrivent dans `mods\_decors_originaux\` et le dossier s'ouvre tout seul.
+
+**En ligne de commande :**
+
+```
+python tools\hd_export.py "C:\Jeux\TUCKER" mods\_decors_originaux
+```
+
+Ce que vous obtenez :
+
+- 122 fichiers PNG en **320×200**, nommés comme les décors du jeu : `LOC01.png`, `LOC02.png`…
+- Les pièces plus larges que l'écran sont en **plusieurs morceaux** : `LOC03A` + `LOC03B`,
+  `LOC15A` à `LOC15D`, etc. Le jeu les met bout à bout et fait défiler l'écran ; traitez-les comme des
+  images séparées, mais avec **le même outil et les mêmes réglages** pour éviter une couture visible.
+- Le bas de l'image (la bande sous le décor, souvent noire ou unie) fait partie de l'image : gardez-le.
+
+Le dossier commence par `_` : le jeu l'ignore, il ne s'affichera jamais par erreur. Ne travaillez pas
+directement dedans : il sera écrasé au prochain export.
+
+---
+
+## C. Agrandir avec Upscayl à la main
+
+Utile pour régler Upscayl vous-même (modèle personnalisé, autre échelle, carte graphique choisie…).
+
+1. Ouvrez Upscayl.
+2. Activez **Batch Upscayl** (traitement d'un dossier entier).
+3. **Étape 1** : choisissez le dossier `mods\_decors_originaux`.
+4. **Étape 2** : choisissez un modèle (voir le tableau de la section A).
+5. Dans les réglages (**Settings**) :
+   - **Image Scale** : `4` (320×200 → 1280×800) ;
+   - **Save Image As** : `PNG` ;
+   - laissez la compression à `0`.
+6. **Étape 3** : dossier de sortie, par exemple un nouveau dossier `mods\mon_pack\hd`
+   (voir [section F](#f-ranger-les-images-dans-un-mod) pour le créer depuis le launcher).
+7. **Upscayl** et patientez.
+
+### ⚠️ Remettre les noms d'origine
+
+Selon sa version, Upscayl ajoute l'échelle et le modèle au nom des fichiers
+(`LOC01_upscayl_4x_digital-art-4x.png`). Le jeu, lui, cherche **exactement** `LOC01.png`. Si vos
+fichiers ont déjà le bon nom, passez cette étape. Sinon, dans le dossier de sortie, faites clic droit → **Ouvrir dans le
+terminal** (PowerShell), puis :
+
+```powershell
+Get-ChildItem *.png | Rename-Item -NewName { $_.Name -replace '_upscayl.*\.png$', '.png' }
+```
+
+Vérifiez ensuite qu'il ne reste que des noms du type `LOC01.png`, `LOC03A.png`…
+
+---
+
+## D. Agrandir avec un autre outil
+
+Tout outil qui sort des PNG convient : [chaiNNer](https://chainner.app), waifu2x, Real-ESRGAN en ligne
+de commande, Topaz Gigapixel, Photoshop « Super résolution », un service en ligne… Partez du dossier
+exporté en [B](#b-exporter-les-décors-dorigine) et respectez ces points :
+
+- **facteur ×4** de préférence (1280×800). ×2 (640×400) ou ×8 (2560×1600) marchent aussi : ce qui
+  compte, c'est de garder le **ratio 16:10** ;
+- **pas de recadrage**, pas de bordure ajoutée, pas de « remplissage » sur les côtés ;
+- les morceaux d'une même pièce (`A`, `B`, `C`, `D`) à **la même taille** ;
+- sortie en **PNG** (pas de JPG ni de WebP) ;
+- **les mêmes noms** que les fichiers d'origine (voir l'astuce de renommage en C si votre outil ajoute
+  un suffixe ; adaptez le motif `_upscayl.*` à votre outil).
+
+> Astuce : les décors du jeu sont dessinés (pas des photos). Les modèles pensés pour l'anime, le
+> dessin ou le pixel art donnent en général de meilleurs résultats que ceux pensés pour les photos.
+
+---
+
+## E. Retoucher à la main
+
+Vous pouvez corriger une image agrandie (un visage raté, un texte flou, une couture) ou redessiner
+complètement une pièce dans [GIMP](https://www.gimp.org), [Krita](https://krita.org), Photoshop,
+Affinity, Aseprite…
+
+**Partir d'une image agrandie** (la plus simple) : ouvrez le PNG de votre pack, retouchez, puis
+exportez-le **au même nom et à la même taille**.
+
+**Partir de l'original** pour redessiner :
+
+1. Ouvrez `mods\_decors_originaux\LOCxx.png` (320×200).
+2. Agrandissez-le ×4 **sans lissage** pour avoir un calque guide net :
+   - GIMP : *Image → Échelle et taille de l'image* → 1280×800, interpolation **Aucune** ;
+   - Krita : *Image → Redimensionner* → filtre **Boîte** (*Box*) ;
+   - Photoshop : *Image → Taille de l'image* → **Au plus proche**.
+3. Dessinez sur un calque au-dessus, en gardant les objets **à leur place exacte**.
+4. Exportez en PNG (RVB, 8 bits, **non entrelacé**) sous le nom d'origine, dans le dossier `hd\` de
+   votre mod.
+
+Ce qu'il faut respecter en retouchant :
+
+- **Ne déplacez rien** : portes, objets, sol et murs restent où ils sont. Le jeu continue à calculer
+  les déplacements de Bud, les zones cliquables et les objets animés sur le décor d'origine ; un
+  élément déplacé dans l'image HD ne serait plus là où le jeu le croit.
+- **Ne cachez pas les zones animées** : là où le jeu dessine un objet animé avec son propre fond
+  (pendule, lampe, eau…), c'est lui qui a le dernier mot.
+- Les couleurs sont libres : retouches de lumière, d'ambiance, de saturation, tout est permis. Les
+  fondus du jeu (entrée dans une pièce, nuit) s'appliquent automatiquement à votre image.
+
+Un mod ne doit pas forcément contenir les 122 images : **une seule image retouchée suffit**. Les
+décors absents restent en 320×200 (ou viennent d'un autre pack, voir [H](#h-combiner-plusieurs-packs)).
+
+---
+
+## F. Ranger les images dans un mod
+
+Le jeu ne lit que les images rangées dans un **mod** :
+
+```
+mods\
+  mon_pack\
+    mod.ini          nom, auteur, description (affichés dans le launcher)
+    hd\
+      LOC01.png
+      LOC02.png
+      LOC03A.png
+      …
+```
+
+**Avec le launcher :** carte **Mods et décors HD** → tapez un nom dans « Nom du mod » → **Nouveau
+mod**. Le dossier `mods\<nom>\hd\` et son `mod.ini` sont créés, et le dossier `hd` s'ouvre. Déposez-y
+vos images, puis **Actualiser** : le mod apparaît avec le nombre d'images HD trouvées.
+
+**À la main :** créez les dossiers comme ci-dessus. `mod.ini` est facultatif :
+
+```ini
+[mod]
+name=Mon pack retouché
+author=Moi
+description=Décors agrandis avec chaiNNer, chambre de Bud redessinée
+```
+
+Le nom du dossier ne doit pas commencer par `_` ou `.` (sinon il est ignoré : pratique pour mettre un
+pack de côté sans le supprimer).
+
+---
+
+## G. Vérifier en jeu
+
+1. Launcher : **Actualiser**, puis vérifiez que votre mod est coché, ainsi que **Activer les mods**
+   et **Décors HD**.
+2. Carte **Bienvenue à Barryville** (l'aperçu) : elle affiche une pièce avec votre pack, avec les
+   mêmes filtres que le jeu.
+3. **JOUER**. En jeu, **F12** ouvre les réglages : « Décors HD » active ou coupe le pack, pour
+   comparer avec l'original sur la même pièce.
+4. Pour voir ce que le moteur a trouvé, cochez **Journal détaillé** avant de jouer, puis ouvrez le
+   **Journal** : une ligne du type `[mods] 0 fichier(s) remplacé(s), 122 image(s) HD` résume le
+   chargement.
+
+Le filtre **CRT** affiche toujours l'image d'origine (il simule un écran de 1996) : passez sur
+**Net**, **Lissé** ou **xBR** pour voir le pack.
+
+---
+
+## H. Combiner plusieurs packs
+
+- Plusieurs mods avec des images HD peuvent être actifs en même temps. Pour un même décor, **le
+  dernier par ordre alphabétique l'emporte**.
+- Exemple : un pack complet `10_hd_upscayl` + vos retouches `20_mes_retouches` (quelques pièces
+  seulement). Les pièces retouchées viennent de `20_…`, toutes les autres de `10_…`.
+- Pour comparer deux packs complets, n'en cochez qu'un à la fois.
+
+---
+
+## Les règles, en un tableau
+
+| Règle | Pourquoi |
+|---|---|
+| Nom identique à l'original : `LOC01.png`, `LOC03A.png` | c'est par le nom que le jeu trouve l'image |
+| Même cadrage, image entière (bas compris) | le moteur superpose l'image HD pixel à pixel |
+| Ratio **16:10** (1280×800 conseillé, 2560×1600 possible) | 320×200 agrandi sans déformation |
+| Morceaux d'une même pièce à la même taille | ils sont mis bout à bout |
+| PNG RVB ou RVBA, 8 ou 16 bits, **non entrelacé** | format lu par le moteur ; l'alpha est ignoré |
+| Rien de déplacé | zones cliquables et déplacements restent ceux du décor d'origine |
+| Dans `mods\<nom>\hd\`, dossier sans `_` au début | sinon le jeu l'ignore |
+
+---
+
+## Dépannage
+
+| Problème | Solution |
+|---|---|
+| Le launcher affiche « Upscayl n'est pas installé » alors qu'il l'est | Cliquez **Actualiser**. Sinon Upscayl est à un emplacement non standard : variable `UPSCAYL_BIN` ([section 1](#1-installer-upscayl)). |
+| Le pack se crée mais reste vide / erreur Vulkan dans le journal | Mettez à jour le pilote de la carte graphique ; ouvrez Upscayl seul pour vérifier qu'il fonctionne. Sur un PC portable à deux cartes, choisissez la carte dédiée dans les réglages d'Upscayl. |
+| Mon image n'apparaît pas en jeu | Nom exact (`LOC01.png`, pas `LOC01_upscayl…png`) ; dossier `mods\<nom>\hd\` ; mod coché ; **Décors HD** coché ; filtre autre que CRT ; image en 16:10. |
+| L'image est décalée ou « bave » autour des personnages | Le cadrage a changé (recadrage, bordure, ratio). Repartez de l'export et gardez l'image entière. |
+| Une couture verticale au milieu d'une pièce qui défile | Les morceaux `A`/`B`… n'ont pas été traités pareil ; refaites-les avec le même outil et la même taille. |
+| Quelques zones restent pixelisées | Normal : là, c'est le jeu qui dessine (objet animé, personnage). Les sprites HD sont en cours de développement. |
+| Le chargement des pièces est lent, le jeu prend beaucoup de mémoire | Les images au-delà de 2560×1600 coûtent de la mémoire sans gain visible : restez en ×4 (1280×800) ou ×8. |
+| Je veux revenir à l'original | Décochez **Décors HD** (ou F12 en jeu) ; ou renommez le dossier du mod avec un `_` devant. |
+
+Pour tout le reste : [guide complet, section Dépannage](GUIDE.md#13-dépannage) et [détails
+techniques des mods](MODS.md).
+
+---
+
+## Partager son pack ?
+
+Les images agrandies sont **dérivées des décors du jeu**, qui restent la propriété de leurs auteurs.
+C'est pour ça que le projet ne distribue aucune image et que tout est fabriqué à partir de **votre**
+copie. Gardez vos packs pour vous ; pour en faire profiter quelqu'un, partagez plutôt **la méthode**
+(outil, modèle, réglages) : chacun le refera en quelques minutes avec sa propre copie.
