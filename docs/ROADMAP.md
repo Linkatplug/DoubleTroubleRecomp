@@ -21,19 +21,26 @@ jamais modifier les originaux.
 - [x] L'intro (Merit, titre, labo) tourne entièrement
 - [x] Le jeu tourne : chambre de Bud, interface, verbes, déplacements
 - [x] Son : mixeur SDL2, remplacement des fonctions AIL (bruitages, musique, voix)
+- [x] Rendu OpenGL : filtres net, lissé, xBR et CRT, format 4:3, plein écran, synchro verticale
+- [x] Menu de réglages en jeu (F12) et `settings.ini` partagé avec le launcher
+- [x] Mods (`mods/`) et pack HD des décors (Upscayl ou outil au choix)
+- [x] Launcher (Rust) : jeu, prérequis, compilation, réglages, aperçu des filtres, sauvegardes, mods
+- [x] Guide complet FR/EN, wiki
+- [ ] Sprites HD *(en cours : décodage des `.SPR`)*
 - [ ] Cinématiques : son en flux de l'intro, séquences *(en cours)*
-- [ ] Menu de réglages (volumes, affichage)
-- [ ] Mod graphique : upscale
+- [ ] Partie complète de bout en bout, sans plantage
 
 ---
 
 ## 1. Visuel : « beau sur grand écran »
 
-- [ ] **Mise à l'échelle propre** : correction du format 4:3 (×1,2 en hauteur), image centrée,
-      synchronisation verticale ; logique à 46 Hz et affichage au rythme de l'écran
-- [ ] **Filtres au choix** : pixels nets (facteur entier), lissé (xBRZ, ScaleFX), shader CRT
-- [ ] **Pack HD** : décors et sprites agrandis par IA puis retouchés, chargés à la place des
-      originaux
+- [x] **Mise à l'échelle propre** : correction du format 4:3 (×1,2 en hauteur), image centrée,
+      synchronisation verticale
+- [ ] Logique à 46 Hz et affichage au rythme de l'écran (images intermédiaires)
+- [x] **Filtres au choix** : net, lissé (facteur entier, bords adoucis), xBR, CRT
+- [x] **Pack HD des décors** : décors agrandis (Upscayl ou outil au choix), chargés à la place des
+      originaux, créés depuis le launcher
+- [ ] **Sprites HD** : personnages et objets (`.SPR`, `BUD_*`, `SCROBJ*`, `PANOBJS*`) *(en cours)*
 - [ ] **Basculement original ↔ HD** sur une touche (F1), avec un fondu
 - [ ] **Écran large sans bandes noires** : bords remplis par le décor flouté ou une illustration
 - [ ] **Cinématiques FLC agrandies**
@@ -44,7 +51,7 @@ jamais modifier les originaux.
 - [ ] Musique MIDI en haute qualité : banque de sons (SoundFont), mode Roland MT-32 en option
 - [ ] Pack de musiques réenregistrées, chargées à la place des originales
 - [ ] Voix nettoyées (débruitage, agrandissement)
-- [ ] Volumes séparés : musique, voix, bruitages
+- [x] Volumes séparés : général, musique, voix, bruitages (menu F12 et launcher)
 
 ## 3. Confort de jeu moderne
 
@@ -63,20 +70,21 @@ jamais modifier les originaux.
 
 ## 5. Ouvert aux mods
 
-- [ ] Dossier `mods/` : chaque mod remplace des images, des sons ou des textes ; empilés par
-      ordre de priorité
-- [ ] Mode développeur (F12) : zones et chemins de marche, variables, saut vers un lieu, captures
+- [x] Dossier `mods/` : chaque mod remplace des images, des sons ou des textes ; empilés par
+      ordre de priorité, activables un par un dans le launcher
+- [ ] Mode développeur (sur une autre touche : F12 ouvre les réglages) : zones et chemins de marche, variables, saut vers un lieu, captures
       (repartir de `tucker-viewer`)
 - [ ] Accès aux fonctions du jeu en C, sur le modèle de `overrides.txt` et `overrides.c`
-- [ ] Documentation du format des mods
+- [x] Documentation du format des mods ([MODS.md](MODS.md))
 
 ## 6. Préservation et diffusion
 
-- [ ] Installation légale : au premier lancement, le moteur demande le CD ou l'ISO, vérifie les
-      empreintes, puis génère et compile
-- [ ] `.gitignore` strict : `build/`, `frames*/`, `saves/`, `third_party/dl/`, tout ce qui vient de
+- [x] Installation légale : le launcher demande le CD, le dossier ou l'ISO, puis génère et compile
+- [ ] Vérification des empreintes des fichiers du jeu (version reconnue)
+- [x] `.gitignore` strict : `build/`, `frames*/`, `saves/`, `third_party/dl/`, tout ce qui vient de
       l'ISO
 - [ ] Version web (Emscripten), jouable avec les fichiers du joueur
+- [x] Wiki utilisateur : [guide complet](GUIDE.md) illustré, en français et en anglais
 - [ ] Wiki technique tiré de `ANALYSE_TUCKER.md` (formats, langage des cinématiques, structures)
 - [ ] README avec une galerie avant/après (curseur glissant, GIF ou vidéo)
 

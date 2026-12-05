@@ -20,19 +20,25 @@ INTRO.EXE stays local (`build/`). Mods replace files at runtime, never touching 
 - [x] The intro (Merit, title, lab) runs fully
 - [x] The game runs: Bud's bedroom, interface, verbs, walking
 - [x] Sound: SDL2 mixer, AIL function overrides (effects, music, speech)
+- [x] OpenGL rendering: sharp, smooth, xBR and CRT filters, 4:3 aspect, full screen, vsync
+- [x] In-game settings menu (F12) and `settings.ini` shared with the launcher
+- [x] Mods (`mods/`) and HD background pack (Upscayl or any tool)
+- [x] Launcher (Rust): game, requirements, build, settings, filter preview, saved games, mods
+- [x] Complete guide in French and English, wiki
+- [ ] HD sprites *(in progress: decoding `.SPR` files)*
 - [ ] Cutscenes: streamed intro audio, sequences *(in progress)*
-- [ ] Settings menu (volumes, display)
-- [ ] Graphics mod: upscaling
+- [ ] Full playthrough from start to end, without crashes
 
 ---
 
 ## 1. Visuals: "beautiful on a big screen"
 
-- [ ] **Clean scaling**: 4:3 aspect correction (×1.2 vertical), centered image, vsync; game logic at
-      46 Hz, display at the monitor's refresh rate
-- [ ] **Selectable filters**: sharp pixels (integer scale), smooth (xBRZ, ScaleFX), CRT shader
-- [ ] **HD pack**: backgrounds and sprites upscaled with AI then retouched, loaded instead of the
-      originals
+- [x] **Clean scaling**: 4:3 aspect correction (×1.2 vertical), centered image, vsync
+- [ ] Game logic at 46 Hz, display at the monitor's refresh rate (in-between frames)
+- [x] **Selectable filters**: sharp, smooth (integer scale, softened edges), xBR, CRT
+- [x] **HD background pack**: backgrounds upscaled (Upscayl or any tool), loaded instead of the
+      originals, created from the launcher
+- [ ] **HD sprites**: characters and objects (`.SPR`, `BUD_*`, `SCROBJ*`, `PANOBJS*`) *(in progress)*
 - [ ] **Original ↔ HD toggle** on a key (F1), with a crossfade
 - [ ] **Widescreen without black bars**: sides filled with a blurred background or an illustration
 - [ ] **Upscaled FLC cutscenes**
@@ -43,7 +49,7 @@ INTRO.EXE stays local (`build/`). Mods replace files at runtime, never touching 
 - [ ] High-quality MIDI music: SoundFont, optional Roland MT-32 mode
 - [ ] Re-recorded music pack, loaded instead of the originals
 - [ ] Cleaned-up speech (denoising, upscaling)
-- [ ] Separate volumes: music, speech, effects
+- [x] Separate volumes: master, music, speech, effects (F12 menu and launcher)
 
 ## 3. Modern quality of life
 
@@ -62,18 +68,20 @@ INTRO.EXE stays local (`build/`). Mods replace files at runtime, never touching 
 
 ## 5. Open to mods
 
-- [ ] `mods/` folder: each mod replaces images, sounds or text; stacked by priority
-- [ ] Developer mode (F12): hotspots and walk paths, variables, jump to any location, captures
+- [x] `mods/` folder: each mod replaces images, sounds or text; stacked by priority, toggled one by
+      one in the launcher
+- [ ] Developer mode (on another key: F12 opens the settings): hotspots and walk paths, variables, jump to any location, captures
       (building on `tucker-viewer`)
 - [ ] Access to game functions in C, following the `overrides.txt` / `overrides.c` model
-- [ ] Mod format documentation
+- [x] Mod format documentation ([MODS.md](MODS.md), in French)
 
 ## 6. Preservation and distribution
 
-- [ ] Legal setup: on first launch, the engine asks for the CD or ISO, checks the hashes, then
-      generates and compiles
-- [ ] Strict `.gitignore`: `build/`, `frames*/`, `saves/`, `third_party/dl/`, anything from the ISO
+- [x] Legal setup: the launcher asks for the CD, folder or ISO, then generates and compiles
+- [ ] Game file hash check (known version)
+- [x] Strict `.gitignore`: `build/`, `frames*/`, `saves/`, `third_party/dl/`, anything from the ISO
 - [ ] Web version (Emscripten), playable with the player's own files
+- [x] User wiki: illustrated [complete guide](GUIDE.en.md), in French and English
 - [ ] Technical wiki based on `ANALYSE_TUCKER.md` (formats, cutscene language, structures)
 - [ ] README with a before/after gallery (slider, GIF or video)
 
