@@ -66,9 +66,13 @@ INTRO.EXE stays local (`build/`). Mods replace files at runtime, never touching 
 ## 4. Languages and accessibility
 
 - [ ] Language choice at startup (French, English, depending on the version owned)
-- [ ] Community translations (text in the `.C` files): the French CD release is only partly
-      translated (verbs and objects in French, ~80% of the dialogue in English); a `files/` mod can
-      complete `PT1TEXT.C` to `PT3TEXT.C`
+- [ ] "Complete French translation" mod: the French CD release is only partly translated (verbs,
+      objects and **voices** in French, but ~80% of the dialogue text in English); the mod completes
+      `PT1TEXT.C` to `PT3TEXT.C` (`files/` folder) so the bubbles match the voices
+- [ ] Original English version: check whether the US ISO works as is (same executable or not,
+      `overrides.txt` addresses, file formats); otherwise a per-version table in this project rather
+      than a fork, if the differences stay small
+- [ ] Community translations (other languages, same approach as the French mod)
 - [ ] Larger fonts, high-contrast mode
 
 ## 5. Open to mods

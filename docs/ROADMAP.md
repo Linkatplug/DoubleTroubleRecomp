@@ -69,9 +69,13 @@ jamais modifier les originaux.
 ## 4. Langues et accessibilité
 
 - [ ] Choix de la langue au lancement (français, anglais selon la version possédée)
-- [ ] Traductions de la communauté (textes des fichiers `.C`) : la version française du CD n'est
-      traduite qu'en partie (verbes et objets en français, ~80 % des dialogues en anglais) ;
-      un mod `files/` peut compléter `PT1TEXT.C` à `PT3TEXT.C`
+- [ ] Mod « traduction française complète » : la version française du CD n'est traduite qu'en
+      partie (verbes, objets et **voix** en français, mais ~80 % des textes de dialogue en anglais) ;
+      le mod complète `PT1TEXT.C` à `PT3TEXT.C` (dossier `files/`) pour que les bulles suivent les voix
+- [ ] Version originale anglaise : vérifier si l'ISO US passe telle quelle (même exécutable ou non,
+      adresses de `overrides.txt`, formats des fichiers) ; sinon, une table par version dans le même
+      projet plutôt qu'un fork, si les écarts restent limités
+- [ ] Traductions de la communauté (autres langues, même principe que le mod français)
 - [ ] Polices agrandies, mode contraste élevé
 
 ## 5. Ouvert aux mods
