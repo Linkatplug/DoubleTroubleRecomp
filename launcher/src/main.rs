@@ -356,7 +356,20 @@ const BAD: Color32 = Color32::from_rgb(0xFF, 0x33, 0x66);
 const BTN: Color32 = Color32::from_rgb(0x2C, 0x26, 0x52);
 const BTN_HOVER: Color32 = Color32::from_rgb(0x3D, 0x34, 0x70);
 
+/// Bangers (SIL Open Font License 1.1, voir assets/fonts/OFL.txt) : titres et bouton JOUER
+const BANGERS: &[u8] = include_bytes!("../assets/fonts/Bangers-Regular.ttf");
+
+fn cartoon(size: f32) -> egui::FontId {
+    egui::FontId::new(size, egui::FontFamily::Name("bangers".into()))
+}
+
 fn setup_theme(ctx: &egui::Context) {
+    let mut fonts = egui::FontDefinitions::default();
+    fonts.font_data.insert("bangers".into(), Arc::new(egui::FontData::from_static(BANGERS)));
+    let mut family = vec!["bangers".to_string()];
+    family.extend(fonts.families.get(&egui::FontFamily::Proportional).cloned().unwrap_or_default());
+    fonts.families.insert(egui::FontFamily::Name("bangers".into()), family);
+    ctx.set_fonts(fonts);
     ctx.set_theme(egui::ThemePreference::Dark);
     let mut v = egui::Visuals::dark();
     v.panel_fill = BG;
@@ -405,7 +418,7 @@ fn card<R>(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui) -> R) -> R {
 }
 
 fn title(ui: &mut egui::Ui, text: &str) {
-    ui.label(RichText::new(text).size(19.0).strong().color(ACCENT));
+    ui.label(RichText::new(text).font(cartoon(25.0)).color(ACCENT));
 }
 
 fn dot(ui: &mut egui::Ui, ok: bool) {
@@ -441,7 +454,7 @@ fn play_button(ui: &mut egui::Ui, label: &str, enabled: bool) -> egui::Response 
     }
     p.rect_filled(r, radius, fill);
     p.rect_stroke(r, radius, Stroke::new(3.0, Color32::BLACK), egui::StrokeKind::Inside);
-    let font = egui::FontId::proportional(36.0);
+    let font = cartoon(48.0);
     p.text(r.center() + egui::vec2(2.0, 2.0), egui::Align2::CENTER_CENTER, label, font.clone(), Color32::from_black_alpha(60));
     p.text(r.center(), egui::Align2::CENTER_CENTER, label, font, text);
     if enabled {
@@ -808,14 +821,14 @@ impl App {
             lr.bottom() - bob
         } else {
             let c = egui::pos2(rect.center().x, rect.top() + 80.0);
-            let f = egui::FontId::proportional(46.0);
+            let f = cartoon(58.0);
             p.text(c + egui::vec2(3.0, 3.0), egui::Align2::CENTER_CENTER, "Bud Tucker in Double Trouble", f.clone(), Color32::BLACK);
             p.text(c, egui::Align2::CENTER_CENTER, "Bud Tucker in Double Trouble", f, ACCENT);
             c.y + 30.0
         };
         // badge
         let badge = self.t("DoubleTroubleRecomp  ·  PORTAGE PC NATIF", "DoubleTroubleRecomp  ·  NATIVE PC PORT");
-        let galley = p.layout_no_wrap(badge.to_string(), egui::FontId::proportional(14.0), Color32::BLACK);
+        let galley = p.layout_no_wrap(badge.to_string(), cartoon(19.0), Color32::BLACK);
         let br = Rect::from_center_size(
             egui::pos2(rect.center().x, (logo_bottom + 20.0).min(rect.bottom() - 18.0)),
             galley.size() + egui::vec2(24.0, 10.0),
