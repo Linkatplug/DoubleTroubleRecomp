@@ -13,6 +13,7 @@
 #include "rt.h"
 #include "mods.h"
 #include "hd.h"
+#include "sprites.h"
 
 RtConfig rt_cfg;
 
@@ -46,6 +47,8 @@ void set_seg(int s, uint16_t sel) { cpu.seg[s] = sel; cpu.sb[s] = sel_base(sel);
 /* ------------------------------------------------------------------ fichiers */
 #define NFILES 40
 static FILE *files[NFILES];
+static char file_rel[NFILES][64];        /* chemin relatif dans le jeu (sprites HD) */
+static char file_host[NFILES][300];      /* chemin réel */
 static int file_writable[NFILES];
 static uint32_t dta = 0;
 
@@ -111,7 +114,7 @@ static int alloc_handle(FILE *f, int w) {
 }
 
 static void dos_open(int create) {
-    char name[260], path[300];
+    char name[260], path[300], rel[260] = "";
     FILE *f;
     int h, mode = BL_(0) & 3;
     read_str(LIN(S_DS, R(2)), name, sizeof name);
@@ -128,14 +131,13 @@ static void dos_open(int create) {
             dos_error(2); return;
         }
         f = fopen(path, "rb");
-        if (f) {
-            char rel[260];
-            hd_file_opened(game_rel(name, rel, sizeof rel), path);
-        }
+        if (f) hd_file_opened(game_rel(name, rel, sizeof rel), path);
     }
     if (!f) { dos_error(2); return; }
     h = alloc_handle(f, create || mode != 0);
     if (h < 0) { dos_error(4); return; }
+    snprintf(file_rel[h], sizeof file_rel[h], "%s", rel);
+    snprintf(file_host[h], sizeof file_host[h], "%s", path);
     if (rt_cfg.verbose) fprintf(stderr, "[dos] ouvre %s -> %d\n", name, h);
     R(0) = (uint32_t)h;
     set_cf(0);
@@ -226,7 +228,9 @@ void dos_int21(void) {
         size_t got;
         f = handle(W(3));
         if (!f) { if (W(3) == 0) { R(0) = 0; set_cf(0); } else dos_error(6); return; }
+        long at = ftell(f);
         got = fread(M + (LIN(S_DS, R(2)) & MEM_MASK), 1, R(1), f);
+        if (file_rel[W(3)][0]) spr_file_read(file_rel[W(3)], file_host[W(3)], at, LIN(S_DS, R(2)) & MEM_MASK, (uint32_t)got);
         R(0) = (uint32_t)got; set_cf(0); return;
     }
     case 0x40: {
@@ -494,6 +498,7 @@ void dos_reset(void) {
     for (i = 5; i < NFILES; i++) if (files[i]) { fclose(files[i]); files[i] = NULL; }
     memset(file_writable, 0, sizeof file_writable);
     hd_reset();
+    spr_reset();
     memset(sel_tab_base, 0, sizeof sel_tab_base);
     memset(sel_used, 0, sizeof sel_used);
     memset(pm_vec_off, 0, sizeof pm_vec_off);

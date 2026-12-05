@@ -38,7 +38,7 @@ void hd_reset(void) {
 }
 
 /* PCX 320×200 8 bits → indices + palette ; 0 si format inattendu */
-static int read_pcx(const char *path, uint8_t *pix, uint8_t *pal) {
+int hd_read_pcx(const char *path, uint8_t *pix, uint8_t *pal) {
     FILE *f = fopen(path, "rb");
     uint8_t *d;
     long len;
@@ -107,7 +107,7 @@ void hd_file_opened(const char *rel, const char *host_path) {
     if (!part) return;
     {
         static uint8_t other_pal[768];        /* les morceaux suivants partagent la palette du premier */
-        if (!read_pcx(host_path, part, s->parts ? other_pal : s->pal)) { free(part); return; }
+        if (!hd_read_pcx(host_path, part, s->parts ? other_pal : s->pal)) { free(part); return; }
     }
     {
         int n = s->parts + 1, y;

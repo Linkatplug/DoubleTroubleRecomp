@@ -5,6 +5,7 @@
 #include "rt.h"
 #include "recomp_tucker.h"
 #include "recomp_intro.h"
+#include "sprites.h"
 
 /* int386x(eax = n° d'interruption, edx = REGS entrée, ebx = REGS sortie, ecx = SREGS) -> eax = sortie.eax
  * REGS : eax ebx ecx edx esi edi cflag (dwords) ; SREGS : es cs ss ds fs gs (mots).
@@ -162,3 +163,24 @@ void I_00016ab8(void) { ail_sample_status(); }
 void I_00017036(void) { ail_minimum_sample_buffer_size(); }
 void I_0001712f(void) { ail_sample_buffer_ready(); }
 void I_00017214(void) { ail_load_sample_buffer(); }
+
+/* ------------------------------------------------------------------ sprites HD (sprites.c) */
+void F_00010f18_orig(void);
+void F_00011038_orig(void);
+void F_00011168_orig(void);
+void F_00010d88_orig(void);
+void F_00010df0_orig(void);
+/* les trois routines de dessin des .SPR : on note le sprite, puis l'original dessine */
+void F_00010f18(void) { spr_blit(R(0), R(2), (int)R(3), (int)R(1)); F_00010f18_orig(); }
+void F_00011038(void) { spr_blit(R(0), R(2), (int)R(3), (int)R(1)); F_00011038_orig(); }
+void F_00011168(void) { spr_blit(R(0), R(2), (int)R(3), (int)R(1)); F_00011168_orig(); }
+/* découpe d'un rectangle de planche PCX (eax = source dans [0x46858], edx = destination, ebx = largeur,
+ * ecx = hauteur) en RLE ; renvoie la longueur : on note d'où vient ce sprite */
+void F_00010df0(void) {
+    uint32_t src = R(0), dest = R(2);
+    int w = (int)R(3), h = (int)R(1);
+    F_00010df0_orig();
+    spr_encode(src, dest, w, h, R(0));
+}
+/* copie vers l'écran : l'image est complète */
+void F_00010d88(void) { spr_present(R(0)); F_00010d88_orig(); }

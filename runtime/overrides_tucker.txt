@@ -14,3 +14,8 @@
 11f64   # voix_joue (speech\samNNNN.wav)
 11eb4   # voix_suite (lecture en flux de l'original)
 11f24   # voix_arrete
+10f18   # sprite SPR : décodage dans le tampon de la pièce (eax = dest, edx = pixels, ebx = largeur, ecx = hauteur) -> sprites HD
+11038   # idem, derrière le premier plan (indices >= 0xE0)
+11168   # idem, avec profondeur (2 paramètres sur la pile)
+10d88   # copie du tampon de la pièce vers l'écran (eax = première ligne, défilement compris) -> fin d'image
+10df0   # découpe un rectangle d'une planche PCX en RLE (sprites HD : origine de chaque sprite)

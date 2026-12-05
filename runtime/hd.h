@@ -22,6 +22,7 @@ typedef struct {
 void hd_set_enabled(int on);
 int hd_enabled(void);
 void hd_reset(void);
+int hd_read_pcx(const char *path, uint8_t *pix, uint8_t *pal);   /* PCX 320×200 8 bits : 1 si lu */
 void hd_file_opened(const char *rel, const char *host_path);   /* appelé par dos.c à chaque ouverture */
 /* fb : écran 320×200 en indices ; dac : palette VGA 6 bits ; mask : 320×200, 0 = HD, 255 = pixel du jeu */
 int hd_compose(const uint8_t *fb, const uint8_t *dac, uint8_t *mask, HdFrame *out);
