@@ -135,6 +135,37 @@ C'est un jeu de 1996 : il ne doit mettre à genoux aucune machine, ni Windows, n
       clavier virtuel pour nommer les sauvegardes, filtre léger par défaut pour l'autonomie
 - [ ] Paquets : AppImage ou Flatpak (sans les fichiers du jeu), ajout comme « jeu non-Steam »
 
+## 8. Distribution : RecompLauncher
+
+[RecompLauncher](https://github.com/elripalda/RecompLauncher) installe, met à jour et lance des
+recomps depuis les releases GitHub de leurs développeurs, avec la copie du joueur ; tout se décrit
+dans un `recomplauncher.json` livré dans la release ([guide développeur](https://github.com/elripalda/RecompLauncher/blob/main/docs/DEVELOPERS.md)).
+Le joueur déposerait son ISO ou son dossier du CD, une étape de préparation traduirait et compilerait
+une fois, puis Jouer ; en plus : sauvegardes dans le cloud et avant chaque mise à jour, mode Big
+Picture à la manette, mises à jour en un clic. Notre launcher reste pour qui ne l'utilise pas.
+
+- [ ] Vérifier qu'une recomp DOS est acceptée dans leur catalogue (Discord ou issue « Request a
+      Recomp ») : il présente surtout des jeux console
+- [ ] **Compilation autonome** (prérequis de tout le reste) : livrer le traducteur et un compilateur
+      (traducteur en Rust, llvm-mingw ou équivalent) pour que l'étape de préparation tourne sans
+      MSVC, Python ni capstone chez le joueur ; profite aussi à notre launcher
+- [ ] Rien du jeu dans les releases (déjà le cas) : le code traduit est généré chez le joueur
+- [ ] Tout écrire dans `{data}` : lire `RECOMPLAUNCHER_DATA` et y mettre `settings.ini`, sauvegardes,
+      compilation, mods ; plus rien dans `%APPDATA%` ou `~/.config` quand elle est définie
+- [ ] Lire l'ISO sans la monter (lecteur ISO 9660 dans l'étape de préparation) : leur Flatpak ne
+      peut rien monter
+- [ ] Releases sans installateur, construites par GitHub Actions sur le miroir GitHub :
+      `DoubleTroubleRecomp-vX.Y.Z-Windows-x64.zip`, `…-Linux-x64.tar.xz` et `.AppImage` (le même
+      dossier, qui doit tourner décompressé), avec `recomplauncher.json` à la racine
+- [ ] `recomplauncher.json` : entrée `game` (ISO ou dossier, contrôle `TUCKER.EXE`, empreintes `dumps`
+      des versions connues pour le badge « copie vérifiée »), `prepare` (traduction et compilation),
+      `start`, `saves: ["{data}/saves"]`, réglages du jeu (`config` / `settings`)
+- [ ] `RECOMPLAUNCHER_MODE=bigpicture` : plein écran et menus à la manette ; `RECOMPLAUNCHER_PAD` :
+      icônes Xbox ou PlayStation (même travail que le Steam Deck)
+- [ ] Jamais de mise à jour automatique quand `RECOMPLAUNCHER=1`
+
+Ordre : moteur stable en FR → Linux → compilation autonome → releases automatiques → `recomplauncher.json`.
+
 ---
 
 ## Top 5 pour la première version publique
