@@ -41,10 +41,14 @@ jamais modifier les originaux.
 - [x] **Pack HD des décors** : décors agrandis (Upscayl ou outil au choix), chargés à la place des
       originaux, créés depuis le launcher
 - [ ] **Sprites HD** : personnages et objets (`.SPR`, `BUD_*`, `SCROBJ*`, `PANOBJS*`) *(en cours)*
-- [ ] **Basculement original ↔ HD** sur une touche (F1), avec un fondu
+- [ ] **Basculement original ↔ HD en jeu avec F10**, avec un fondu (même effet que « Décors HD »
+      dans F12, enregistré dans `hd_pack`). Le jeu n'utilise F10 qu'en mode débogage : l'hôte
+      l'intercepte et ne la transmet pas
 - [ ] **Écran large sans bandes noires** : bords remplis par le décor flouté ou une illustration
 - [ ] **Cinématiques FLC agrandies**
 - [ ] Police HD pour les textes et les sous-titres
+- [ ] Icône du jeu : `tucker.exe` (ressource `assets/icon/dtr.rc` compilée avec `rc` dans `build.bat`)
+      et fenêtre (`SDL_SetWindowIcon` avec `assets/icon/dtr-256.png`). Le launcher l'a déjà
 
 ## 2. Son
 
@@ -92,7 +96,7 @@ jamais modifier les originaux.
 
 ## Top 5 pour la première version publique
 
-1. Basculement original ↔ HD sur une touche
+1. Basculement original ↔ HD en jeu avec F10
 2. Affichage des zones cliquables
 3. Musique en haute qualité
 4. Installation à partir du CD de l'utilisateur, sans fichiers du jeu dans le dépôt

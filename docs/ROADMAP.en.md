@@ -39,10 +39,13 @@ INTRO.EXE stays local (`build/`). Mods replace files at runtime, never touching 
 - [x] **HD background pack**: backgrounds upscaled (Upscayl or any tool), loaded instead of the
       originals, created from the launcher
 - [ ] **HD sprites**: characters and objects (`.SPR`, `BUD_*`, `SCROBJ*`, `PANOBJS*`) *(in progress)*
-- [ ] **Original ↔ HD toggle** on a key (F1), with a crossfade
+- [ ] **Original ↔ HD toggle in game with F10**, with a crossfade (same as "HD backgrounds" in
+      F12, saved in `hd_pack`). The game only uses F10 in debug mode: the host intercepts it and
+      does not pass it on
 - [ ] **Widescreen without black bars**: sides filled with a blurred background or an illustration
 - [ ] **Upscaled FLC cutscenes**
-- [ ] HD font for text and subtitles
+- [ ] Game icon: `tucker.exe` (`assets/icon/dtr.rc` resource compiled with `rc` in `build.bat`) and
+      window (`SDL_SetWindowIcon` with `assets/icon/dtr-256.png`). The launcher already has it
 
 ## 2. Sound
 
@@ -89,7 +92,7 @@ INTRO.EXE stays local (`build/`). Mods replace files at runtime, never touching 
 
 ## Top 5 for the first public release
 
-1. Original ↔ HD toggle on a key
+1. Original ↔ HD toggle in game with F10
 2. Hotspot display
 3. High-quality music
 4. Install from the user's CD, no game files in the repository

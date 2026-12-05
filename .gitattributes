@@ -14,6 +14,8 @@
 *.png  binary
 *.jpg  binary
 *.gif  binary
+*.ico  binary
+*.rc   text eol=crlf
 
 # Police Bangers : SIL OFL 1.1
 launcher/assets/fonts/*.ttf binary

@@ -134,6 +134,7 @@ tools/
   recomp.py          x86 → C translator
 runtime/             C runtime (CPU, DOS, hardware, sound, hosts, overrides)
 launcher/            graphical launcher (Rust, egui)
+assets/icon/         project icon (tools/make_icon.py)
 docs/                guide, settings, mods, roadmap
 mods/                your mods and HD packs (made locally, excluded from the repo)
 ```
