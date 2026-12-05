@@ -230,6 +230,7 @@ Display options only apply to the session; lasting settings live in `settings.in
 | **F12** | settings menu: volumes, full screen, size, filter, 4:3, sync, HD pack (backgrounds, characters and objects), quit the game |
 | **Esc** | closes the F12 menu (otherwise, the original game's key) |
 | **F11** or **Alt+Enter** | full screen / window |
+| **F10** | HD pack on / off, with a fade (to compare with the original picture); a bubble confirms |
 | Mouse | as in the original game: verbs at the bottom, click to act |
 
 The F12 menu saves its changes when it closes (the menu itself is in French for now). The game saves
@@ -334,7 +335,7 @@ mods\
   to set the order.
 - A folder whose name starts with `_` or `.` is ignored.
 - In the launcher, each mod has its checkbox; **Enable mods** turns them all off. Mod changes take
-  effect at the next launch; the HD pack can also be set in game with F12.
+  effect at the next launch; the HD pack can also be set in game with F12, and F10 turns it on or off.
 
 `mod.ini`:
 

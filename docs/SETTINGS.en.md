@@ -27,7 +27,8 @@ same file**.
   keys it does not know stay intact. The launcher can therefore add its own keys without them being
   erased.
 - A missing or invalid key takes its default value. An out-of-range numeric value is clamped.
-- The game saves when the F12 menu is closed and after switching to fullscreen with F11.
+- The game saves when the F12 menu is closed, after switching to fullscreen with F11 and after F10 (HD pack
+  on / off).
 
 Example:
 
@@ -101,7 +102,8 @@ the ear.
 | `disabled` | comma-separated names | empty | Mods (folder names) to ignore, for example `disabled=hd_upscayl,voix_fr` |
 
 Mods are read at startup: a change to `[mods]` takes effect on the next launch. `hd_pack`, `hd_decors` and
-`hd_sprites`, however, apply immediately from the F12 menu. The mod format is described in [MODS.en.md](MODS.en.md).
+`hd_sprites`, however, apply immediately from the F12 menu; the F10 key toggles `hd_pack` during play, with a
+fade. The mod format is described in [MODS.en.md](MODS.en.md).
 
 ## Command line
 

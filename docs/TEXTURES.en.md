@@ -292,7 +292,8 @@ without deleting it).
    **Zoom ×4** for the whole picture.
 3. **PLAY**. In game, **F12** opens the settings: "Pack HD (mods)" turns the whole pack on or off,
    "Décors HD" (backgrounds) and "Personnages et objets HD" (characters and objects) only part of it:
-   handy to compare with the original in the same room.
+   handy to compare with the original in the same room. The **F10** key switches directly between the
+   original picture and the HD pack, with a fade.
 4. To see what the engine found, tick **Verbose log** before playing, then open the **Log**: a line
    like `[mods] 0 fichier(s) remplacé(s), 122 image(s) HD` sums up what was loaded.
 
@@ -388,7 +389,7 @@ backgrounds', because the object sheet has its own palette.
 | Characters and objects stay pixelated | The pack doesn't have HD sprites (yet): **+ HD sprites** button on its line ([section I](#i-hd-characters-and-objects-sprites)); check **Characters and objects**. Text and the action panel always stay the game's own. |
 | A rectangle or a different tint around an object | Backgrounds and sprites made with two different models: redo the sprites with the backgrounds' model, in the same mod. |
 | Rooms load slowly, the game uses a lot of memory | Images beyond 2560×1600 cost memory with no visible gain: stay at ×4 (1280×800) or ×8. |
-| I want the original back | Untick **HD pack** (or F12 in game); or rename the mod folder with a leading `_`. |
+| I want the original back | Untick **HD pack** (or F10 / F12 in game); or rename the mod folder with a leading `_`. |
 
 For everything else: [complete guide, Troubleshooting](GUIDE.en.md#13-troubleshooting) and [mod
 technical details](MODS.en.md).

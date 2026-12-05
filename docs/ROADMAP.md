@@ -171,7 +171,7 @@ Ordre : moteur stable en FR → Linux → compilation autonome → releases auto
 
 ## Top 5 pour la première version publique
 
-1. Basculement original ↔ HD en jeu avec F10
+1. ~~Basculement original ↔ HD en jeu avec F10~~ (fait)
 2. Affichage des zones cliquables
 3. Musique en haute qualité
 4. Installation à partir du CD de l'utilisateur, sans fichiers du jeu dans le dépôt

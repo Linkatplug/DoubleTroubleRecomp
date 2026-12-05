@@ -236,6 +236,7 @@ Les options d'affichage ne valent que pour la session ; les réglages durables s
 | **F12** | menu des réglages : volumes, plein écran, taille, filtre, 4:3, synchro, pack HD (décors, personnages et objets), « Quitter le jeu » |
 | **Échap** | ferme le menu F12 (sinon, touche du jeu d'origine) |
 | **F11** ou **Alt+Entrée** | plein écran / fenêtre |
+| **F10** | pack HD activé / désactivé, avec un fondu (pour comparer avec l'image d'origine) ; une bulle confirme |
 | Souris | comme dans le jeu d'origine : verbes en bas, clic pour agir |
 
 Le menu F12 enregistre ses changements en se fermant. Le jeu se sauvegarde et se charge par son
@@ -341,7 +342,7 @@ mods\
   Préfixez par `10_`, `20_` pour fixer l'ordre.
 - Un dossier qui commence par `_` ou `.` est ignoré.
 - Dans le launcher, chaque mod a sa case ; **Activer les mods** les coupe tous. Les changements de
-  mods prennent effet au lancement suivant ; le pack HD se règle aussi en jeu avec F12.
+  mods prennent effet au lancement suivant ; le pack HD se règle aussi en jeu avec F12, et F10 l'active ou le coupe.
 
 `mod.ini` :
 

@@ -294,7 +294,8 @@ pack de côté sans le supprimer).
    décochez **Zoom ×4** pour l'image entière.
 3. **JOUER**. En jeu, **F12** ouvre les réglages : « Pack HD (mods) » active ou coupe tout le pack,
    « Décors HD » et « Personnages et objets HD » une partie seulement : pratique pour comparer avec
-   l'original sur la même pièce.
+   l'original sur la même pièce. La touche **F10** bascule directement entre l'image d'origine et le
+   pack HD, avec un fondu.
 4. Pour voir ce que le moteur a trouvé, cochez **Journal détaillé** avant de jouer, puis ouvrez le
    **Journal** : une ligne du type `[mods] 0 fichier(s) remplacé(s), 122 image(s) HD` résume le
    chargement.
@@ -391,7 +392,7 @@ que ceux des décors, parce que la planche d'objets a sa propre palette.
 | Personnages et objets restent pixelisés | Le pack n'a pas (encore) les sprites HD : bouton **+ sprites HD** sur sa ligne ([section I](#i-personnages-et-objets-hd-sprites)) ; vérifiez **Personnages et objets**. Textes et panneau d'actions restent toujours ceux du jeu. |
 | Un rectangle ou une teinte différente autour d'un objet | Décors et sprites faits avec deux modèles différents : refaites les sprites avec le modèle des décors, dans le même mod. |
 | Le chargement des pièces est lent, le jeu prend beaucoup de mémoire | Les images au-delà de 2560×1600 coûtent de la mémoire sans gain visible : restez en ×4 (1280×800) ou ×8. |
-| Je veux revenir à l'original | Décochez **Pack HD** (ou F12 en jeu) ; ou renommez le dossier du mod avec un `_` devant. |
+| Je veux revenir à l'original | Décochez **Pack HD** (ou F10 / F12 en jeu) ; ou renommez le dossier du mod avec un `_` devant. |
 
 Pour tout le reste : [guide complet, section Dépannage](GUIDE.md#13-dépannage) et [détails
 techniques des mods](MODS.md).

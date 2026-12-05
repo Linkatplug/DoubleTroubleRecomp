@@ -40,7 +40,7 @@ INTRO.EXE stays local (`build/`). Mods replace files at runtime, never touching 
       originals, created from the launcher
 - [x] **HD sprites**: characters and objects (`.SPR`, `BUD_*`, `SCROBJ*`, `PANOBJS*`), colors
       following the game palette, separate switch in F12
-- [x] **Original ↔ HD toggle in game with F10**, with a crossfade (same as "HD backgrounds" in
+- [x] **Original ↔ HD toggle in game with F10**, with a crossfade (same as "HD pack" in
       F12, saved in `hd_pack`). The game only uses F10 in debug mode: the host intercepts it and
       does not pass it on
 - [ ] **Widescreen without black bars**: sides filled with a blurred background or an illustration
@@ -167,7 +167,7 @@ Order: engine stable in French → Linux → self-contained build → automatic 
 
 ## Top 5 for the first public release
 
-1. Original ↔ HD toggle in game with F10
+1. ~~Original ↔ HD toggle in game with F10~~ (done)
 2. Hotspot display
 3. High-quality music
 4. Install from the user's CD, no game files in the repository

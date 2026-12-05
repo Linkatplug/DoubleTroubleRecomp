@@ -77,8 +77,8 @@ does not provide remain the game's own and are laid on top.
 
 The engine needs no knowledge of the game, and an incomplete pack works: a background without a PNG
 stays at 320×200. The `nearest`, `smooth` and `xbr` filters apply to the game layer. The `crt` filter
-shows the original picture, without the HD pack. In the F12 menu, "Pack HD (mods)" (key `hd_pack`) turns
-the whole pack on or off during play; below it, "Décors HD" (HD backgrounds, `hd_decors`) and
+shows the original picture, without the HD pack. The **F10** key turns the whole pack on or off during
+play, with a fade (key `hd_pack`, saved). In the F12 menu, "Pack HD (mods)" does the same; below it, "Décors HD" (HD backgrounds, `hd_decors`) and
 "Personnages et objets HD" (HD characters and objects, `hd_sprites`) turn off only part of it, for
 example to keep the HD backgrounds with the original sprites.
 
@@ -178,7 +178,7 @@ python tools/hd_export.py ..\extracted\iso\TUCKER mods\hd_upscayl\hd --sans-deco
   the displayed name. A mod has HD backgrounds if it contains `hd/*.png`.
 - Enabling or disabling a mod: write the list into `[mods] disabled` in `settings.ini`. The list is
   taken into account on the next launch.
-- HD pack on/off: `[display] hd_pack` key, also adjustable in game (F12). Sub-settings: `hd_decors`
+- HD pack on/off: `[display] hd_pack` key, also adjustable in game (F10, or F12). Sub-settings: `hd_decors`
   (HD backgrounds) and `hd_sprites` (HD characters and objects), no effect if `hd_pack=0`.
 - A mod has HD sprites if it contains `hd/SHEETS/*.png` or `hd/SPRITES/*.png`.
 - Options for a single session: `--mods FOLDER`, `--sans-mods`, `--sans-hd`.
