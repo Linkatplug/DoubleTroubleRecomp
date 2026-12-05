@@ -827,6 +827,9 @@ struct App {
     player: music::Player,
     music_resume: bool,
     progress: Option<Progress>,
+    /// taille de la fenêtre (points egui) au moment où le zoom automatique a été changé : tant qu'elle n'a
+    /// pas bougé, on ne recalcule pas (egui la remet à jour une image plus tard, sinon le zoom oscille)
+    zoom_wait: Option<(i32, i32)>,
     tx: Sender<Msg>,
     rx: Receiver<Msg>,
     ctx: egui::Context,
@@ -980,6 +983,7 @@ impl App {
             player,
             music_resume: false,
             progress: None,
+            zoom_wait: None,
             tx,
             rx,
             ctx: cc.egui_ctx.clone(),
@@ -1003,16 +1007,26 @@ impl App {
     /// mesurée en points Windows (sans le zoom), pour ne pas dépendre du zoom lui-même
     fn apply_zoom(&mut self, ctx: &egui::Context) {
         let z = ctx.zoom_factor();
-        let target = if self.cfg.ui_scale == 0 {
-            match ctx.input(|i| i.viewport().inner_rect) {
-                Some(r) => auto_zoom(r.width() * z, r.height() * z),
-                None => z,
+        if self.cfg.ui_scale != 0 {
+            let target = self.cfg.ui_scale as f32 / 100.0;
+            if (target - z).abs() > 0.01 {
+                ctx.set_zoom_factor(target);
             }
+            self.zoom_wait = None;
+            return;
+        }
+        let Some(r) = ctx.input(|i| i.viewport().inner_rect) else { return };
+        let key = (r.width().round() as i32, r.height().round() as i32);
+        if self.zoom_wait == Some(key) {
+            return;
+        }
+        // écart d'au moins 0,08 : les arrondis de taille ne font pas basculer d'un cran à l'autre
+        let raw = (r.width() * z / 1350.0).min(r.height() * z / 720.0).clamp(1.0, 2.0);
+        if (raw - z).abs() > 0.08 {
+            ctx.set_zoom_factor(auto_zoom(r.width() * z, r.height() * z));
+            self.zoom_wait = Some(key);
         } else {
-            self.cfg.ui_scale as f32 / 100.0
-        };
-        if (target - z).abs() > 0.01 {
-            ctx.set_zoom_factor(target);
+            self.zoom_wait = None;
         }
     }
 
