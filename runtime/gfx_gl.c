@@ -742,3 +742,15 @@ int gfx_snapshot(int out_w, int out_h, int filter, int game_aspect_h) {
 }
 
 void gfx_snapshot_alpha(float a) { snap_alpha = a; }
+
+int gfx_capture(int out_w, int out_h, int filter, int game_aspect_h, uint8_t *rgb) {
+    GLenum err;
+    while (glGetError() != GL_NO_ERROR) {}
+    if (!gfx_snapshot(out_w, out_h, filter, game_aspect_h)) return 0;   /* même image que l'écran, sans menu */
+    p_glBindFramebuffer(GL_FRAMEBUFFER, fbo_snap);
+    glPixelStorei(GL_PACK_ALIGNMENT, 1);
+    glReadPixels(0, 0, out_w, out_h, GL_RGB, GL_UNSIGNED_BYTE, rgb);
+    err = glGetError();
+    p_glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    return err == GL_NO_ERROR;
+}

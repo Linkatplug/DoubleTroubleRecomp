@@ -22,6 +22,7 @@ typedef struct {
     int vsync;              /* 0/1 */
     int wide_fill;          /* 0/1 : écran large, bords remplis par l'image floutée au lieu de bandes noires */
     int hotspots;           /* 0/1 : maintenir Espace montre les zones cliquables du lieu */
+    int crash_report;       /* 0/1 : rapport de bug écrit tout seul si le jeu plante (report.h) */
     int hd_pack;            /* 0/1 : pack HD des mods (interrupteur général des trois suivants) */
     int hd_decors;          /* 0/1 : décors HD */
     int hd_sprites;         /* 0/1 : personnages et objets HD (sprites) */
@@ -44,10 +45,11 @@ int settings_override(const char *key, const char *value);
 void settings_apply_audio(void);              /* settings.vol → audio_volume / audio_master */
 extern int menu_hd_available;                 /* nombre d'images HD fournies par les mods (0 : option grisée) */
 
-typedef enum { MK_UP, MK_DOWN, MK_LEFT, MK_RIGHT, MK_OK, MK_BACK, MK_HOME, MK_END } MenuKey;
+typedef enum { MK_UP, MK_DOWN, MK_LEFT, MK_RIGHT, MK_OK, MK_BACK, MK_HOME, MK_END, MK_ERASE } MenuKey;
 
 /* ce que l'hôte doit faire après un événement */
-enum { MENU_STAY = 0, MENU_CLOSE = 1, MENU_QUIT = 2, MENU_DISPLAY = 4 /* affichage à réappliquer */ };
+enum { MENU_STAY = 0, MENU_CLOSE = 1, MENU_QUIT = 2, MENU_DISPLAY = 4 /* affichage à réappliquer */,
+       MENU_REPORT = 8 /* écrire le rapport de bug, puis menu_report_done */, MENU_OPEN_DIR = 16 /* ouvrir menu_report_dir() */ };
 
 /* screen : résolution de l'écran ; usable : place disponible pour la fenêtre (sans barre des tâches ni titre),
  * en pixels ; sert à la liste des tailles de fenêtre */
@@ -57,6 +59,13 @@ int menu_key(MenuKey k);
 int menu_mouse(int x, int y, int down, int up, int wheel);
 void menu_draw(uint32_t *px);                 /* MENU_W × MENU_H, ARGB non prémultiplié, fond transparent */
 void menu_draw_toast(uint32_t *px, const char *text);   /* bulle discrète en bas à droite, fond transparent */
+/* page « Signaler un bug » : saisie du commentaire (texte UTF-8 de l'hôte, Espace compris quand le champ attend du texte) */
+int menu_text_wanted(void);
+void menu_text(const char *utf8);
+int menu_report_type(void);                   /* BUG_* de report.h */
+const char *menu_report_comment(void);
+void menu_report_done(const char *dir);       /* après MENU_REPORT : dossier écrit, ou NULL si échec */
+const char *menu_report_dir(void);
 /* zones cliquables (Espace) : cadres de couleur par type, plus une légende ; une zone de jeu (x, y) en pixels
  * 320×200 tombe au point (gx + x·sx, gy + y·sy) du tampon */
 struct Zone;

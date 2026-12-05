@@ -48,6 +48,9 @@ sfx_volume=90
 enabled=1
 dir=
 disabled=
+
+[debug]
+crash_report=1
 ```
 
 ## Clés
@@ -98,6 +101,46 @@ Les volumes sont des pourcentages de curseur. Le mixeur applique une courbe quad
 | `disabled` | noms séparés par des virgules | vide | Mods (noms de dossiers) à ignorer, par exemple `disabled=hd_upscayl,voix_fr` |
 
 Les mods sont lus au démarrage : un changement de `[mods]` prend effet au lancement suivant. `hd_pack`, `hd_decors`, `hd_sprites` et `hd_panel`, eux, s'appliquent tout de suite depuis le menu F12 ; la touche F10 bascule `hd_pack` en cours de partie, avec un fondu. Le format des mods est décrit dans [MODS.md](MODS.md).
+
+### `[debug]`
+
+| Clé | Valeurs | Défaut | Effet |
+|---|---|---|---|
+| `crash_report` | `0` / `1` | `1` | Rapport de bug écrit tout seul si le jeu plante (voir « Rapports de bug » ci-dessous). Menu F12 : « Signaler un bug », puis « Rapport automatique si le jeu plante » |
+
+## Rapports de bug
+
+Le bouton **Signaler un bug** du menu F12 ouvre une page où l'on choisit le type de bug :
+
+- graphismes d'origine ;
+- graphismes HD ;
+- son ;
+- texte ;
+- zone ou clic ;
+- blocage ;
+- plantage ;
+- autre.
+
+Un commentaire peut être ajouté. **Écrire le rapport** crée un dossier `rapports\AAAA-MM-JJ_HHMMSS` à côté de `settings.ini` (sous Windows : `%APPDATA%\DoubleTroubleRecomp\rapports`). Le bouton **Ouvrir le dossier** l'affiche ensuite. Rien n'est envoyé : pour signaler le bug, il faut joindre le dossier, ou un zip du dossier, au message.
+
+Contenu du dossier :
+
+| Fichier | Contenu |
+|---|---|
+| `rapport.txt` | Type, commentaire, date et version, puis :<br>- l'endroit : lieu, défilement, position de Bud, souris, zones cliquables du lieu ;<br>- les réglages d'affichage ;<br>- les mods actifs |
+| `jeu.bmp` | Image du jeu, 320 × 200, telle qu'avant l'ouverture du menu |
+| `ecran.bmp` | Capture de la fenêtre, décors et sprites HD compris. Réduite de moitié au-delà de 2560 pixels de large |
+| `SAVEGM.99` | La partie à cet instant, au format des sauvegardes du jeu. Pour retrouver le bug : la copier dans le dossier des sauvegardes, puis lancer avec `--charger 99` |
+| `settings.ini` | Réglages au moment du rapport |
+| `memoire.bin` | Variables du jeu (128 Ko), pour l'analyse |
+| `plantage.dmp` | Plantage seulement : minidump Windows |
+
+Avec `crash_report=1`, un rapport du type « Plantage ou gel » est écrit dans deux cas :
+
+- une exception non gérée : le rapport donne le code, l'adresse et le module ;
+- un arrêt du jeu recompilé.
+
+Un plantage interne au pilote graphique échappe à Windows et ne laisse pas de rapport. Il reste visible dans l'Observateur d'événements.
 
 ## Ligne de commande
 

@@ -5,12 +5,17 @@
  *   --wav F      enregistre le son mixé dans F (WAV 44,1 kHz stéréo)
  *   --clic I,X,Y clic gauche à l'image I en (X, Y) (coordonnées 320×200), répétable
  *   --memoire F  écrit la mémoire du jeu (16 premiers Mo) dans F à la dernière image (recherche de variables)
+ *   --rapport D  écrit un rapport de bug dans le dossier D à la dernière image (essai de report.c)
+ *   --menu-bmp P dessine les pages du menu (réglages, « Signaler un bug », rapport écrit) sur la dernière image,
+ *                dans P_1.bmp, P_2.bmp, P_3.bmp (960×720) ; avec --rapport, la page 3 écrit vraiment le rapport
  */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include "cpu.h"
 #include "rt.h"
+#include "menu.h"
+#include "report.h"
 
 int host_quit;
 static uint64_t vtime;
@@ -21,7 +26,7 @@ static struct { unsigned at; int x, y; } clicks[64];
 static int nclicks;
 static FILE *wav_out;
 static uint32_t wav_bytes;
-static const char *mem_out;
+static const char *mem_out, *report_dir, *menu_prefix;
 
 int host_init(int argc, char **argv) {
     int i;
@@ -30,6 +35,8 @@ int host_init(int argc, char **argv) {
         else if (!strcmp(argv[i], "--tous")) every = (unsigned)atoi(argv[i + 1]);
         else if (!strcmp(argv[i], "--dossier")) outdir = argv[i + 1];
         else if (!strcmp(argv[i], "--memoire")) mem_out = argv[i + 1];
+        else if (!strcmp(argv[i], "--rapport")) report_dir = argv[i + 1];
+        else if (!strcmp(argv[i], "--menu-bmp")) menu_prefix = argv[i + 1];
         else if (!strcmp(argv[i], "--wav")) {
             static const uint8_t hdr[44] = {0};
             wav_out = fopen(argv[i + 1], "wb");
@@ -83,6 +90,56 @@ static void write_bmp(const char *path) {
     fclose(f);
 }
 
+/* page du menu par-dessus l'image du jeu (étirée en 4:3, voile comme dans le jeu), en BMP 24 bits */
+static void write_menu_bmp(const char *prefix, int n) {
+    static uint32_t px[MENU_W * MENU_H];
+    static uint8_t row[MENU_W * 3];
+    uint8_t hdr[54];
+    char path[512];
+    int x, y, c;
+    FILE *f;
+    menu_draw(px);
+    snprintf(path, sizeof path, "%s_%d.bmp", prefix, n);
+    f = fopen(path, "wb");
+    if (!f) return;
+    memset(hdr, 0, sizeof hdr);
+    hdr[0] = 'B'; hdr[1] = 'M';
+    put32(hdr + 2, 54 + MENU_W * MENU_H * 3); put32(hdr + 10, 54); put32(hdr + 14, 40);
+    put32(hdr + 18, MENU_W); put32(hdr + 22, MENU_H); hdr[26] = 1; hdr[28] = 24;
+    put32(hdr + 34, MENU_W * MENU_H * 3);
+    fwrite(hdr, 1, sizeof hdr, f);
+    for (y = MENU_H - 1; y >= 0; y--) {
+        for (x = 0; x < MENU_W; x++) {
+            uint8_t g = M[VGA_BASE + (uint32_t)(y * 200 / MENU_H) * 320 + (uint32_t)(x * 320 / MENU_W)];
+            uint32_t m = px[y * MENU_W + x], a = m >> 24;
+            for (c = 0; c < 3; c++) {                          /* c : 0 bleu, 1 vert, 2 rouge */
+                uint32_t game = (uint32_t)(vga_dac[g * 3 + 2 - c] & 63) * 255 / 63 * 45 / 100;   /* voile 0,55 */
+                uint32_t menu = m >> (8 * c) & 255;
+                row[x * 3 + c] = (uint8_t)((menu * a + game * (255 - a)) / 255);
+            }
+        }
+        fwrite(row, 1, sizeof row, f);
+    }
+    fclose(f);
+}
+
+/* --menu-bmp : parcours des pages au clavier, comme un joueur */
+static void menu_pages(void) {
+    int r;
+    menu_open(1920, 1080, 1920, 1040);
+    write_menu_bmp(menu_prefix, 1);
+    menu_key(MK_UP); menu_key(MK_RIGHT);                   /* rangée des boutons, « Signaler un bug » */
+    menu_key(MK_OK);
+    menu_key(MK_DOWN); menu_key(MK_OK);                    /* type « Graphismes HD », puis le commentaire */
+    menu_text("Le singe disparait par moments");
+    write_menu_bmp(menu_prefix, 2);
+    menu_key(MK_DOWN); menu_key(MK_DOWN);                  /* rangée des boutons, « Écrire le rapport » */
+    r = menu_key(MK_OK);
+    if (r & MENU_REPORT)
+        menu_report_done(report_dir ? report_write(menu_report_type(), menu_report_comment(), NULL, 0, 0, NULL) : NULL);
+    write_menu_bmp(menu_prefix, 3);
+}
+
 void host_frame(void) {
     int i;
     static int16_t snd[2 * (AUDIO_RATE / 70 + 1)];
@@ -103,6 +160,12 @@ void host_frame(void) {
         if (mem_out) {
             FILE *f = fopen(mem_out, "wb");
             if (f) { fwrite(M, 1, 16u << 20, f); fclose(f); }
+        }
+        if (report_dir) report_set_root(report_dir);
+        if (menu_prefix) menu_pages();
+        else if (report_dir) {
+            const char *d = report_write(BUG_AUTRE, "essai sans fenêtre", NULL, 0, 0, NULL);
+            fprintf(stderr, "rapport : %s\n", d ? d : "échec");
         }
         host_quit = 1;
     }

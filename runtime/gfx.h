@@ -17,6 +17,8 @@ void gfx_draw(int out_w, int out_h, int filter, int game_aspect_h, float veil, f
  * par-dessus les images suivantes avec l'opacité donnée (0 : plus de fondu). 0 si la copie est impossible. */
 int gfx_snapshot(int out_w, int out_h, int filter, int game_aspect_h);
 void gfx_snapshot_alpha(float a);
+/* rapport de bug : la même image, relue en RVB (out_w × out_h × 3 octets, lignes de bas en haut) ; 0 si impossible */
+int gfx_capture(int out_w, int out_h, int filter, int game_aspect_h, uint8_t *rgb);
 
 /* Écran large : bords remplis par l'image du jeu floutée et assombrie (1) au lieu de bandes noires (0) */
 void gfx_set_backdrop(int on);

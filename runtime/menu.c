@@ -7,6 +7,7 @@
 #include "menu.h"
 #include "menu_font.h"
 #include "zones.h"
+#include "report.h"
 #include "rt.h"
 #ifdef _WIN32
 #include <direct.h>
@@ -31,6 +32,7 @@ void settings_defaults(void) {
     settings.vsync = 0;
     settings.wide_fill = 1;
     settings.hotspots = 1;
+    settings.crash_report = 1;
     settings.hd_pack = 1;
     settings.hd_decors = 1;
     settings.hd_sprites = 1;
@@ -60,6 +62,7 @@ static const struct {
     {"display", "vsync", &settings.vsync, 0, 1, NULL},
     {"display", "wide_fill", &settings.wide_fill, 0, 1, NULL},
     {"display", "hotspots", &settings.hotspots, 0, 1, NULL},
+    {"debug", "crash_report", &settings.crash_report, 0, 1, NULL},
     {"display", "hd_pack", &settings.hd_pack, 0, 1, NULL},
     {"display", "hd_decors", &settings.hd_decors, 0, 1, NULL},
     {"display", "hd_sprites", &settings.hd_sprites, 0, 1, NULL},
@@ -443,6 +446,12 @@ static Item items[] = {
 #define ITEM_HD_LAST 14                  /* Décors, personnages et objets, barre d'actions : sous l'interrupteur du pack */
 
 static int sel, button, dragging = -1, last_mx = -1, last_my = -1;
+enum { PAGE_MAIN, PAGE_REPORT, PAGE_DONE };
+static int page;
+static void report_open(void);
+static int report_key(MenuKey k);
+static int report_mouse(int x, int y, int down, int moved);
+static void report_draw(void);
 
 /* géométrie */
 #define PANEL_X0 150
@@ -453,9 +462,10 @@ static int sel, button, dragging = -1, last_mx = -1, last_my = -1;
 #define CTRL_X0 (PANEL_X0 + 330)
 #define CTRL_X1 (PANEL_X1 - 44)
 #define SLIDER_X1 (CTRL_X1 - 84)
-#define BTN_W 210
+#define BTN_W 186
 #define BTN_H 46
-#define BTN_GAP 24
+#define BTN_GAP 20
+#define N_BTN 3                          /* Reprendre, Signaler un bug, Quitter le jeu */
 
 static int row_y(int i) {
     if (i < FIRST_DISPLAY) return 138 + i * ROW_H;
@@ -464,7 +474,7 @@ static int row_y(int i) {
 }
 
 static int button_x(int b) {
-    int total = 2 * BTN_W + BTN_GAP, x0 = (PANEL_X0 + PANEL_X1 - total) / 2;
+    int total = N_BTN * BTN_W + (N_BTN - 1) * BTN_GAP, x0 = (PANEL_X0 + PANEL_X1 - total) / 2;
     return x0 + b * (BTN_W + BTN_GAP);
 }
 
@@ -501,6 +511,7 @@ void menu_open(int screen_w, int screen_h, int usable_w, int usable_h) {
     }
     items[ITEM_SCALE].hi = n_res - 1;
     sel = 0; button = 0; dragging = -1; last_mx = last_my = -1;
+    page = PAGE_MAIN;
 }
 
 static int set_value(int i, int v) {
@@ -518,19 +529,22 @@ static int activate(void) {
     switch (it->type) {
     case IT_SWITCH: return set_value(sel, !*it->val);
     case IT_CHOICE: return set_value(sel, *it->val >= it->hi ? it->lo : *it->val + 1);
-    case IT_BUTTONS: return button ? MENU_QUIT : MENU_CLOSE;
+    case IT_BUTTONS:
+        if (button == 1) { report_open(); return MENU_STAY; }
+        return button ? MENU_QUIT : MENU_CLOSE;
     default: return MENU_STAY;
     }
 }
 
 int menu_key(MenuKey k) {
     Item *it = &items[sel];
+    if (page != PAGE_MAIN) return report_key(k);
     switch (k) {
     case MK_UP: sel = (sel + N_ITEMS - 1) % N_ITEMS; return MENU_STAY;
     case MK_DOWN: sel = (sel + 1) % N_ITEMS; return MENU_STAY;
     case MK_LEFT: case MK_RIGHT: {
         int dir = k == MK_RIGHT ? 1 : -1;
-        if (it->type == IT_BUTTONS) { button = dir > 0; return MENU_STAY; }
+        if (it->type == IT_BUTTONS) { button = clampi(button + dir, 0, N_BTN - 1); return MENU_STAY; }
         if (it->type == IT_SWITCH) return set_value(sel, dir > 0);
         return set_value(sel, *it->val + dir * it->step);
     }
@@ -538,6 +552,7 @@ int menu_key(MenuKey k) {
     case MK_END: return it->val ? set_value(sel, it->hi) : MENU_STAY;
     case MK_OK: return activate();
     case MK_BACK: return MENU_CLOSE;
+    default: break;
     }
     return MENU_STAY;
 }
@@ -561,7 +576,7 @@ static int hit(int x, int y, int *b) {
         if (items[i].type == IT_BUTTONS) {
             int j;
             if (y < y0 || y >= y0 + BTN_H) continue;
-            for (j = 0; j < 2; j++) if (x >= button_x(j) && x < button_x(j) + BTN_W) *b = j;
+            for (j = 0; j < N_BTN; j++) if (x >= button_x(j) && x < button_x(j) + BTN_W) *b = j;
             return *b >= 0 ? i : -1;
         }
         if (y >= y0 && y < y0 + ROW_H) return i;
@@ -572,6 +587,7 @@ static int hit(int x, int y, int *b) {
 int menu_mouse(int x, int y, int down, int up, int wheel) {
     int b, i, r = MENU_STAY, moved = x != last_mx || y != last_my;
     last_mx = x; last_my = y;
+    if (page != PAGE_MAIN) return report_mouse(x, y, down, moved);
     if (dragging >= 0) {
         r |= set_value(dragging, slider_value(&items[dragging], x));
         if (up) dragging = -1;
@@ -649,6 +665,7 @@ void menu_draw(uint32_t *px) {
     round_rect(PANEL_X0 + 6, PANEL_Y0 + 10, PANEL_X1 + 6, PANEL_Y1 + 10, 22, 0, 90);   /* ombre */
     round_rect(PANEL_X0, PANEL_Y0, PANEL_X1, PANEL_Y1, 22, C_PANEL, 245);
     outline_rect(PANEL_X0, PANEL_Y0, PANEL_X1, PANEL_Y1, 22, 2, C_BORDER, 255);
+    if (page != PAGE_MAIN) { report_draw(); return; }
     text(&font_title, PANEL_X0 + 44, PANEL_Y0 + 26, "Réglages", C_ACCENT, 255);
     round_rect(PANEL_X0 + 44, 114, PANEL_X1 - 44, 116, 1, C_BORDER, 255);
     text(&font_small, PANEL_X0 + 44, 120, "SON", C_MUTED, 255);
@@ -658,9 +675,9 @@ void menu_draw(uint32_t *px) {
         const Item *it = &items[i];
         int y = row_y(i), active = i == sel;
         if (it->type == IT_BUTTONS) {
-            static const char *lab[2] = {"Reprendre", "Quitter le jeu"};
+            static const char *lab[N_BTN] = {"Reprendre", "Signaler un bug", "Quitter le jeu"};
             int b;
-            for (b = 0; b < 2; b++) {
+            for (b = 0; b < N_BTN; b++) {
                 int x0 = button_x(b), on = active && button == b;
                 int tw = text_width(&font_normal, lab[b]);
                 if (on) round_rect(x0, y, x0 + BTN_W, y + BTN_H, BTN_H / 2, C_ACCENT, 255);
@@ -730,4 +747,231 @@ void menu_draw_zones(uint32_t *px, const Zone *z, int n, float gx, float gy, flo
             x += text(&font_small, x, y1 - h + 9, lab[k], C_TEXT, 255) + 18;
         }
     }
+}
+
+/* ================================================================== page « Signaler un bug » */
+#define R_COMMENT BUG_COUNT                /* rangées : types, commentaire, interrupteur, boutons */
+#define R_CRASH (BUG_COUNT + 1)
+#define R_BTN (BUG_COUNT + 2)
+#define R_N (BUG_COUNT + 3)
+#define R_ROW_H 28
+#define R_TYPE_Y 138
+#define R_FIELD_Y0 392
+#define R_FIELD_Y1 432
+#define R_CRASH_Y 518
+#define R_BTN_Y 624
+#define R_BTN_W 250
+#define COMMENT_MAX 200
+
+static int rsel, rtype = BUG_AUTRE, rbutton, done_ok;
+static char comment[COMMENT_MAX + 8], done_dir[700];
+
+static void report_open(void) { page = PAGE_REPORT; rsel = 0; rbutton = 0; }
+
+int menu_text_wanted(void) { return page == PAGE_REPORT && rsel == R_COMMENT; }
+int menu_report_type(void) { return rtype; }
+const char *menu_report_comment(void) { return comment; }
+const char *menu_report_dir(void) { return done_dir; }
+
+void menu_report_done(const char *dir) {
+    page = PAGE_DONE;
+    done_ok = dir != NULL;
+    snprintf(done_dir, sizeof done_dir, "%s", dir ? dir : "");
+    rbutton = 0;
+    if (dir) comment[0] = 0;                               /* rapport suivant : commentaire vide */
+}
+
+void menu_text(const char *utf8) {
+    size_t n = strlen(comment), add = strlen(utf8);
+    if (!menu_text_wanted()) return;
+    if (n + add > COMMENT_MAX) return;
+    memcpy(comment + n, utf8, add + 1);
+}
+
+static void erase_char(void) {
+    size_t n = strlen(comment);
+    while (n > 0 && ((unsigned char)comment[n - 1] & 0xc0) == 0x80) n--;   /* octets de suite UTF-8 */
+    if (n > 0) n--;
+    comment[n] = 0;
+}
+
+static int r_button_x(int b) {
+    int total = 2 * R_BTN_W + BTN_GAP, x0 = (PANEL_X0 + PANEL_X1 - total) / 2;
+    return x0 + b * (R_BTN_W + BTN_GAP);
+}
+
+/* bouton visé dans la rangée du bas, ou -1 */
+static int r_button_hit(int x, int y) {
+    int b;
+    if (y < R_BTN_Y || y >= R_BTN_Y + BTN_H) return -1;
+    for (b = 0; b < 2; b++) if (x >= r_button_x(b) && x < r_button_x(b) + R_BTN_W) return b;
+    return -1;
+}
+
+static int r_press_button(void) {
+    if (page == PAGE_DONE) {
+        if (rbutton) return MENU_CLOSE;
+        if (done_ok) return MENU_OPEN_DIR;
+        page = PAGE_MAIN;                                  /* échec : retour au menu */
+        return MENU_STAY;
+    }
+    if (rbutton == 0) return MENU_REPORT;
+    page = PAGE_MAIN;
+    return MENU_STAY;
+}
+
+static int report_key(MenuKey k) {
+    if (page == PAGE_DONE) {
+        switch (k) {
+        case MK_LEFT: case MK_RIGHT: rbutton = k == MK_RIGHT; return MENU_STAY;
+        case MK_OK: return r_press_button();
+        case MK_BACK: page = PAGE_MAIN; return MENU_STAY;
+        default: return MENU_STAY;
+        }
+    }
+    switch (k) {
+    case MK_UP: rsel = (rsel + R_N - 1) % R_N; return MENU_STAY;
+    case MK_DOWN: rsel = (rsel + 1) % R_N; return MENU_STAY;
+    case MK_LEFT: case MK_RIGHT:
+        if (rsel == R_BTN) rbutton = k == MK_RIGHT;
+        else if (rsel == R_CRASH) settings.crash_report = k == MK_RIGHT;
+        return MENU_STAY;
+    case MK_OK:
+        if (rsel < BUG_COUNT) { rtype = rsel; rsel = R_COMMENT; }   /* type choisi : on passe au commentaire */
+        else if (rsel == R_COMMENT) rsel = R_BTN;
+        else if (rsel == R_CRASH) settings.crash_report ^= 1;
+        else return r_press_button();
+        return MENU_STAY;
+    case MK_ERASE: if (rsel == R_COMMENT) erase_char(); return MENU_STAY;
+    case MK_BACK: page = PAGE_MAIN; return MENU_STAY;
+    default: return MENU_STAY;
+    }
+}
+
+static int report_mouse(int x, int y, int down, int moved) {
+    int b = r_button_hit(x, y), row = -1;
+    if (page == PAGE_DONE) {
+        if (b >= 0) { if (moved) rbutton = b; if (down) { rbutton = b; return r_press_button(); } }
+        return MENU_STAY;
+    }
+    if (x >= PANEL_X0 + 20 && x < PANEL_X1 - 20) {
+        if (y >= R_TYPE_Y && y < R_TYPE_Y + BUG_COUNT * R_ROW_H) row = (y - R_TYPE_Y) / R_ROW_H;
+        else if (y >= R_FIELD_Y0 && y < R_FIELD_Y1) row = R_COMMENT;
+        else if (y >= R_CRASH_Y && y < R_CRASH_Y + ROW_H) row = R_CRASH;
+        else if (b >= 0) row = R_BTN;
+    }
+    if (row < 0) return MENU_STAY;
+    if (moved && row != R_COMMENT && rsel != R_COMMENT) rsel = row;   /* le survol ne quitte pas le champ en cours de saisie */
+    if (row == R_BTN && moved) rbutton = b;
+    if (!down) return MENU_STAY;
+    rsel = row;
+    if (row < BUG_COUNT) rtype = row;
+    else if (row == R_CRASH) settings.crash_report ^= 1;
+    else if (row == R_BTN) { rbutton = b; return r_press_button(); }
+    return MENU_STAY;
+}
+
+static void r_buttons(const char *a, const char *b) {
+    const char *lab[2] = {a, b};
+    int i;
+    for (i = 0; i < 2; i++) {
+        int x0 = r_button_x(i);
+        int on = (page == PAGE_DONE || rsel == R_BTN) && rbutton == i, tw = text_width(&font_normal, lab[i]);
+        if (on) round_rect(x0, R_BTN_Y, x0 + R_BTN_W, R_BTN_Y + BTN_H, BTN_H / 2, C_ACCENT, 255);
+        else outline_rect(x0, R_BTN_Y, x0 + R_BTN_W, R_BTN_Y + BTN_H, BTN_H / 2, 2, C_BORDER, 255);
+        text(&font_normal, x0 + (R_BTN_W - tw) / 2, R_BTN_Y + (BTN_H - font_normal.height) / 2, lab[i], on ? C_DARK : C_TEXT, 255);
+    }
+}
+
+static void r_hint(const char *hint) {
+    text(&font_small, (MENU_W - text_width(&font_small, hint)) / 2, PANEL_Y1 - 26, hint, C_MUTED, 255);
+}
+
+static void r_row_mark(int y0, int y1) {
+    round_rect(PANEL_X0 + 20, y0, PANEL_X1 - 20, y1, 10, C_ROW, 16);
+    round_rect(PANEL_X0 + 20, y0 + 9, PANEL_X0 + 24, y1 - 9, 2, C_ACCENT, 255);
+}
+
+/* texte sur plusieurs lignes : coupé aux espaces et aux séparateurs de dossier pour tenir dans w pixels */
+static int wrap_text(int x, int y, int w, const char *s, uint32_t rgb) {
+    char line[256];
+    while (*s) {
+        int n = 0, cut = 0;
+        while (s[n] && n < (int)sizeof line - 1) {
+            line[n] = s[n]; line[n + 1] = 0;
+            if (text_width(&font_small, line) > w) break;
+            if (s[n] == ' ' || s[n] == '\\' || s[n] == '/') cut = n + 1;
+            n++;
+        }
+        if (!s[n]) cut = n;
+        else if (!cut) cut = n > 0 ? n : 1;
+        memcpy(line, s, (size_t)cut); line[cut] = 0;
+        text(&font_small, x, y, line, rgb, 255);
+        s += cut;
+        y += font_small.height + 2;
+    }
+    return y;
+}
+
+static void report_draw(void) {
+    int i, fx0 = PANEL_X0 + 44, fx1 = PANEL_X1 - 44;
+    if (page == PAGE_DONE) {
+        int y = 140;
+        text(&font_title, PANEL_X0 + 44, PANEL_Y0 + 26, done_ok ? "Rapport écrit" : "Rapport non écrit", C_ACCENT, 255);
+        round_rect(PANEL_X0 + 44, 114, PANEL_X1 - 44, 116, 1, C_BORDER, 255);
+        if (done_ok) {
+            text(&font_small, fx0, y, "DOSSIER", C_MUTED, 255);
+            y = wrap_text(fx0, y + 26, fx1 - fx0, done_dir, C_TEXT) + 22;
+            text(&font_small, fx0, y, "CONTENU", C_MUTED, 255);
+            y = wrap_text(fx0, y + 26, fx1 - fx0, "rapport.txt (type, commentaire, lieu, positions, zones, réglages), "
+                          "jeu.bmp et ecran.bmp (captures), SAVEGM.99 (la partie à cet instant), settings.ini, "
+                          "memoire.bin (variables du jeu).", C_TEXT) + 22;
+            wrap_text(fx0, y, fx1 - fx0, "Pour signaler le bug, joindre ce dossier (ou un zip du dossier) au message. "
+                      "Rien n'a été envoyé.", C_MUTED);
+            r_buttons("Ouvrir le dossier", "Reprendre");
+        } else {
+            wrap_text(fx0, y, fx1 - fx0, "Le dossier des rapports n'a pas pu être créé ou écrit :", C_TEXT);
+            wrap_text(fx0, y + 30, fx1 - fx0, report_root(), C_MUTED);
+            r_buttons("Retour", "Reprendre");
+        }
+        r_hint("Flèches : choisir   ·   Entrée : valider   ·   Échap : retour");
+        return;
+    }
+    text(&font_title, PANEL_X0 + 44, PANEL_Y0 + 26, "Signaler un bug", C_ACCENT, 255);
+    round_rect(PANEL_X0 + 44, 114, PANEL_X1 - 44, 116, 1, C_BORDER, 255);
+    text(&font_small, fx0, 120, "TYPE", C_MUTED, 255);
+    for (i = 0; i < BUG_COUNT; i++) {
+        int y = R_TYPE_Y + i * R_ROW_H, cy = y + R_ROW_H / 2, on = i == rtype;
+        if (rsel == i) r_row_mark(y, y + R_ROW_H);
+        disc(fx0 + 9, cy, 9, on ? C_ACCENT : C_TRACK, 255);
+        if (on) disc(fx0 + 9, cy, 4, C_DARK, 255);
+        text(&font_normal, fx0 + 30, y + (R_ROW_H - font_normal.height) / 2, bug_types[i], on || rsel == i ? C_TEXT : C_MUTED, 255);
+    }
+    text(&font_small, fx0, R_FIELD_Y0 - 20, "COMMENTAIRE (FACULTATIF)", C_MUTED, 255);
+    {
+        int active = rsel == R_COMMENT, ty = (R_FIELD_Y0 + R_FIELD_Y1 - font_normal.height) / 2, w = fx1 - fx0 - 32;
+        const char *shown = comment;
+        round_rect(fx0, R_FIELD_Y0, fx1, R_FIELD_Y1, 10, C_DARK, 255);
+        outline_rect(fx0, R_FIELD_Y0, fx1, R_FIELD_Y1, 10, active ? 2.f : 1.5f, active ? C_ACCENT : C_BORDER, 255);
+        while (*shown && text_width(&font_normal, shown) > w) {             /* texte long : on montre la fin */
+            shown++;
+            while (((unsigned char)*shown & 0xc0) == 0x80) shown++;
+        }
+        if (*comment) {
+            int tw = text(&font_normal, fx0 + 16, ty, shown, C_TEXT, 255);
+            if (active) round_rect(fx0 + 18 + tw, ty + 4, fx0 + 20 + tw, ty + font_normal.height - 4, 1, C_ACCENT, 255);
+        } else {
+            if (active) round_rect(fx0 + 16, ty + 4, fx0 + 18, ty + font_normal.height - 4, 1, C_ACCENT, 255);
+            text(&font_normal, fx0 + 26, ty, "Ce qui se passe, ce qui était attendu...", C_TRACK, 255);
+        }
+    }
+    wrap_text(fx0, 444, fx1 - fx0, "Ajoutés automatiquement : le lieu, les positions, une capture d'écran et une "
+              "sauvegarde de la partie à cet instant. Rien n'est envoyé : le rapport reste dans un dossier de ce PC.", C_MUTED);
+    if (rsel == R_CRASH) r_row_mark(R_CRASH_Y, R_CRASH_Y + ROW_H);
+    text(&font_normal, fx0, R_CRASH_Y + (ROW_H - font_normal.height) / 2, "Rapport automatique si le jeu plante",
+         rsel == R_CRASH ? C_TEXT : C_MUTED, 255);
+    draw_switch(R_CRASH_Y, settings.crash_report, rsel == R_CRASH);
+    r_buttons("Écrire le rapport", "Annuler");
+    r_hint(menu_text_wanted() ? "Tapez le commentaire   ·   Entrée : suite   ·   Échap : retour"
+                              : "Flèches : choisir   ·   Entrée : valider   ·   Échap : retour");
 }

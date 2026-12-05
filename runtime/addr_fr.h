@@ -108,6 +108,17 @@
 #define ADR_DERNIERE_PARTIE       0x46821u     /* octet : dernière partie utilisée (NOFILES.DTA, octet 4) */
 #define TUCKER_PARTIE_TAILLE      2000         /* taille d'un SAVEGM.NN */
 #define TUCKER_PARTIE_OFS_LIEU    0x730        /* dword dans SAVEGM.NN : lieu de la partie */
+/* contenu d'un SAVEGM.NN (écrit par 0x25424) : dwords 0..299 = ADR_DRAPEAUX[i], 300..339 = [ADR_PARTIE_VARS2 + 4·i],
+ * 340..459 = [ADR_PARTIE_VARS3 + 4·i], puis à 0x730 lieu, 0x734 x et 0x738 y de Bud, 0x73c ADR_PARTIE_73C,
+ * 0x740 mot signé ADR_PARTIE_740 ; le reste n'est pas lu */
+#define ADR_PARTIE_VARS2          0x4b138u
+#define ADR_PARTIE_VARS3          0x4ae78u
+#define ADR_BUD_X                 0x43f0cu     /* dword */
+#define ADR_BUD_Y                 0x43f10u     /* dword */
+#define ADR_PARTIE_73C            0x4b688u     /* dword */
+#define ADR_PARTIE_740            0x4b68cu     /* mot signé */
+#define ADR_SOURIS_X              0x46880u     /* mot : souris du jeu, 320×200 */
+#define ADR_SOURIS_Y              0x46882u
 #define TUCKER_NOFILES_TAILLE     10           /* taille de NOFILES.DTA */
 
 /* ================================================================== INTRO.EXE */

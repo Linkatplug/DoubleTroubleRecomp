@@ -15,6 +15,7 @@
 #include "rt.h"
 #include "menu.h"
 #include "zones.h"
+#include "report.h"
 #include "gfx.h"
 #include "hd.h"
 #include "hd_sprites.h"
@@ -373,6 +374,7 @@ int host_init(int argc, char **argv) {
     else apply_display();
     init_mods();
     hds_init();
+    crash_install();                                      /* rapport si le jeu plante (debug.crash_report) */
     menu_draw_toast(ovl_px, "F12 : réglages");
     gfx_set_overlay(ovl_px, MENU_W, MENU_H);
     SDL_ShowCursor(SDL_DISABLE);                         /* le jeu dessine son propre curseur */
@@ -523,6 +525,29 @@ static void menu_render(void) {
     present(0.55f, 1.f);                                  /* dernière image du jeu, figée, sous un voile */
 }
 
+/* « Signaler un bug » validé : capture de l'image telle qu'avant le menu, puis dossier du rapport */
+static void write_report(void) {
+    int w, h, ok = 0;
+    float k;
+    uint8_t *rgb;
+    const char *dir;
+    out_size(&w, &h, &k);
+    rgb = w > 0 && h > 0 ? (uint8_t *)malloc((size_t)w * h * 3) : NULL;
+    if (rgb) ok = gfx_capture(w, h, settings.filter, game_h, rgb);
+    dir = report_write(menu_report_type(), menu_report_comment(), ok ? rgb : NULL, w, h, NULL);
+    free(rgb);
+    menu_report_done(dir);
+}
+
+static void open_folder(const char *dir) {
+    char url[800];
+    size_t i, n;
+    if (!dir || !*dir) return;
+    n = (size_t)snprintf(url, sizeof url, "file:///%s", dir);
+    for (i = 0; i < n && i < sizeof url; i++) if (url[i] == '\\') url[i] = '/';
+    SDL_OpenURL(url);
+}
+
 static void menu_modal(void) {
     uint64_t start = SDL_GetPerformanceCounter();
     int open = 1, dirty = 1, pmx = -1, pmy = -1;
@@ -537,6 +562,7 @@ static void menu_modal(void) {
     zones_held = 0;
     host_audio_lock(); audio_hold = 1; host_audio_unlock();
     SDL_ShowCursor(SDL_ENABLE);
+    SDL_StartTextInput();                                 /* commentaire du rapport de bug */
     while (open && !host_quit) {
         int r = 0;
         while (SDL_PollEvent(&e)) {
@@ -546,9 +572,15 @@ static void menu_modal(void) {
                 SDL_Scancode s = e.key.keysym.scancode;
                 dirty = 1;
                 if (is_fullscreen_key(&e.key)) { settings.fullscreen ^= 1; r |= MENU_DISPLAY; break; }
+                if (menu_text_wanted() && (s == SDL_SCANCODE_SPACE || s == SDL_SCANCODE_KP_2 || s == SDL_SCANCODE_KP_4 ||
+                                           s == SDL_SCANCODE_KP_6 || s == SDL_SCANCODE_KP_8))
+                    break;                                 /* saisie : le caractère arrive par SDL_TEXTINPUT */
                 switch (s) {
                 case SDL_SCANCODE_F12: if (!e.key.repeat) r |= MENU_CLOSE; break;
-                case SDL_SCANCODE_ESCAPE: if (!e.key.repeat) { r |= MENU_CLOSE; swallow_esc_up = 1; } break;
+                case SDL_SCANCODE_ESCAPE:                      /* page du rapport : retour ; sinon fermeture */
+                    if (!e.key.repeat) { int k = menu_key(MK_BACK); r |= k; if (k & MENU_CLOSE) swallow_esc_up = 1; }
+                    break;
+                case SDL_SCANCODE_BACKSPACE: r |= menu_key(MK_ERASE); break;
                 case SDL_SCANCODE_UP: case SDL_SCANCODE_KP_8: r |= menu_key(MK_UP); break;
                 case SDL_SCANCODE_DOWN: case SDL_SCANCODE_KP_2: case SDL_SCANCODE_TAB: r |= menu_key(MK_DOWN); break;
                 case SDL_SCANCODE_LEFT: case SDL_SCANCODE_KP_4: r |= menu_key(MK_LEFT); break;
@@ -570,7 +602,7 @@ static void menu_modal(void) {
                 menu_mouse_pos(e.button.x, e.button.y, &pmx, &pmy);
                 if (e.button.button == SDL_BUTTON_LEFT)
                     r |= menu_mouse(pmx, pmy, e.type == SDL_MOUSEBUTTONDOWN, e.type == SDL_MOUSEBUTTONUP, 0);
-                else if (e.button.button == SDL_BUTTON_RIGHT && e.type == SDL_MOUSEBUTTONDOWN) r |= MENU_CLOSE;
+                else if (e.button.button == SDL_BUTTON_RIGHT && e.type == SDL_MOUSEBUTTONDOWN) r |= menu_key(MK_BACK);
                 dirty = 1;
                 break;
             case SDL_MOUSEWHEEL:                               /* agit sur la rangée survolée */
@@ -578,15 +610,19 @@ static void menu_modal(void) {
                 dirty = 1;
                 break;
             case SDL_WINDOWEVENT: dirty = 1; break;
+            case SDL_TEXTINPUT: menu_text(e.text.text); dirty = 1; break;
             default: break;
             }
         }
+        if (r & MENU_REPORT) { write_report(); dirty = 1; }
+        if (r & MENU_OPEN_DIR) open_folder(menu_report_dir());
         if (r & MENU_DISPLAY) apply_display();
         if (r & MENU_QUIT) host_quit = 1;
         if (r & MENU_CLOSE) open = 0;
         if (dirty && open) { menu_render(); dirty = 0; }
         SDL_Delay(8);
     }
+    SDL_StopTextInput();
     settings_save(cfg_path);
     SDL_ShowCursor(SDL_DISABLE);
     host_audio_lock(); audio_hold = 0; host_audio_unlock();

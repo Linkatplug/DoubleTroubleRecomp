@@ -11,6 +11,7 @@
 #include <string.h>
 #include "cpu.h"
 #include "rt.h"
+#include "report.h"
 #include "recomp_tucker.h"
 #include "recomp_intro.h"
 
@@ -28,6 +29,7 @@ static int exit_code;
 
 void rt_fatal(const char *why) {
     fprintf(stderr, "arrêt : %s (esp=%08x ebp=%08x eax=%08x)\n", why, R(4), R(5), R(0));
+    crash_fatal(why);                                      /* rapport de bug, si l'hôte l'a activé */
     exit_code = 99;
     longjmp(exit_jmp, 1);
 }
