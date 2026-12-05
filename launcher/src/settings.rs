@@ -5,6 +5,8 @@
 use std::path::PathBuf;
 
 pub const FILTERS: [&str; 4] = ["nearest", "smooth", "xbr", "crt"];
+/// valeurs de la clé [game] walk_speed (même ordre que le menu F12)
+pub const WALK_SPEEDS: [&str; 3] = ["normal", "fast", "faster"];
 pub const VOLUMES: [&str; 4] = ["master_volume", "music_volume", "voice_volume", "sfx_volume"];
 
 #[derive(Clone, PartialEq)]
@@ -31,6 +33,10 @@ pub struct GameSettings {
     pub crash_report: bool,
     /// [game] sauvegarde automatique à chaque changement de lieu (SAVEGM.99)
     pub autosave: bool,
+    /// [game] un clic pendant une réplique la passe
+    pub skip_speech: bool,
+    /// [game] vitesse de marche de Bud : index dans WALK_SPEEDS (normale, × 1,5, × 2)
+    pub walk_speed: usize,
     pub vol: [u32; 4],
     pub mods_enabled: bool,
     /// dossier des mods ; vide = détection automatique par le jeu
@@ -58,6 +64,8 @@ impl Default for GameSettings {
             hotspots: true,
             crash_report: true,
             autosave: true,
+            skip_speech: true,
+            walk_speed: 1,
             vol: [100; 4],
             mods_enabled: true,
             mods_dir: String::new(),
@@ -135,6 +143,10 @@ impl GameSettings {
                 ("display", "wide_fill") => s.wide_fill = parse_bool(v).unwrap_or(s.wide_fill),
                 ("display", "hotspots") => s.hotspots = parse_bool(v).unwrap_or(s.hotspots),
                 ("game", "autosave") => s.autosave = parse_bool(v).unwrap_or(s.autosave),
+                ("game", "skip_speech") => s.skip_speech = parse_bool(v).unwrap_or(s.skip_speech),
+                ("game", "walk_speed") => {
+                    s.walk_speed = WALK_SPEEDS.iter().position(|w| w.eq_ignore_ascii_case(v)).unwrap_or(s.walk_speed)
+                }
                 ("debug", "crash_report") => s.crash_report = parse_bool(v).unwrap_or(s.crash_report),
                 ("mods", "enabled") => s.mods_enabled = parse_bool(v).unwrap_or(s.mods_enabled),
                 ("mods", "dir") => s.mods_dir = v.to_string(),
@@ -173,6 +185,8 @@ impl GameSettings {
             e.push(("audio", k, self.vol[i].to_string()));
         }
         e.push(("game", "autosave", b(self.autosave)));
+        e.push(("game", "skip_speech", b(self.skip_speech)));
+        e.push(("game", "walk_speed", WALK_SPEEDS[self.walk_speed.min(2)].to_string()));
         e.push(("debug", "crash_report", b(self.crash_report)));
         e.push(("mods", "enabled", b(self.mods_enabled)));
         e.push(("mods", "dir", self.mods_dir.clone()));

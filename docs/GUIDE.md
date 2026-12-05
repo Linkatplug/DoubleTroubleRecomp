@@ -162,6 +162,8 @@ Cliquez alors sur **Replier la configuration** (en bas à droite) : la page prin
   Par défaut la dernière jouée ; la liste en dessous permet d'en choisir une autre (avec sa
   miniature), et le launcher affiche sous **JOUER** la partie qui sera chargée.
 - **Affichage** : plein écran, filtre, format 4:3, synchronisation verticale, résolution de la fenêtre (1280 × 960, 1920 × 1080…).
+- **Jeu** : passer les dialogues au clic (un clic gauche coupe la réplique en cours), vitesse de marche de Bud
+  (normale, × 1,5 ou × 2, seulement quand il marche à votre demande).
 - **Volumes** : général, musique, voix, bruitages.
 - **JOUER** lance le jeu. Le launcher reste ouvert et se met à jour quand vous quittez la partie.
 

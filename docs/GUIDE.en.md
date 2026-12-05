@@ -157,6 +157,8 @@ time.
   one played by default; the list below lets you pick another one (with its thumbnail), and the
   launcher shows under **PLAY** which game will be loaded.
 - **Display**: full screen, filter, 4:3 format, vertical sync, window resolution (1280 × 960, 1920 × 1080…).
+- **Game**: skip dialogue lines with a click (a left click cuts the current line), Bud's walking speed
+  (normal, × 1.5 or × 2, only when he walks at your request).
 - **Volume**: master, music, voices, sound effects.
 - **PLAY** starts the game. The launcher stays open and refreshes when you quit.
 

@@ -2932,6 +2932,26 @@ impl App {
                             resolution_combo(ui, gs, screen, en);
                         });
                     });
+                egui::CollapsingHeader::new(RichText::new(tr("Jeu", "Game")).strong())
+                    .default_open(false)
+                    .show(ui, |ui| {
+                        ui.checkbox(&mut gs.skip_speech, tr("Passer les dialogues au clic", "Skip dialogue lines with a click")).on_hover_text(tr(
+                            "Un clic gauche pendant une réplique coupe la voix et fait disparaître la bulle. Ce clic ne lance pas d'action.",
+                            "A left click during a line cuts the voice and removes the speech bubble. That click starts no action.",
+                        ));
+                        ui.horizontal(|ui| {
+                            ui.label(tr("Vitesse de marche de Bud", "Bud's walking speed"));
+                            let names = if en { ["Normal", "× 1.5", "× 2"] } else { ["Normale", "× 1,5", "× 2"] };
+                            for (i, n) in names.iter().enumerate() {
+                                ui.selectable_value(&mut gs.walk_speed, i, *n);
+                            }
+                        })
+                        .response
+                        .on_hover_text(tr(
+                            "Seulement quand Bud marche à ta demande : les scènes, la musique et les voix gardent leur vitesse.",
+                            "Only when Bud walks at your request: cutscenes, music and voices keep their speed.",
+                        ));
+                    });
                 egui::CollapsingHeader::new(RichText::new(tr("Volumes", "Volume")).strong())
                     .default_open(false)
                     .show(ui, |ui| {

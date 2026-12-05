@@ -61,6 +61,8 @@ disabled=
 
 [game]
 autosave=1
+skip_speech=1
+walk_speed=fast
 
 [debug]
 crash_report=1
@@ -125,6 +127,8 @@ fade. The mod format is described in [MODS.en.md](MODS.en.md).
 | Key | Values | Default | Effect |
 |---|---|---|---|
 | `autosave` | `0` / `1` | `1` | Automatic save at each change of location, just before leaving the room (F12 menu, Jeu tab: « Sauvegarde automatique »; launcher: **Saved games** card) |
+| `skip_speech` | `0` / `1` | `1` | A left click during a line skips it: the voice is cut and the speech bubble disappears. That click isn't passed on to the game, so it starts no action. In the original game, a click during a line does nothing (F12 menu, Jeu tab: « Passer les dialogues au clic »; launcher: **Game**) |
+| `walk_speed` | `normal`, `fast`, `faster` | `fast` | Bud's walking speed: normal, × 1.5 or × 2. It only applies to moves the player asks for, not to cutscenes. While Bud walks, the whole game logic runs faster; music and voices don't change (F12 menu, Jeu tab: « Vitesse de marche de Bud »; launcher: **Game**) |
 
 The automatic save goes to `SAVEGM.99`, in the saves folder. It uses the game's format and goes through a temporary file, so a crash can't leave it half written. It isn't counted in `NOFILES.DTA`: the game's Load panel doesn't show it, and it replaces none of the player's games. To load it:
 
