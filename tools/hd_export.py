@@ -10,7 +10,7 @@ puis on les dépose dans mods/<nom_du_mod>/hd/ sous le même nom et le même dos
 
     --motif     images plein écran à exporter, liste séparée par des virgules -> SORTIE/LOC01.png
                 (défaut : LOC*, les décors des pièces, et les images fixes des cinématiques : CLIO1, MAP1,
-                NEWS1, PT1BAK…, voir CINEMATIQUES)
+                NEWS1, PT1BAK…, voir CINEMATIQUES, et la barre d'actions PANEL1, PANEL2)
     --sprites   fichiers SPRITES\*.SPR à exporter (défaut : tous) -> SORTIE/SPRITES/<NOM>.png, une planche
                 par fichier (puis <NOM>_P1.png… si elle déborde), images rangées comme le jeu les cherche
     --planches  planches de sprites PCX (Bud, objets, curseur…) -> SORTIE/SHEETS/<NOM>.png
@@ -286,6 +286,8 @@ def export_sheets(np, game, out, motif, scale):
 # Écartés : PT03A… ROCHPATH, PLATFORM (masques et chemins, jamais affichés).
 CINEMATIQUES = ("CLIO1,CLIO2,DICKDIGS,MAP1,MAP2,MEANW01,MEANW02,MEANW03,SOME01,SOME02,SOME03,NEWS1,NEWS2,"
                 "PAPER_3,PHOTO,MEMO,POSTIT,PROFNOTE,PARTSCR,PT1BAK,PT2BAK,PT3BAK,CONGRAT,CONGRATS")
+# Barre d'actions et panneau d'options : verbes en texte (PANEL1) et en icônes (PANEL2), copiés par bandes sous le décor.
+PANNEAUX = "PANEL1,PANEL2"
 
 
 def export_backgrounds(game, out, motif, scale):
@@ -412,7 +414,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("jeu")
     ap.add_argument("sortie")
-    ap.add_argument("--motif", default="LOC*," + CINEMATIQUES)
+    ap.add_argument("--motif", default="LOC*," + CINEMATIQUES + "," + PANNEAUX)
     ap.add_argument("--echelle", type=int, choices=(1, 2, 4), default=1)
     ap.add_argument("--sprites", nargs="?", const="*", metavar="MOTIF")
     ap.add_argument("--planches", nargs="?", const=SHEETS, metavar="MOTIF")

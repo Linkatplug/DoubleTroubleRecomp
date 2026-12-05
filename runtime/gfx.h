@@ -24,6 +24,13 @@ int gfx_hd_load(int part, const uint32_t *argb, int w, int h);   /* 0 si l'image
 /* état de l'image suivante : offset = colonne d'origine affichée à gauche ; tint = facteur de couleur (fondus) */
 void gfx_hd_frame(int active, int parts, int offset, const float tint[3]);
 
+/* Barre d'actions HD : planches PANEL1/PANEL2 (320×200 d'origine), dessinées par bandes de lignes sur le décor */
+#define GFX_PANELS 2
+#define GFX_PANEL_RUNS 12
+typedef struct { int y0, y1, sheet, src_y; } GfxRun;   /* lignes d'écran [y0, y1) ← planche, à partir de src_y */
+int gfx_panel_load(int sheet, const uint32_t *argb, int w, int h);   /* argb NULL : planche retirée */
+void gfx_panel_frame(int n, const GfxRun *runs, const float tint[3]); /* n = 0 : pas de barre HD */
+
 /* Sprites HD : une texture par image HD (planche de sprites), puis la liste des sprites de l'image suivante,
  * dessinés dans l'ordre sur le décor, sous l'image du jeu. */
 #define GFX_SPR_TEX 128                  /* textures de sprites chargées en même temps */

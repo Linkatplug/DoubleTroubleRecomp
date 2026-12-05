@@ -106,11 +106,13 @@ static const char *FS_HD = FS_HEAD
     "uniform sampler2D u_hd0, u_hd1, u_hd2, u_hd3;\n"
     "uniform float u_offset;\n"
     "uniform int u_parts;\n"
+    "uniform vec2 u_vrange;\n"            /* lignes de l'image affichées : (0, 1) pour un décor, une bande pour la barre */
     "void main() {\n"
     "    float gx = (v_uv.x * 320.0 + u_offset) / 320.0;\n"
+    "    float gy = mix(u_vrange.x, u_vrange.y, v_uv.y);\n"
     "    int i = clamp(int(floor(gx)), 0, u_parts - 1);\n"
-    "    vec2 uv = vec2(gx - float(i), v_uv.y);\n"
-    "    vec2 dx = dFdx(vec2(gx, v_uv.y)), dy = dFdy(vec2(gx, v_uv.y));\n"
+    "    vec2 uv = vec2(gx - float(i), gy);\n"
+    "    vec2 dx = dFdx(vec2(gx, gy)), dy = dFdy(vec2(gx, gy));\n"
     "    vec4 c;\n"
     "    if (i == 0) c = textureGrad(u_hd0, uv, dx, dy);\n"
     "    else if (i == 1) c = textureGrad(u_hd1, uv, dx, dy);\n"
@@ -244,6 +246,10 @@ static int game_w = 320, game_h = 200;
 static GLuint tex_hd[GFX_HD_PARTS];
 static int hd_w[GFX_HD_PARTS];
 static struct { int active, parts, offset; float tint[3]; } hd;
+static GLuint tex_panel[GFX_PANELS];
+static int panel_ok[GFX_PANELS], panel_n;
+static GfxRun panel_runs[GFX_PANEL_RUNS];
+static float panel_tint[3];
 /* sprites HD */
 static GLuint spr_tex[GFX_SPR_TEX], tex_mask;
 static int has_dxt;                      /* GL_EXT_texture_compression_s3tc */
@@ -355,6 +361,7 @@ void gfx_shutdown(void) {
     if (tex_ovl) glDeleteTextures(1, &tex_ovl);
     if (tex_xbr) glDeleteTextures(1, &tex_xbr);
     for (i = 0; i < GFX_HD_PARTS; i++) if (tex_hd[i]) glDeleteTextures(1, &tex_hd[i]);
+    for (i = 0; i < GFX_PANELS; i++) if (tex_panel[i]) glDeleteTextures(1, &tex_panel[i]);
     for (i = 0; i < GFX_SPR_TEX; i++) if (spr_tex[i]) glDeleteTextures(1, &spr_tex[i]);
     if (tex_mask) glDeleteTextures(1, &tex_mask);
     if (vao) p_glDeleteVertexArrays(1, &vao);
@@ -370,22 +377,42 @@ void gfx_set_overlay(const uint32_t *argb, int w, int h) {
     glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, w, h, GL_BGRA, GL_UNSIGNED_BYTE, argb);
 }
 
-int gfx_hd_load(int part, const uint32_t *argb, int w, int h) {
+/* image HD plein écran (décor, planche de la barre) → texture avec mipmaps ; 0 si trop grande */
+static int upload_hd(GLuint *tex, const uint32_t *argb, int w, int h) {
     GLint max = 0;
-    if (part < 0 || part >= GFX_HD_PARTS) return 0;
-    hd_w[part] = 0;
     glGetIntegerv(GL_MAX_TEXTURE_SIZE, &max);
     if (w > max || h > max) { fprintf(stderr, "[gfx] image HD %dx%d trop grande (max %d)\n", w, h, max); return 0; }
-    if (!tex_hd[part]) glGenTextures(1, &tex_hd[part]);
-    glBindTexture(GL_TEXTURE_2D, tex_hd[part]);
+    if (!*tex) glGenTextures(1, tex);
+    glBindTexture(GL_TEXTURE_2D, *tex);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
     glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_BGRA, GL_UNSIGNED_BYTE, argb);
     p_glGenerateMipmap(GL_TEXTURE_2D);
+    return 1;
+}
+
+int gfx_hd_load(int part, const uint32_t *argb, int w, int h) {
+    if (part < 0 || part >= GFX_HD_PARTS) return 0;
+    hd_w[part] = 0;
+    if (!upload_hd(&tex_hd[part], argb, w, h)) return 0;
     hd_w[part] = w;
     return 1;
+}
+
+int gfx_panel_load(int sheet, const uint32_t *argb, int w, int h) {
+    if (sheet < 0 || sheet >= GFX_PANELS) return 0;
+    panel_ok[sheet] = argb && upload_hd(&tex_panel[sheet], argb, w, h);
+    return panel_ok[sheet];
+}
+
+void gfx_panel_frame(int n, const GfxRun *runs, const float tint[3]) {
+    int i;
+    panel_n = 0;
+    for (i = 0; i < n && i < GFX_PANEL_RUNS; i++)
+        if (runs[i].sheet >= 0 && runs[i].sheet < GFX_PANELS && panel_ok[runs[i].sheet]) panel_runs[panel_n++] = runs[i];
+    for (i = 0; i < 3; i++) panel_tint[i] = tint ? tint[i] : 1.f;
 }
 
 void gfx_hd_frame(int active, int parts, int offset, const float tint[3]) {
@@ -411,9 +438,33 @@ static void draw_hd(GfxRect g, int out_h) {
     p_glActiveTexture(GL_TEXTURE0);
     p_glUniform1f(p_glGetUniformLocation(p->id, "u_offset"), (float)hd.offset);
     p_glUniform1i(p_glGetUniformLocation(p->id, "u_parts"), hd.parts);
+    p_glUniform2f(p_glGetUniformLocation(p->id, "u_vrange"), 0.f, 1.f);
     p_glUniform4f(p->color, hd.tint[0], hd.tint[1], hd.tint[2], 1.f);
     if (p->flip >= 0) p_glUniform1f(p->flip, 1.f);
     glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+}
+
+/* barre d'actions : chaque bande de lignes d'écran reçoit les lignes correspondantes de sa planche HD */
+static void draw_panel(GfxRect g, int out_h) {
+    const Prog *p = &prog[PG_HD];
+    GLint u_v = p_glGetUniformLocation(p->id, "u_vrange");
+    int i;
+    p_glUseProgram(p->id);
+    p_glActiveTexture(GL_TEXTURE0);
+    p_glUniform1i(p_glGetUniformLocation(p->id, "u_hd0"), 0);
+    p_glUniform1f(p_glGetUniformLocation(p->id, "u_offset"), 0.f);
+    p_glUniform1i(p_glGetUniformLocation(p->id, "u_parts"), 1);
+    p_glUniform4f(p->color, panel_tint[0], panel_tint[1], panel_tint[2], 1.f);
+    if (p->flip >= 0) p_glUniform1f(p->flip, 1.f);
+    for (i = 0; i < panel_n; i++) {
+        const GfxRun *r = &panel_runs[i];
+        int top = g.y + (int)((double)g.h * r->y0 / 200.0 + 0.5), bot = g.y + (int)((double)g.h * r->y1 / 200.0 + 0.5);
+        if (bot <= top) continue;
+        glBindTexture(GL_TEXTURE_2D, tex_panel[r->sheet]);
+        glViewport(g.x, out_h - bot, g.w, bot - top);
+        p_glUniform2f(u_v, (float)r->src_y / 200.f, (float)(r->src_y + r->y1 - r->y0) / 200.f);
+        glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+    }
 }
 
 int gfx_spr_tex_load(const uint32_t *argb, int w, int h) {
@@ -529,8 +580,9 @@ void gfx_draw(int out_w, int out_h, int filter, int game_aspect_h, float veil, f
     glClearColor(0, 0, 0, 1);
     glClear(GL_COLOR_BUFFER_BIT);
     if (target_fb) glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_FALSE);   /* copie pour le fondu : reste opaque */
-    if ((hd.active || spr_n) && filter != FILTER_CRT) {
+    if ((hd.active || panel_n || spr_n) && filter != FILTER_CRT) {
         if (hd.active) draw_hd(g, out_h);
+        if (panel_n) draw_panel(g, out_h);
         if (spr_n) draw_sprites(g, out_h);
         glEnable(GL_BLEND);    /* image du jeu par-dessus, transparente là où le décor ou un sprite HD la remplace */
         glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);

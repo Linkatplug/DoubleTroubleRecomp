@@ -153,6 +153,7 @@ static void apply_display(void) {
     }
     if (settings.vsync != done_vsync) SDL_GL_SetSwapInterval(settings.vsync ? 1 : 0);
     hd_set_enabled(settings.hd_pack && settings.hd_decors);
+    hd_set_panel_enabled(settings.hd_pack && settings.hd_panel);
     redraw = 1;
     done_scale = settings.window_scale; done_w = settings.window_width; done_h = settings.window_height;
     done_fmt = settings.aspect_43; done_full = settings.fullscreen;
@@ -288,6 +289,21 @@ static int load_hd_set(const HdFrame *f) {
     return 1;
 }
 
+/* planches HD de la barre d'actions ; rechargées quand hd.c en charge une nouvelle */
+static int panel_loaded_id = -1;
+
+static void load_panels(const HdFrame *f) {
+    int i;
+    for (i = 0; i < HD_PANELS; i++) {
+        int w = 0, h = 0;
+        const char *err = NULL;
+        uint32_t *img = f->panel_png[i] ? png_load(f->panel_png[i], &w, &h, &err) : NULL;
+        if (f->panel_png[i] && !img) fprintf(stderr, "[hd] %s : %s\n", f->panel_png[i], err ? err : "illisible");
+        gfx_panel_load(i, img, w, h);
+        free(img);
+    }
+}
+
 /* ------------------------------------------------------------------ cycle de vie */
 int host_init(int argc, char **argv) {
     int i;
@@ -372,7 +388,7 @@ void host_frame(void) {
     uint32_t pal[256];
     const uint8_t *src = M + VGA_BASE;
     float toast = 0;
-    int i, hd_on = 0, nspr;
+    int i, hd_on = 0, panel_on = 0, nspr;
     HdFrame hf = {0};
     if (full_wait) {                                      /* plein écran du démarrage : voir host_init */
         static uint64_t last, smooth;
@@ -393,16 +409,29 @@ void host_frame(void) {
         pal[i] = 0xff000000u | (r << 2 | r >> 4) << 16 | (g << 2 | g >> 4) << 8 | (b << 2 | b >> 4);
     }
     if (settings.filter != FILTER_CRT && hd_compose(src, vga_dac, mask, &hf)) {
-        if (hf.set_id != hd_loaded_id) { hd_loaded_id = hf.set_id; hd_loaded_ok = load_hd_set(&hf); }
-        hd_on = hd_loaded_ok;
+        if (hf.active && hf.set_id != hd_loaded_id) { hd_loaded_id = hf.set_id; hd_loaded_ok = load_hd_set(&hf); }
+        hd_on = hf.active && hd_loaded_ok;
+        if (hf.nruns && hf.panel_id != panel_loaded_id) { panel_loaded_id = hf.panel_id; load_panels(&hf); }
+        panel_on = hf.nruns > 0;
+        if (!hd_on && panel_on)                           /* décor non affiché en HD : seulement la barre */
+            for (i = 0; i < HD_PANEL_Y0 * 320; i++) mask[i] = 255;
     }
-    if (!hd_on) memset(mask, 255, sizeof mask);
+    if (!hd_on && !panel_on) memset(mask, 255, sizeof mask);
     nspr = hds_compose(src, vga_dac, mask, hd_on ? hf.bg : NULL, hf.bg_stride,
                        settings.filter != FILTER_CRT && settings.hd_pack && settings.hd_sprites);
-    if (hd_on || nspr) for (i = 0; i < 320 * 200; i++) px[i] = (pal[src[i]] & 0xffffffu) | (uint32_t)mask[i] << 24;
+    if (hd_on || panel_on || nspr) for (i = 0; i < 320 * 200; i++) px[i] = (pal[src[i]] & 0xffffffu) | (uint32_t)mask[i] << 24;
     else for (i = 0; i < 320 * 200; i++) px[i] = pal[src[i]];
     gfx_set_game(px, 320, 200);
     gfx_hd_frame(hd_on, hd_on ? hf.parts : 0, hd_on ? hf.offset : 0, hd_on ? hf.tint : NULL);
+    {
+        GfxRun runs[GFX_PANEL_RUNS];
+        int n = panel_on ? hf.nruns : 0;
+        for (i = 0; i < n && i < GFX_PANEL_RUNS; i++) {
+            runs[i].y0 = hf.runs[i].y0; runs[i].y1 = hf.runs[i].y1;
+            runs[i].sheet = hf.runs[i].sheet; runs[i].src_y = hf.runs[i].src_y;
+        }
+        gfx_panel_frame(n, runs, n ? hf.panel_tint : NULL);
+    }
     if (toast_t0) {                                       /* bulle « F12 : réglages » : 4 s, puis fondu d'1 s */
         double t = (double)(SDL_GetPerformanceCounter() - toast_t0) / (double)freq;
         if (t >= 5.0) toast_t0 = 0;
@@ -427,6 +456,7 @@ static void toggle_hd(void) {
         if (settings.filter != FILTER_CRT && gfx_snapshot(w, h, settings.filter, game_h)) fade_t0 = SDL_GetPerformanceCounter();
         settings.hd_pack ^= 1;
         hd_set_enabled(settings.hd_pack && settings.hd_decors);
+        hd_set_panel_enabled(settings.hd_pack && settings.hd_panel);
         settings_save(cfg_path);
         menu_draw_toast(ovl_px, settings.hd_pack ? "HD : activé (F10)" : "HD : désactivé (F10)");
     }

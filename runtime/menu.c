@@ -31,6 +31,7 @@ void settings_defaults(void) {
     settings.hd_pack = 1;
     settings.hd_decors = 1;
     settings.hd_sprites = 1;
+    settings.hd_panel = 1;
     settings.mods_enabled = 1;
     settings.mods_dir[0] = 0;
     settings.mods_disabled[0] = 0;
@@ -57,6 +58,7 @@ static const struct {
     {"display", "hd_pack", &settings.hd_pack, 0, 1, NULL},
     {"display", "hd_decors", &settings.hd_decors, 0, 1, NULL},
     {"display", "hd_sprites", &settings.hd_sprites, 0, 1, NULL},
+    {"display", "hd_panel", &settings.hd_panel, 0, 1, NULL},
     {"audio", "master_volume", &settings.vol[VOL_GENERAL], 0, 100, NULL},
     {"audio", "music_volume", &settings.vol[VOL_MUSIQUE], 0, 100, NULL},
     {"audio", "voice_volume", &settings.vol[VOL_VOIX], 0, 100, NULL},
@@ -424,13 +426,14 @@ static Item items[] = {
     {"Pack HD (mods)", IT_SWITCH, &settings.hd_pack, 0, 1, 1, NULL},
     {"     Décors HD", IT_SWITCH, &settings.hd_decors, 0, 1, 1, NULL},
     {"     Personnages et objets HD", IT_SWITCH, &settings.hd_sprites, 0, 1, 1, NULL},
+    {"     Barre d'actions HD", IT_SWITCH, &settings.hd_panel, 0, 1, 1, NULL},
     {NULL, IT_BUTTONS, NULL, 0, 1, 1, NULL},
 };
 #define N_ITEMS ((int)(sizeof items / sizeof items[0]))
 #define FIRST_DISPLAY 4
 #define ITEM_SCALE 5
 #define ITEM_HD 9
-#define ITEM_HD_LAST 11                  /* Décors HD, Personnages et objets HD : sous l'interrupteur du pack */
+#define ITEM_HD_LAST 12                  /* Décors, personnages et objets, barre d'actions : sous l'interrupteur du pack */
 
 static int sel, button, dragging = -1, last_mx = -1, last_my = -1;
 
@@ -439,7 +442,7 @@ static int sel, button, dragging = -1, last_mx = -1, last_my = -1;
 #define PANEL_X1 810
 #define PANEL_Y0 40
 #define PANEL_Y1 700
-#define ROW_H 34
+#define ROW_H 32
 #define CTRL_X0 (PANEL_X0 + 330)
 #define CTRL_X1 (PANEL_X1 - 44)
 #define SLIDER_X1 (CTRL_X1 - 84)
