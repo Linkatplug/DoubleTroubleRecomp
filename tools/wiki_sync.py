@@ -22,7 +22,7 @@ PAGES = {
     "ROADMAP.en.md": "Roadmap",
 }
 
-HOME = """<p align="center"><img src="{repo}/raw/branch/main/docs/images/titre-guide.png" alt="DoubleTroubleRecomp"></p>
+HOME = """<p align="center"><img src="{repo}/raw/branch/main/docs/images/logo-fr.png" alt="DoubleTroubleRecomp"></p>
 
 # DoubleTroubleRecomp
 

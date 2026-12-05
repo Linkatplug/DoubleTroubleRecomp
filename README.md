@@ -1,4 +1,4 @@
-# DoubleTroubleRecomp
+<p align="center"><img src="docs/images/logo-fr.png" alt="DoubleTroubleRecomp"></p>
 
 🇫🇷 **Français** · 🇺🇸 [English](README.en.md)
 
