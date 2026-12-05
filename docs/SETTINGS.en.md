@@ -59,6 +59,9 @@ enabled=1
 dir=
 disabled=
 
+[game]
+autosave=1
+
 [debug]
 crash_report=1
 ```
@@ -117,6 +120,17 @@ Mods are read at startup: a change to `[mods]` takes effect on the next launch. 
 `hd_sprites` and `hd_panel`, however, apply immediately from the F12 menu; the F10 key toggles `hd_pack` during play, with a
 fade. The mod format is described in [MODS.en.md](MODS.en.md).
 
+### `[game]`
+
+| Key | Values | Default | Effect |
+|---|---|---|---|
+| `autosave` | `0` / `1` | `1` | Automatic save at each change of location, just before leaving the room (F12 menu, Jeu tab: « Sauvegarde automatique »; launcher: **Saved games** card) |
+
+The automatic save goes to `SAVEGM.99`, in the saves folder. It uses the game's format and goes through a temporary file, so a crash can't leave it half written. It isn't counted in `NOFILES.DTA`: the game's Load panel doesn't show it, and it replaces none of the player's games. To load it:
+
+- during play: F12 menu, Jeu tab, « Charger la sauvegarde auto ». The line shows the saved location. The game leaves the current location as if through an exit and resumes the saved game;
+- at startup: `--charger 99` (the launcher's **Play** button on the automatic save, or **Resume my game** when it is the most recent).
+
 ### `[debug]`
 
 | Key | Values | Default | Effect |
@@ -149,7 +163,7 @@ Folder contents:
 | `rapport.txt` | Kind, comment, date and version, then:<br>- the place: location, scrolling, Bud's position, mouse, the location's clickable areas;<br>- the display settings;<br>- the active mods |
 | `jeu.bmp` | Game picture, 320 × 200, as it was before the menu opened |
 | `ecran.bmp` | Screenshot of the window, HD backgrounds and sprites included. Halved beyond 2560 pixels wide |
-| `SAVEGM.99` | The game at that moment, in the game's save format. To get back to the bug: copy it into the saves folder, then start with `--charger 99` (the launcher's **Replay** button does both) |
+| `SAVEGM.98` | The game at that moment, in the game's save format (98, so as not to overwrite the automatic save). To get back to the bug: copy it into the saves folder, then start with `--charger 98` (the launcher's **Replay** button does both) |
 | `settings.ini` | Settings at the time of the report |
 | `memoire.bin` | Game variables (128 KB), for analysis |
 | `plantage.dmp` | Crash only: Windows minidump |

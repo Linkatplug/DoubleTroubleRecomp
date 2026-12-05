@@ -371,6 +371,11 @@ It also lets you:
 - **open the folder**;
 - **play** a game: the yellow button starts the game straight on that save.
 
+**Automatic save**: the game also saves by itself when leaving each location, in `SAVEGM.99`, apart
+from your games (it never replaces them). It shows at the top of the card, framed in yellow, with its
+**Play** button. **Resume my game** picks it when it is more recent than your last game. A box on the
+card (or F12, Game tab) turns it off. Slot `SAVEGM.98` is used by the bug reports' **Replay** button.
+
 Loading at startup (that button and **Resume my game**) needs an engine that knows the `--charger`
 option: if the compiled game is older, the launcher says so; just rebuild it after updating the
 project.

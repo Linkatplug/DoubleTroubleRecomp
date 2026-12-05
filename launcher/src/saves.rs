@@ -16,11 +16,18 @@ pub struct Save {
 
 pub struct Listing {
     pub saves: Vec<Save>,
+    /// sauvegarde automatique du jeu (SAVEGM.99, écrite à chaque changement de lieu)
+    pub auto: Option<Save>,
     pub last_used: u32,
     pub backups: Vec<(String, PathBuf)>,
 }
 
 const NOFILES: &str = "NOFILES.DTA";
+
+/// emplacements réservés, hors des parties du joueur (ni comptés dans NOFILES.DTA, ni renumérotés) :
+/// 99 = sauvegarde automatique du jeu, 98 = partie d'un rapport de bug rejouée par le launcher
+pub const AUTO_SLOT: u32 = 99;
+pub const REPORT_SLOT: u32 = 98;
 
 fn slot_of(name: &str) -> Option<u32> {
     let up = name.to_ascii_uppercase();
@@ -37,12 +44,12 @@ pub fn backups_dir(dir: &Path) -> PathBuf {
 
 pub fn list(dir: &Path) -> Listing {
     let mut saves = Vec::new();
+    let mut auto = None;
     if let Ok(rd) = std::fs::read_dir(dir) {
         for e in rd.flatten() {
             let name = e.file_name().to_string_lossy().to_string();
             let Some(slot) = slot_of(&name) else { continue };
-            // 99 : sauvegarde d'un rapport de bug, rejouée par le launcher ; pas une partie du joueur
-            if slot >= 99 {
+            if slot >= REPORT_SLOT && slot != AUTO_SLOT {
                 continue;
             }
             let data = std::fs::read(e.path()).unwrap_or_default();
@@ -50,12 +57,12 @@ pub fn list(dir: &Path) -> Listing {
                 .get(0x730..0x734)
                 .map(|b| u32::from_le_bytes([b[0], b[1], b[2], b[3]]))
                 .unwrap_or(0);
-            saves.push(Save {
-                slot,
-                path: e.path(),
-                location,
-                modified: e.metadata().and_then(|m| m.modified()).ok(),
-            });
+            let save = Save { slot, path: e.path(), location, modified: e.metadata().and_then(|m| m.modified()).ok() };
+            if slot == AUTO_SLOT {
+                auto = Some(save);
+            } else {
+                saves.push(save);
+            }
         }
     }
     saves.sort_by_key(|s| s.slot);
@@ -69,7 +76,7 @@ pub fn list(dir: &Path) -> Listing {
         })
         .unwrap_or_default();
     backups.sort_by(|a, b| b.0.cmp(&a.0));
-    Listing { saves, last_used, backups }
+    Listing { saves, auto, last_used, backups }
 }
 
 /// fichiers du jeu présents dans `dir` (sauvegardes et NOFILES.DTA)
@@ -166,6 +173,25 @@ mod tests {
         let mut d = vec![0u8; 2000];
         d[0x730..0x734].copy_from_slice(&loc.to_le_bytes());
         d
+    }
+
+    #[test]
+    fn reserved_slots_stay_apart() {
+        let dir = std::env::temp_dir().join(format!("dtr-saves-auto-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("SAVEGM.01"), save(3)).unwrap();
+        std::fs::write(dir.join("SAVEGM.02"), save(9)).unwrap();
+        std::fs::write(dir.join("SAVEGM.98"), save(32)).unwrap();
+        std::fs::write(dir.join("SAVEGM.99"), save(15)).unwrap();
+        let l = list(&dir);
+        assert_eq!(l.saves.iter().map(|s| s.slot).collect::<Vec<_>>(), vec![1, 2]);
+        assert_eq!(l.auto.as_ref().map(|a| a.location), Some(15));
+        // supprimer une partie ne touche ni à la sauvegarde automatique ni à celle d'un rapport
+        delete(&dir, 1).unwrap();
+        assert!(dir.join("SAVEGM.98").is_file() && dir.join("SAVEGM.99").is_file());
+        assert_eq!(list(&dir).auto.map(|a| a.location), Some(15));
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

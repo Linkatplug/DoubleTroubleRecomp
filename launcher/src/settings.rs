@@ -29,6 +29,8 @@ pub struct GameSettings {
     pub hotspots: bool,
     /// [debug] rapport de bug écrit tout seul si le jeu plante
     pub crash_report: bool,
+    /// [game] sauvegarde automatique à chaque changement de lieu (SAVEGM.99)
+    pub autosave: bool,
     pub vol: [u32; 4],
     pub mods_enabled: bool,
     /// dossier des mods ; vide = détection automatique par le jeu
@@ -55,6 +57,7 @@ impl Default for GameSettings {
             wide_fill: true,
             hotspots: true,
             crash_report: true,
+            autosave: true,
             vol: [100; 4],
             mods_enabled: true,
             mods_dir: String::new(),
@@ -131,6 +134,7 @@ impl GameSettings {
                 ("display", "hd_panel") => s.hd_panel = parse_bool(v).unwrap_or(s.hd_panel),
                 ("display", "wide_fill") => s.wide_fill = parse_bool(v).unwrap_or(s.wide_fill),
                 ("display", "hotspots") => s.hotspots = parse_bool(v).unwrap_or(s.hotspots),
+                ("game", "autosave") => s.autosave = parse_bool(v).unwrap_or(s.autosave),
                 ("debug", "crash_report") => s.crash_report = parse_bool(v).unwrap_or(s.crash_report),
                 ("mods", "enabled") => s.mods_enabled = parse_bool(v).unwrap_or(s.mods_enabled),
                 ("mods", "dir") => s.mods_dir = v.to_string(),
@@ -168,6 +172,7 @@ impl GameSettings {
         for (i, k) in VOLUMES.iter().enumerate() {
             e.push(("audio", k, self.vol[i].to_string()));
         }
+        e.push(("game", "autosave", b(self.autosave)));
         e.push(("debug", "crash_report", b(self.crash_report)));
         e.push(("mods", "enabled", b(self.mods_enabled)));
         e.push(("mods", "dir", self.mods_dir.clone()));

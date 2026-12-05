@@ -380,6 +380,12 @@ Elle permet aussi de :
 - **ouvrir le dossier** ;
 - **jouer** une partie : le bouton jaune lance le jeu directement sur cette sauvegarde.
 
+**Sauvegarde automatique** : le jeu sauvegarde aussi tout seul en quittant chaque lieu, dans
+`SAVEGM.99`, à part de vos parties (il ne les remplace jamais). Elle apparaît en haut de la carte,
+encadrée de jaune, avec son bouton **Jouer**. **Reprendre ma partie** la choisit quand elle est plus
+récente que votre dernière partie. Une case de la carte (ou F12, onglet Jeu) la désactive.
+L'emplacement `SAVEGM.98` sert au bouton **Rejouer** des rapports de bug.
+
 Le chargement au démarrage (ce bouton et **Reprendre ma partie**) demande un moteur qui connaît
 l'option `--charger` : si le jeu compilé est plus ancien, le launcher le signale, et il suffit de le
 recompiler après la mise à jour du projet.

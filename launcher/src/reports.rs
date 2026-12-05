@@ -12,12 +12,9 @@ pub struct Report {
     pub kind: String,
     pub comment: String,
     pub location: Option<u32>,
-    /// la partie à cet instant (SAVEGM.99) : de quoi retomber sur le bug
+    /// la partie à cet instant (SAVEGM.98 ; SAVEGM.99 dans les premiers rapports) : de quoi retomber sur le bug
     pub save: Option<PathBuf>,
 }
-
-/// emplacement d'une sauvegarde de rapport dans le dossier des sauvegardes ; à part des parties du joueur
-pub const REPLAY_SLOT: u32 = 99;
 
 pub fn dir() -> Option<PathBuf> {
     crate::settings::path().and_then(|p| p.parent().map(|d| d.join("rapports")))
@@ -53,13 +50,13 @@ pub fn list_in(d: &Path) -> Vec<Report> {
                     let path = e.path();
                     let text = std::fs::read_to_string(path.join("rapport.txt")).ok()?;
                     let name = e.file_name().to_string_lossy().to_string();
-                    let save = path.join("SAVEGM.99");
+                    let save = ["SAVEGM.98", "SAVEGM.99"].iter().map(|n| path.join(n)).find(|p| p.is_file());
                     Some(Report {
                         date: pretty_date(&name),
                         kind: field(&text, "Type").unwrap_or("?").to_string(),
                         comment: field(&text, "Commentaire").filter(|c| *c != "(aucun)").unwrap_or("").to_string(),
                         location: field(&text, "Lieu").and_then(|l| l.parse().ok()),
-                        save: save.is_file().then_some(save),
+                        save,
                         path,
                     })
                 })
@@ -120,7 +117,7 @@ mod tests {
             "Rapport de bug - DoubleTroubleRecomp\n\nType        : Graphismes HD\nCommentaire : (aucun)\n\nOù\nLieu        : 32\n",
         )
         .unwrap();
-        std::fs::write(r.join("SAVEGM.99"), [0u8; 2000]).unwrap();
+        std::fs::write(r.join("SAVEGM.98"), [0u8; 2000]).unwrap();
         let l = list_in(&base);
         assert_eq!(l.len(), 1);
         assert_eq!(l[0].date, "2026-12-05 13:45");

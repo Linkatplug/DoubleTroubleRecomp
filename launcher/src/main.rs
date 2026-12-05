@@ -999,7 +999,7 @@ impl App {
             log: Vec::new(),
             show_log: false,
             config_open: None,
-            saves: saves::Listing { saves: Vec::new(), last_used: 0, backups: Vec::new() },
+            saves: saves::Listing { saves: Vec::new(), auto: None, last_used: 0, backups: Vec::new() },
             save_confirm: None,
             restore_confirm: None,
             save_msg: None,
@@ -1794,6 +1794,8 @@ impl App {
             .map(|s| (s.slot, s.location, s.modified.map(|m| stamp(m, false)).unwrap_or_default()))
             .collect();
         let thumbs: Vec<Option<egui::TextureHandle>> = rows.iter().map(|r| self.thumb(r.1)).collect();
+        let auto = self.saves.auto.as_ref().map(|a| (a.location, a.modified.map(|m| stamp(m, false)).unwrap_or_default()));
+        let auto_tex = auto.as_ref().and_then(|a| self.thumb(a.0));
         let last = self.saves.last_used;
         let backups = self.saves.backups.clone();
         let confirm = self.save_confirm;
@@ -1803,10 +1805,40 @@ impl App {
         let mut act: Option<SaveAct> = None;
         card(ui, |ui| {
             title(ui, tr("Sauvegardes", "Saved games"));
-            if rows.is_empty() {
+            if rows.is_empty() && auto.is_none() {
                 ui.label(RichText::new(tr("Aucune sauvegarde pour l'instant.", "No saved game yet.")).weak());
             }
             ui.add_enabled_ui(!running, |ui| {
+                // sauvegarde automatique du jeu (SAVEGM.99) : à part des parties, ni supprimable ni renumérotée
+                if let Some((loc, date)) = &auto {
+                    ui.horizontal(|ui| {
+                        let (r, _) = ui.allocate_exact_size(egui::vec2(96.0, 50.0), egui::Sense::hover());
+                        match &auto_tex {
+                            Some(t) => paint_cover(ui.painter(), r, t, 1.0, 0.0),
+                            None => {
+                                ui.painter().rect_filled(r, CornerRadius::ZERO, CARD_DARK);
+                            }
+                        }
+                        ui.painter().rect_stroke(r, CornerRadius::ZERO, Stroke::new(1.5, ACCENT), egui::StrokeKind::Inside);
+                        ui.vertical(|ui| {
+                            ui.label(RichText::new(tr("Sauvegarde automatique", "Automatic save")).strong().color(ACCENT));
+                            ui.label(RichText::new(format!("{} {loc} · {date}", tr("Lieu", "Location"))).weak());
+                        });
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            if can_play
+                                && ui
+                                    .add(egui::Button::new(RichText::new(tr("Jouer", "Play")).strong().color(Color32::BLACK)).fill(ACCENT))
+                                    .on_hover_text(tr(
+                                        "Reprend là où le jeu a sauvegardé tout seul, au dernier changement de lieu.",
+                                        "Resumes where the game saved by itself, at the last change of location.",
+                                    ))
+                                    .clicked()
+                            {
+                                act = Some(SaveAct::Play(saves::AUTO_SLOT));
+                            }
+                        });
+                    });
+                }
                 for ((slot, loc, date), tex) in rows.iter().zip(&thumbs) {
                     ui.horizontal(|ui| {
                         let (r, _) = ui.allocate_exact_size(egui::vec2(96.0, 50.0), egui::Sense::hover());
@@ -1857,6 +1889,11 @@ impl App {
                         act = Some(SaveAct::OpenFolder);
                     }
                 });
+                ui.checkbox(&mut self.gs.autosave, tr("Sauvegarde automatique à chaque changement de lieu", "Automatic save at each change of location"))
+                    .on_hover_text(tr(
+                        "Le jeu sauvegarde tout seul en quittant chaque lieu, à part de vos parties (il ne les remplace jamais). Aussi dans F12, onglet Jeu.",
+                        "The game saves by itself when leaving each location, apart from your saves (it never replaces them). Also in F12, Game tab.",
+                    ));
                 if !backups.is_empty() {
                     egui::CollapsingHeader::new(format!("{} ({})", tr("Copies de sécurité", "Backups"), backups.len()))
                         .id_salt("backups")
@@ -1898,11 +1935,11 @@ impl App {
         let en = self.cfg.lang == Lang::En;
         let tr = |fr: &'static str, e: &'static str| if en { e } else { fr };
         const SHOWN: usize = 5;
-        let rows: Vec<(PathBuf, String, String, String, Option<u32>, bool)> = self
+        let rows: Vec<(PathBuf, String, String, String, Option<u32>, Option<PathBuf>)> = self
             .reports
             .iter()
             .take(SHOWN)
-            .map(|r| (r.path.clone(), r.date.clone(), r.kind.clone(), r.comment.clone(), r.location, r.save.is_some()))
+            .map(|r| (r.path.clone(), r.date.clone(), r.kind.clone(), r.comment.clone(), r.location, r.save.clone()))
             .collect();
         let more = self.reports.len().saturating_sub(SHOWN);
         let thumbs: Vec<Option<egui::TextureHandle>> = rows.iter().map(|r| r.4.and_then(|l| self.thumb(l))).collect();
@@ -1978,17 +2015,17 @@ impl App {
                             {
                                 act = Some(Act::Zip(path.clone()));
                             }
-                            if *has_save
-                                && can_play
-                                && ui
+                            if let (Some(save), true) = (has_save, can_play) {
+                                if ui
                                     .add(egui::Button::new(RichText::new(tr("Rejouer", "Replay")).strong().color(Color32::BLACK)).fill(ACCENT))
                                     .on_hover_text(tr(
                                         "Lance le jeu sur la partie enregistrée par le rapport, au moment du bug.",
                                         "Starts the game on the save stored by the report, at the moment of the bug.",
                                     ))
                                     .clicked()
-                            {
-                                act = Some(Act::Replay(path.clone()));
+                                {
+                                    act = Some(Act::Replay(save.clone()));
+                                }
                             }
                         }
                     });
@@ -2013,16 +2050,17 @@ impl App {
         let Some(a) = act else { return };
         match a {
             Act::Replay(path) => {
-                // la partie du rapport va dans l'emplacement 99 des sauvegardes (caché de la liste), puis --charger 99
+                // la partie du rapport va dans l'emplacement 98 des sauvegardes (réservé, caché de la liste ; le 99
+                // est la sauvegarde automatique du jeu, à ne pas écraser), puis --charger 98
                 let Some(dir) = self.saves_dir() else { return };
                 let _ = std::fs::create_dir_all(&dir);
-                let dst = dir.join(format!("SAVEGM.{}", reports::REPLAY_SLOT));
-                match std::fs::copy(path.join("SAVEGM.99"), &dst) {
+                let dst = dir.join(format!("SAVEGM.{}", saves::REPORT_SLOT));
+                match std::fs::copy(&path, &dst) {
                     Ok(_) => {
                         self.report_msg = None;
-                        self.play_slot(Some(reports::REPLAY_SLOT));
+                        self.play_slot(Some(saves::REPORT_SLOT));
                     }
-                    Err(e) => self.report_msg = Some((false, format!("SAVEGM.99 : {e}"))),
+                    Err(e) => self.report_msg = Some((false, format!("{} : {e}", path.display()))),
                 }
             }
             Act::Zip(path) => {
@@ -2170,14 +2208,35 @@ impl App {
             return None;
         }
         let s = &self.saves.saves;
+        let auto = self.saves.auto.as_ref();
         let has = |n: u32| n != 0 && s.iter().any(|x| x.slot == n);
+        if self.cfg.resume_slot == saves::AUTO_SLOT && auto.is_some() {
+            return Some(saves::AUTO_SLOT);
+        }
         if has(self.cfg.resume_slot) {
             return Some(self.cfg.resume_slot);
         }
-        if has(self.saves.last_used) {
-            return Some(self.saves.last_used);
+        // « la dernière jouée » : la partie du joueur, sauf si la sauvegarde automatique est plus récente
+        // (elle suit la partie lieu après lieu : c'est là qu'on s'est arrêté)
+        let player = if has(self.saves.last_used) {
+            s.iter().find(|x| x.slot == self.saves.last_used)
+        } else {
+            s.iter().max_by_key(|x| x.modified)
+        };
+        match (player, auto) {
+            (Some(p), Some(a)) if a.modified > p.modified => Some(saves::AUTO_SLOT),
+            (Some(p), _) => Some(p.slot),
+            (None, Some(_)) => Some(saves::AUTO_SLOT),
+            (None, None) => None,
         }
-        s.iter().max_by_key(|x| x.modified).map(|x| x.slot)
+    }
+
+    /// lieu d'une sauvegarde, emplacement réservé de la sauvegarde automatique compris
+    fn save_location(&self, slot: u32) -> u32 {
+        if slot == saves::AUTO_SLOT {
+            return self.saves.auto.as_ref().map(|a| a.location).unwrap_or(0);
+        }
+        self.saves.saves.iter().find(|s| s.slot == slot).map(|s| s.location).unwrap_or(0)
     }
 
     fn play(&mut self) {
@@ -2767,7 +2826,7 @@ impl App {
             )).color(ACCENT).small());
             return;
         }
-        if self.saves.saves.is_empty() {
+        if self.saves.saves.is_empty() && self.saves.auto.is_none() {
             ui.label(RichText::new(tr("Aucune sauvegarde : la partie commencera depuis le début.", "No saved game: the game will start from the beginning.")).weak().small());
             return;
         }
@@ -2775,13 +2834,18 @@ impl App {
         let name = |slot: u32, loc: u32| {
             if slot == 0 {
                 tr("La dernière jouée", "The last one played").to_string()
+            } else if slot == saves::AUTO_SLOT {
+                format!("{} · {} {loc}", tr("Sauvegarde automatique", "Automatic save"), tr("lieu", "location"))
             } else if en {
                 format!("Save {slot} · location {loc}")
             } else {
                 format!("Partie {slot} · lieu {loc}")
             }
         };
-        let rows: Vec<(u32, u32)> = self.saves.saves.iter().map(|s| (s.slot, s.location)).collect();
+        let mut rows: Vec<(u32, u32)> = self.saves.saves.iter().map(|s| (s.slot, s.location)).collect();
+        if let Some(a) = &self.saves.auto {
+            rows.insert(0, (a.slot, a.location));
+        }
         let target = self.resume_target();
         let target_loc = rows.iter().find(|r| Some(r.0) == target).map(|r| r.1);
         let tex = target_loc.and_then(|l| self.thumb(l));
@@ -2891,8 +2955,14 @@ impl App {
             if !c.built && c.done {
                 ui.label(RichText::new(tr("Compilez d'abord le jeu (étape 3).", "Build the game first (step 3).")).color(BAD));
             } else if let (Some(n), true, false) = (self.resume_target(), c.can_load, self.game_running) {
-                let loc = self.saves.saves.iter().find(|s| s.slot == n).map(|s| s.location).unwrap_or(0);
-                ui.label(RichText::new(if en { format!("Starts on save {n} (location {loc}).") } else { format!("Démarre sur la partie {n} (lieu {loc}).") }).color(ACCENT));
+                let loc = self.save_location(n);
+                let text = match (n == saves::AUTO_SLOT, en) {
+                    (true, false) => format!("Démarre sur la sauvegarde automatique (lieu {loc})."),
+                    (true, true) => format!("Starts on the automatic save (location {loc})."),
+                    (false, false) => format!("Démarre sur la partie {n} (lieu {loc})."),
+                    (false, true) => format!("Starts on save {n} (location {loc})."),
+                };
+                ui.label(RichText::new(text).color(ACCENT));
             } else if let Some(code) = self.last_exit.filter(|&c| c != 0) {
                 ui.label(RichText::new(format!("{} {code}", tr("Le jeu s'est arrêté avec le code", "The game stopped with code"))).color(BAD));
             } else {
