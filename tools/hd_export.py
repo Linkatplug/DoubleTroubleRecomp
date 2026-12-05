@@ -6,7 +6,7 @@ puis on les dépose dans mods/<nom_du_mod>/hd/ sous le même nom et le même dos
 
     python tools/hd_export.py DOSSIER_DU_JEU DOSSIER_SORTIE [--motif MOTIF[,MOTIF…]] [--echelle 1|2|4]
                               [--sprites [MOTIF]] [--planches [MOTIF]] [--sans-decors]
-                              [--upscayl [MODELE]] [--upscayl-bin CHEMIN]
+                              [--upscayl [MODELE]] [--upscayl-bin CHEMIN] [--reparer]
 
     --motif     images plein écran à exporter, liste séparée par des virgules -> SORTIE/LOC01.png
                 (défaut : LOC*, les décors des pièces, et les images fixes des cinématiques : CLIO1, MAP1,
@@ -21,10 +21,14 @@ puis on les dépose dans mods/<nom_du_mod>/hd/ sous le même nom et le même dos
     --upscayl   agrandit ×4 avec Upscayl (Real-ESRGAN) s'il est installé ; modèle par défaut
                 digital-art-4x (autres : ultrasharp-4x, remacri-4x, high-fidelity-4x, upscayl-standard-4x…)
     --upscayl-bin  chemin de upscayl-bin.exe s'il n'est pas trouvé tout seul
+    --reparer   refait seulement les images vides (entièrement transparentes) d'un pack existant :
+                Upscayl en rend parfois sans signaler d'erreur ; elles sont désormais détectées et
+                reprises avec des tuiles plus petites, sinon retirées (le jeu garde alors l'original)
 
 Exemples :
     python tools/hd_export.py ..\extracted\iso\TUCKER mods\hd_upscayl\hd --upscayl
     python tools/hd_export.py ..\extracted\iso\TUCKER mods\hd_upscayl\hd --sans-decors --sprites A01_* --planches --upscayl
+    python tools/hd_export.py ..\extracted\iso\TUCKER mods\hd_upscayl\hd --reparer --upscayl
 
 Décors : seules les images plein écran 320×200 servent, les autres sont ignorées. Sprites et planches sont
 transparents (indice 0) ; la couleur des pixels transparents est prolongée depuis les bords pour éviter un
@@ -336,21 +340,51 @@ def run_upscayl(upscayl, models, model, src, dst):
                               stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True, errors="replace")
 
     def done(f):
+        # Upscayl rend parfois une image entièrement transparente sans signaler d'erreur
+        # (planches larges, alpha) : elle compte comme ratée si l'image source ne l'est pas
         o = os.path.join(dst, f)
-        return os.path.exists(o) and os.path.getmtime(o) >= os.path.getmtime(os.path.join(src, f))
+        return (os.path.exists(o) and os.path.getmtime(o) >= os.path.getmtime(os.path.join(src, f))
+                and (not png_empty(o) or png_empty(os.path.join(src, f))))
 
     r = run(src, dst, 256)
     missing = [f for f in pngs if not done(f)]
-    if r.returncode != 0 or missing:                      # reprise image par image, tuiles plus petites
-        print("Upscayl : %d image(s) à reprendre une par une" % len(missing))
+    for tile in (128, 64):                                # reprise image par image, tuiles plus petites
+        if not missing:
+            break
+        print("Upscayl : %d image(s) à reprendre une par une (tuiles de %d)" % (len(missing), tile))
         for f in missing:
-            run(os.path.join(src, f), os.path.join(dst, f), 128)
+            run(os.path.join(src, f), os.path.join(dst, f), tile)
         missing = [f for f in pngs if not done(f)]
-        if missing:
-            print("Upscayl a échoué pour %d image(s) : %s" % (len(missing), ", ".join(missing[:20])))
-            if r.stderr:
-                print(r.stderr[-1000:])
+    if missing:
+        for f in missing:                                 # pas d'image vide dans le pack : le jeu garde l'original
+            try:
+                os.remove(os.path.join(dst, f))
+            except OSError:
+                pass
+        print("Upscayl a échoué pour %d image(s) (non copiées, le jeu garde l'original) : %s"
+              % (len(missing), ", ".join(missing[:20]) + (" …" if len(missing) > 20 else "")))
+        if r.stderr:
+            print(r.stderr[-1000:])
     return len(pngs) - len(missing)
+
+
+def png_empty(path):
+    """Vrai si les données image d'un PNG sont toutes nulles (noir transparent), octets de filtre exceptés."""
+    try:
+        d = open(path, "rb").read()
+        i, idat, h = 8, [], 0
+        while i < len(d):
+            n, t = struct.unpack(">I4s", d[i:i + 8])
+            if t == b"IHDR":
+                h = struct.unpack(">I", d[i + 12:i + 16])[0]
+            elif t == b"IDAT":
+                idat.append(d[i + 8:i + 8 + n])
+            i += 12 + n
+        raw = zlib.decompress(b"".join(idat))
+    except (OSError, struct.error, zlib.error):
+        return False
+    st = len(raw) // h if h else 0
+    return st > 0 and not any(raw[y * st + 1:(y + 1) * st].strip(b"\0") for y in range(h))
 
 
 def main():
@@ -364,11 +398,29 @@ def main():
     ap.add_argument("--sans-decors", action="store_true")
     ap.add_argument("--upscayl", nargs="?", const="digital-art-4x", metavar="MODELE")
     ap.add_argument("--upscayl-bin")
+    ap.add_argument("--reparer", action="store_true")
     a = ap.parse_args()
     try:
         sys.stdout.reconfigure(errors="replace")
     except AttributeError:
         pass
+    if a.reparer:                                         # seulement les images vides du pack existant
+        vides = {}
+        for sub in ("", "SPRITES", "SHEETS"):
+            d = os.path.join(a.sortie, sub)
+            if os.path.isdir(d):
+                vides[sub] = sorted(f[:-4].upper() for f in os.listdir(d)
+                                    if f.lower().endswith(".png") and png_empty(os.path.join(d, f)))
+        spr = sorted({re.sub(r"_P\d+$", "", n) for n in vides.get("SPRITES", [])})
+        a.sprites = ",".join(spr) or None
+        a.planches = ",".join(vides.get("SHEETS", [])) or None
+        a.motif = ",".join(vides.get("", []))
+        a.sans_decors = not a.motif
+        n = sum(len(v) for v in vides.values())
+        if not n:
+            print("Aucune image vide dans %s" % a.sortie)
+            return
+        print("%d image(s) vide(s) à refaire : %s" % (n, ", ".join(spr + vides.get("SHEETS", []) + vides.get("", []))[:400]))
     np = None
     if a.sprites or a.planches:
         try:

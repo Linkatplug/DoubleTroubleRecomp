@@ -101,7 +101,7 @@ Les sprites (personnages, objets, curseur) sont dessinés par le jeu à partir d
 4. Un objet dessiné avec son propre fond (rectangle opaque) rend au décor HD la partie de ce fond qui a la couleur du décor d'origine.
 5. Les images HD sont lues et compressées (DXT5) par un fil de chargement : un sprite qui apparaît est dessiné en basse résolution le temps du chargement (quelques dizaines de millisecondes), sans à-coup. Les planches les moins récemment vues sont libérées au-delà de 48 Mo de textures.
 
-Un sprite sans image HD reste tel que le jeu l'a dessiné. Une image HD dont la taille ne correspond pas à l'export (autre mise en page) est ignorée, avec un message « à réexporter » dans le journal.
+Un sprite sans image HD reste tel que le jeu l'a dessiné. Une image HD dont la taille ne correspond pas à l'export (autre mise en page) est ignorée, avec un message « à réexporter » dans le journal. Une image HD entièrement transparente (Upscayl en produit parfois sans signaler d'erreur) est ignorée de même, et un sprite dont la région HD est vide à plus de 40 % garde son image d'origine : un personnage ne disparaît plus.
 
 ### Créer les sprites HD
 
@@ -115,6 +115,7 @@ python tools/hd_export.py ..\extracted\iso\TUCKER mods\hd_upscayl\hd --sans-deco
 - Les pixels transparents sont exportés avec la couleur de leurs voisins, pour que l'agrandissement ne fasse pas de liseré sombre ; le canal alpha garde la transparence.
 - Il faut `numpy` (`pip install numpy`).
 - **Utilisez le même modèle Upscayl que pour les décors**, dans le même mod : deux modèles différents n'agrandissent pas les couleurs de la même façon, et le fond des objets se verrait en rectangle sur le décor.
+- Upscayl rend parfois une image entièrement transparente (souvent sur un gros lot, faute de mémoire vidéo). `hd_export.py` les détecte, les reprend une par une avec des tuiles plus petites, et retire celles qui restent vides. Pour un pack créé avant cette vérification, `--reparer` refait seulement les images vides : `python tools/hd_export.py ..\extracted\iso\TUCKER mods\hd_upscayl\hd --reparer --upscayl` (même modèle que le pack).
 - Les planches d'objets ont leur propre palette, différente de celle des pièces : l'agrandissement est fait avec cette palette, puis corrigé en jeu. Le résultat est fidèle pour les couleurs, un peu moins pour les contours des objets dont la palette diffère beaucoup.
 
 ## Pour le launcher
