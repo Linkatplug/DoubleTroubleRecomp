@@ -10,6 +10,7 @@ name = "DoubleTroubleLauncher"
 path = "src/main.rs"
 
 [dependencies]
+png = "0.18"
 eframe = { version = "0.38", default-features = false, features = ["glow", "default_fonts", "clipboard", "links"] }
 
 [profile.release]

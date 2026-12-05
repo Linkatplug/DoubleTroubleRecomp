@@ -189,6 +189,23 @@ fn crt(s: &Src, u: f32, v: f32, px_x: usize, ow: usize) -> [f32; 3] {
     col.map(|x| (x * 1.35 * edge).clamp(0.0, 1.0).sqrt())
 }
 
+/// zone (x0, y0, cw, ch), en coordonnées 320×200, d'un décor HD de n'importe quelle taille, rééchantillonnée
+/// en `ow`×`oh` (interpolation bilinéaire, comme le rendu du jeu pour la couche HD)
+pub fn render_hd(hd: &crate::art::Rgba, x0: f32, y0: f32, cw: f32, ch: f32, ow: usize, oh: usize) -> Vec<u8> {
+    let s = hd.w as f32 / 320.0;
+    let src = Src::crop(&hd.px, hd.w, 0, 0, hd.w, hd.h);
+    let mut out = Vec::with_capacity(ow * oh * 4);
+    for py in 0..oh {
+        let v = ((y0 + ch * (py as f32 + 0.5) / oh as f32) * s) / hd.h as f32;
+        for px in 0..ow {
+            let u = ((x0 + cw * (px as f32 + 0.5) / ow as f32) * s) / hd.w as f32;
+            let c = src.bilinear(u, v);
+            out.extend_from_slice(&[(c[0] * 255.0 + 0.5) as u8, (c[1] * 255.0 + 0.5) as u8, (c[2] * 255.0 + 0.5) as u8, 255]);
+        }
+    }
+    out
+}
+
 /// rend `src` en `ow`×`oh` pixels avec le filtre `filter` (0 net, 1 lissé, 2 xBR, 3 CRT) ; RGBA 8 bits
 pub fn render(src: &Src, filter: usize, ow: usize, oh: usize) -> Vec<u8> {
     let mut out = Vec::with_capacity(ow * oh * 4);
@@ -222,7 +239,7 @@ mod tests {
     fn dump_filters() {
         let (Ok(game), Ok(out)) = (std::env::var("DTR_GAME"), std::env::var("DTR_OUT")) else { return };
         let imgs = crate::art::backdrops(std::path::Path::new(&game));
-        let img = &imgs[0];
+        let img = &imgs[0].1;
         let (ow, oh) = (480usize, 252usize);
         let (cw, ch) = (ow / 4, (oh as f32 / 4.8) as usize);
         let src = super::Src::crop(&img.px, img.w, (img.w - cw) / 2, (img.h - ch) / 2, cw, ch);
@@ -236,5 +253,20 @@ mod tests {
             }
             std::fs::write(format!("{out}/preview_{f}.ppm"), ppm).unwrap();
         }
+    }
+
+    /// DTR_HD=décor HD (png) DTR_OUT=dossier : écrit preview_hd.ppm (même cadrage que dump_filters)
+    #[test]
+    fn dump_hd() {
+        let (Ok(hd), Ok(out)) = (std::env::var("DTR_HD"), std::env::var("DTR_OUT")) else { return };
+        let img = crate::mods::load_png(std::path::Path::new(&hd)).expect("png").top(140, 200);
+        let (ow, oh) = (480usize, 252usize);
+        let (cw, ch) = (ow / 4, (oh as f32 / 4.8) as usize);
+        let px = super::render_hd(&img, ((320 - cw) / 2) as f32, ((140 - ch) / 2) as f32, cw as f32, ch as f32, ow, oh);
+        let mut ppm = format!("P6 {ow} {oh} 255\n").into_bytes();
+        for p in px.chunks(4) {
+            ppm.extend_from_slice(&p[..3]);
+        }
+        std::fs::write(format!("{out}/preview_hd.ppm"), ppm).unwrap();
     }
 }

@@ -10,6 +10,7 @@
 #![windows_subsystem = "windows"]
 
 mod art;
+mod mods;
 mod preview;
 mod saves;
 mod settings;
@@ -491,10 +492,15 @@ struct Art {
     backdrops: Vec<egui::TextureHandle>,
     /// mêmes décors en RGBA, pour l'aperçu des filtres
     raw: Vec<art::Rgba>,
+    names: Vec<&'static str>,
+    /// décors HD des mods actifs (même ordre que `raw`), et leur clé de chargement
+    hd_raw: Vec<Option<art::Rgba>>,
+    hd_tex: Vec<Option<egui::TextureHandle>>,
+    hd_key: String,
     logo: Option<egui::TextureHandle>,
     /// miniatures des lieux des sauvegardes, par n° de lieu
     thumbs: std::collections::HashMap<u32, Option<egui::TextureHandle>>,
-    preview_key: Option<(usize, usize, bool, usize, usize)>,
+    preview_key: Option<(usize, usize, bool, usize, usize, bool)>,
     preview: Option<egui::TextureHandle>,
 }
 
@@ -564,6 +570,10 @@ struct App {
     save_confirm: Option<u32>,
     restore_confirm: Option<PathBuf>,
     save_msg: Option<(bool, String)>,
+    mods: Vec<mods::Mod>,
+    upscayl: Option<PathBuf>,
+    upscayl_models: Vec<String>,
+    upscayl_model: String,
     art: Art,
     tx: Sender<Msg>,
     rx: Receiver<Msg>,
@@ -609,6 +619,10 @@ impl App {
             save_confirm: None,
             restore_confirm: None,
             save_msg: None,
+            mods: Vec::new(),
+            upscayl: None,
+            upscayl_models: Vec::new(),
+            upscayl_model: mods::DEFAULT_MODEL.to_string(),
             art: Art::default(),
             tx,
             rx,
@@ -624,6 +638,7 @@ impl App {
             }
         }
         app.reload_saves();
+        app.reload_mods();
         app.recheck();
         app
     }
@@ -653,7 +668,9 @@ impl App {
         self.art = Art { dir: self.checks.game_dir.clone(), ..Default::default() };
         let Some(dir) = self.art.dir.clone() else { return };
         let opts = egui::TextureOptions::LINEAR;
-        self.art.raw = art::backdrops(&dir);
+        let found = art::backdrops(&dir);
+        self.art.names = found.iter().map(|(n, _)| *n).collect();
+        self.art.raw = found.into_iter().map(|(_, img)| img).collect();
         self.art.backdrops = self
             .art
             .raw
@@ -665,6 +682,189 @@ impl App {
         if let Some(ic) = art::icon(&dir) {
             let data = egui::IconData { rgba: ic.px, width: ic.w as u32, height: ic.h as u32 };
             self.ctx.send_viewport_cmd(egui::ViewportCommand::Icon(Some(Arc::new(data))));
+        }
+    }
+
+    fn mods_dir(&self) -> Option<PathBuf> {
+        self.root.as_ref().map(|r| mods::dir(r, &self.gs.mods_dir))
+    }
+
+    fn reload_mods(&mut self) {
+        self.mods = self.mods_dir().map(|d| mods::list(&d)).unwrap_or_default();
+        self.upscayl = mods::find_upscayl();
+        self.upscayl_models = self.upscayl.as_ref().map(|b| mods::upscayl_models(b)).unwrap_or_default();
+        if !self.upscayl_models.is_empty() && !self.upscayl_models.contains(&self.upscayl_model) {
+            self.upscayl_model = self.upscayl_models[0].clone();
+        }
+        self.art.hd_key.clear();
+    }
+
+    /// décors HD à charger : mods actifs et décors HD activés
+    fn hd_active(&self) -> bool {
+        self.gs.mods_enabled && self.gs.hd_pack
+    }
+
+    /// visibles en jeu : le filtre CRT affiche toujours les décors d'origine
+    fn hd_shown(&self) -> bool {
+        self.hd_active() && self.gs.filter != 3
+    }
+
+    /// (re)charge les décors HD de la bannière et de l'aperçu quand les mods ou les réglages changent
+    fn refresh_hd(&mut self) {
+        let key = format!(
+            "{:?}|{}|{:?}|{}",
+            self.art.dir,
+            self.hd_active(),
+            self.gs.mods_disabled,
+            self.mods.iter().map(|m| format!("{}:{}", m.id, m.hd_images)).collect::<Vec<_>>().join(",")
+        );
+        if key == self.art.hd_key {
+            return;
+        }
+        self.art.hd_key = key;
+        self.art.preview_key = None;
+        let active = self.hd_active();
+        let disabled = self.gs.mods_disabled.clone();
+        self.art.hd_raw = self
+            .art
+            .names
+            .iter()
+            .map(|n| {
+                active
+                    .then(|| mods::hd_image(&self.mods, &disabled, n))
+                    .flatten()
+                    .and_then(|p| mods::load_png(&p))
+                    .map(|img| img.top(140, 200))
+            })
+            .collect();
+        self.art.hd_tex = self
+            .art
+            .hd_raw
+            .iter()
+            .enumerate()
+            .map(|(i, img)| {
+                img.as_ref().map(|img| self.ctx.load_texture(format!("hd{i}"), to_image(img), egui::TextureOptions::LINEAR))
+            })
+            .collect();
+    }
+
+    fn create_hd_pack(&mut self) {
+        let (Some(game), Some(mdir)) = (self.checks.game_dir.clone(), self.mods_dir()) else { return };
+        let id = mods::pack_id(&self.upscayl_model);
+        let target = mdir.join(&id);
+        mods::write_mod_ini(&target, &self.upscayl_model);
+        let mut cmd = format!(
+            "python -I tools\\hd_export.py \"{}\" \"{}\" --upscayl {}",
+            game.display(),
+            target.join("hd").display(),
+            self.upscayl_model
+        );
+        if let Some(bin) = &self.upscayl {
+            cmd.push_str(&format!(" --upscayl-bin \"{}\"", bin.display()));
+        }
+        self.start_task("hd", vec![cmd]);
+    }
+
+    fn mods_card(&mut self, ui: &mut egui::Ui) {
+        let en = self.cfg.lang == Lang::En;
+        let tr = |fr: &'static str, e: &'static str| if en { e } else { fr };
+        let running = self.game_running;
+        let busy = self.busy != Busy::No;
+        let can_create = !busy && self.checks.game_dir.is_some() && self.checks.python.is_some();
+        let mut open_dir = false;
+        let mut refresh = false;
+        let mut create = false;
+        card(ui, |ui| {
+            title(ui, tr("Mods et décors HD", "Mods & HD backgrounds"));
+            ui.add_enabled_ui(!running, |ui| {
+                ui.horizontal_wrapped(|ui| {
+                    ui.checkbox(&mut self.gs.mods_enabled, tr("Activer les mods", "Enable mods"));
+                    ui.add_enabled_ui(self.gs.mods_enabled, |ui| {
+                        ui.checkbox(&mut self.gs.hd_pack, tr("Décors HD", "HD backgrounds"));
+                    });
+                });
+                if self.gs.filter == 3 && self.gs.hd_pack {
+                    ui.label(RichText::new(tr("Le filtre CRT affiche les décors d'origine.", "The CRT filter shows the original backgrounds.")).weak());
+                }
+                if self.mods.is_empty() {
+                    ui.label(RichText::new(tr("Aucun mod installé.", "No mod installed.")).weak());
+                }
+                ui.add_enabled_ui(self.gs.mods_enabled, |ui| {
+                    for m in &self.mods {
+                        let mut on = !self.gs.mods_disabled.contains(&m.id);
+                        ui.horizontal(|ui| {
+                            if ui.checkbox(&mut on, RichText::new(&m.name).strong()).changed() {
+                                if on {
+                                    self.gs.mods_disabled.retain(|d| d != &m.id);
+                                } else {
+                                    self.gs.mods_disabled.push(m.id.clone());
+                                }
+                            }
+                            if m.hd_images > 0 {
+                                ui.label(RichText::new(format!("HD · {} {}", m.hd_images, tr("décors", "backgrounds"))).color(ACCENT).small());
+                            }
+                            if m.files > 0 {
+                                ui.label(RichText::new(format!("{} {}", m.files, tr("fichiers", "files"))).color(OK).small());
+                            }
+                        });
+                        let mut sub = m.description.clone();
+                        if !m.author.is_empty() {
+                            sub = if sub.is_empty() { m.author.clone() } else { format!("{sub} · {}", m.author) };
+                        }
+                        if !sub.is_empty() {
+                            ui.label(RichText::new(sub).weak().small());
+                        }
+                    }
+                });
+                ui.horizontal_wrapped(|ui| {
+                    if ui.button(tr("Ouvrir le dossier des mods", "Open mods folder")).clicked() {
+                        open_dir = true;
+                    }
+                    if ui.button(tr("Actualiser", "Refresh")).clicked() {
+                        refresh = true;
+                    }
+                });
+                ui.separator();
+                if self.upscayl.is_some() {
+                    ui.label(RichText::new(tr("Créer un pack HD avec Upscayl", "Create an HD pack with Upscayl")).strong());
+                    ui.horizontal_wrapped(|ui| {
+                        egui::ComboBox::from_id_salt("upscayl_model")
+                            .selected_text(self.upscayl_model.clone())
+                            .show_ui(ui, |ui| {
+                                for m in &self.upscayl_models {
+                                    ui.selectable_value(&mut self.upscayl_model, m.clone(), m);
+                                }
+                            });
+                        if ui.add_enabled(can_create, egui::Button::new(tr("Créer le pack", "Create pack"))).clicked() {
+                            create = true;
+                        }
+                    });
+                    ui.label(RichText::new(format!(
+                        "{} mods\\{}",
+                        tr("122 décors agrandis ×4, quelques secondes à quelques minutes. Dossier :", "122 backgrounds upscaled ×4, seconds to minutes. Folder:"),
+                        mods::pack_id(&self.upscayl_model)
+                    )).weak().small());
+                } else {
+                    ui.horizontal_wrapped(|ui| {
+                        ui.label(RichText::new(tr("Pour créer un pack HD, installez", "To create an HD pack, install")).weak());
+                        ui.hyperlink_to("Upscayl", "https://upscayl.org");
+                    });
+                }
+            });
+            if running {
+                ui.label(RichText::new(tr("En jeu : « Décors HD » se change aussi avec F12.", "In game: toggle « HD backgrounds » with F12.")).weak());
+            }
+        });
+        if open_dir {
+            if let Some(d) = self.mods_dir() {
+                saves::open_folder(&d);
+            }
+        }
+        if refresh {
+            self.reload_mods();
+        }
+        if create {
+            self.create_hd_pack();
         }
     }
 
@@ -759,7 +959,8 @@ impl App {
             let ppp = ui.ctx().pixels_per_point();
             let (ow, oh) = ((w * ppp) as usize, (h * ppp) as usize);
             let k = ((ui.input(|i| i.time) / 7.0) as usize + n / 2) % n;
-            let key = (k, self.gs.filter, self.gs.aspect_43, ow, oh);
+            let hd = self.hd_shown() && self.art.hd_raw.get(k).is_some_and(Option::is_some);
+            let key = (k, self.gs.filter, self.gs.aspect_43, ow, oh, hd);
             if self.art.preview_key != Some(key) && ow > 8 && oh > 8 {
                 // ×4 comme une fenêtre de 1280 pixels de large ; pixels 1,2 fois plus hauts en 4:3
                 let img = &self.art.raw[k];
@@ -767,8 +968,10 @@ impl App {
                 let cw = ((ow as f32 / 4.0).round() as usize).clamp(8, img.w);
                 let ch = ((oh as f32 / (4.0 * ay)).round() as usize).clamp(8, img.h);
                 let (x0, y0) = ((img.w - cw) / 2, (img.h - ch) / 2);
-                let src = preview::Src::crop(&img.px, img.w, x0, y0, cw, ch);
-                let px = preview::render(&src, self.gs.filter, ow, oh);
+                let px = match self.art.hd_raw.get(k).and_then(Option::as_ref).filter(|_| hd) {
+                    Some(h) => preview::render_hd(h, x0 as f32, y0 as f32, cw as f32, ch as f32, ow, oh),
+                    None => preview::render(&preview::Src::crop(&img.px, img.w, x0, y0, cw, ch), self.gs.filter, ow, oh),
+                };
                 let ci = egui::ColorImage::from_rgba_unmultiplied([ow, oh], &px);
                 self.art.preview = Some(ui.ctx().load_texture("preview", ci, egui::TextureOptions::NEAREST));
                 self.art.preview_key = Some(key);
@@ -778,6 +981,11 @@ impl App {
                 ui.painter().image(tex.id(), rect, full, Color32::WHITE);
             }
             ui.painter().rect_stroke(rect, CornerRadius::ZERO, Stroke::new(2.0, Color32::BLACK), egui::StrokeKind::Inside);
+            if hd {
+                let r = Rect::from_min_size(rect.min + egui::vec2(8.0, 8.0), egui::vec2(44.0, 24.0));
+                ui.painter().rect_filled(r, CornerRadius::same(6), ACCENT);
+                ui.painter().text(r.center(), egui::Align2::CENTER_CENTER, "HD", cartoon(18.0), Color32::BLACK);
+            }
             ui.label(RichText::new(if en {
                 "Zoom ×4, as in a 1280-pixel-wide window. Same filters as the game."
             } else {
@@ -925,19 +1133,9 @@ impl App {
 
     fn build(&mut self, regenerate: bool) {
         let (Some(dir), Some(vc)) = (self.checks.game_dir.clone(), self.checks.vcvars.clone()) else { return };
-        let mut steps = Vec::new();
-        if regenerate {
-            // mêmes arguments que build.bat
-            steps.push(format!(
-                "python -I tools\\recomp.py \"{}\" build\\gen_tucker tucker F",
-                dir.join("TUCKER.EXE").display()
-            ));
-            steps.push(format!(
-                "python -I tools\\recomp.py \"{}\" build\\gen_intro intro I",
-                dir.join("INTRO.EXE").display()
-            ));
-        }
-        steps.push(format!("call \"{}\" >nul && build.bat nogen", vc.display()));
+        // build.bat DOSSIER régénère le C depuis le jeu choisi, build.bat nogen recompile seulement
+        let arg = if regenerate { format!("\"{}\"", dir.display()) } else { "nogen".to_string() };
+        let steps = vec![format!("call \"{}\" >nul && build.bat {arg}", vc.display())];
         self.start_task(if regenerate { "build" } else { "build-nogen" }, steps);
     }
 
@@ -1037,11 +1235,13 @@ impl App {
                 Msg::TaskDone { ok } => {
                     self.last_ok = Some(ok);
                     self.busy = Busy::No;
+                    self.reload_mods();
                     self.recheck();
                 }
                 Msg::GameExited(code) => {
                     self.game_running = false;
                     self.reload_saves();
+                    self.reload_mods();
                     // le joueur a pu changer ses réglages avec F12 : on relit le fichier
                     self.gs = settings::GameSettings::load();
                     self.gs_saved = self.gs.clone();
@@ -1063,6 +1263,14 @@ impl App {
         let p = ui.painter_at(rect);
         p.rect_filled(rect, 0.0, CARD_DARK);
         let t = ui.input(|i| i.time) as f32;
+        self.refresh_hd();
+        let shown = self.hd_shown();
+        let tex = |i: usize| -> &egui::TextureHandle {
+            match self.art.hd_tex.get(i) {
+                Some(Some(h)) if shown => h,
+                _ => &self.art.backdrops[i],
+            }
+        };
         let n = self.art.backdrops.len();
         if n > 0 {
             // diaporama des décors, fondu enchaîné et lent glissement vertical
@@ -1071,9 +1279,9 @@ impl App {
             let phase = t % per;
             let fade = ((phase - (per - 1.5)) / 1.5).clamp(0.0, 1.0);
             let drift = |kk: usize, ph: f32| ((ph / per) * 2.0 - 1.0) * if kk % 2 == 0 { 1.0 } else { -1.0 };
-            paint_cover(&p, rect, &self.art.backdrops[k % n], 1.0, drift(k, phase));
+            paint_cover(&p, rect, tex(k % n), 1.0, drift(k, phase));
             if fade > 0.0 {
-                paint_cover(&p, rect, &self.art.backdrops[(k + 1) % n], fade, drift(k + 1, phase - per));
+                paint_cover(&p, rect, tex((k + 1) % n), fade, drift(k + 1, phase - per));
             }
             ui.ctx().request_repaint();
         }
@@ -1427,12 +1635,14 @@ impl eframe::App for App {
                     ui.columns(2, |cols| {
                         self.setup_column(&mut cols[0], &root);
                         self.play_column(&mut cols[1]);
+                        cols[1].add_space(10.0);
+                        self.mods_card(&mut cols[1]);
                     });
                 });
             });
 
         if self.gs != self.gs_saved && !self.game_running {
-            if let Err(e) = self.gs.save() {
+            if let Err(e) = self.gs.save(&self.gs_saved) {
                 self.log.push(format!("!! settings.ini : {e}"));
             }
             self.gs_saved = self.gs.clone();

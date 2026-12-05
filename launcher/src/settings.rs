@@ -1,4 +1,5 @@
 //! settings.ini, partagé avec le jeu (menu F12) : voir docs/SETTINGS.md.
+//! Une clé n'est reconnue que dans sa section ([display], [audio], [mods]).
 //! Le launcher ne réécrit que les valeurs de ses clés : ordre, commentaires et clés inconnues restent intacts.
 
 use std::path::PathBuf;
@@ -13,13 +14,30 @@ pub struct GameSettings {
     pub filter: usize,
     pub aspect_43: bool,
     pub vsync: bool,
+    pub hd_pack: bool,
     pub vol: [u32; 4],
+    pub mods_enabled: bool,
+    /// dossier des mods ; vide = détection automatique par le jeu
+    pub mods_dir: String,
+    /// noms de dossiers de mods désactivés
+    pub mods_disabled: Vec<String>,
 }
 
 impl Default for GameSettings {
     fn default() -> Self {
         // mêmes défauts que le jeu (settings_defaults)
-        Self { fullscreen: false, window_scale: 3, filter: 0, aspect_43: true, vsync: false, vol: [100; 4] }
+        Self {
+            fullscreen: false,
+            window_scale: 3,
+            filter: 0,
+            aspect_43: true,
+            vsync: false,
+            hd_pack: true,
+            vol: [100; 4],
+            mods_enabled: true,
+            mods_dir: String::new(),
+            mods_disabled: Vec::new(),
+        }
     }
 }
 
@@ -35,33 +53,62 @@ fn parse_bool(v: &str) -> Option<bool> {
     }
 }
 
-/// (clé, valeur) d'une ligne `cle=valeur`, hors commentaires et sections
-fn key_value(line: &str) -> Option<(&str, &str)> {
+enum Line<'a> {
+    Section(String),
+    Pair(&'a str, &'a str),
+    Other,
+}
+
+fn classify(line: &str) -> Line<'_> {
     let l = line.trim();
-    if l.is_empty() || l.starts_with('#') || l.starts_with(';') || l.starts_with('[') {
-        return None;
+    if l.starts_with('[') && l.ends_with(']') {
+        return Line::Section(l[1..l.len() - 1].trim().to_ascii_lowercase());
     }
-    let (k, v) = l.split_once('=')?;
-    Some((k.trim(), v.trim()))
+    if l.is_empty() || l.starts_with('#') || l.starts_with(';') {
+        return Line::Other;
+    }
+    match l.split_once('=') {
+        Some((k, v)) => Line::Pair(k.trim(), v.trim()),
+        None => Line::Other,
+    }
 }
 
 impl GameSettings {
     pub fn load() -> Self {
         let mut s = Self::default();
         let Some(text) = path().and_then(|p| std::fs::read_to_string(p).ok()) else { return s };
+        let mut section = String::new();
         for line in text.lines() {
-            let Some((k, v)) = key_value(line) else { continue };
-            match k {
-                "fullscreen" => s.fullscreen = parse_bool(v).unwrap_or(s.fullscreen),
-                "window_scale" => s.window_scale = v.parse().map(|n: u32| n.clamp(1, 16)).unwrap_or(s.window_scale),
-                "filter" => s.filter = FILTERS.iter().position(|f| f.eq_ignore_ascii_case(v)).unwrap_or(s.filter),
-                "aspect_43" => s.aspect_43 = parse_bool(v).unwrap_or(s.aspect_43),
-                "vsync" => s.vsync = parse_bool(v).unwrap_or(s.vsync),
-                _ => {
+            let (k, v) = match classify(line) {
+                Line::Section(n) => {
+                    section = n;
+                    continue;
+                }
+                Line::Pair(k, v) => (k, v),
+                Line::Other => continue,
+            };
+            match (section.as_str(), k) {
+                ("display", "fullscreen") => s.fullscreen = parse_bool(v).unwrap_or(s.fullscreen),
+                ("display", "window_scale") => {
+                    s.window_scale = v.parse().map(|n: u32| n.clamp(1, 16)).unwrap_or(s.window_scale)
+                }
+                ("display", "filter") => {
+                    s.filter = FILTERS.iter().position(|f| f.eq_ignore_ascii_case(v)).unwrap_or(s.filter)
+                }
+                ("display", "aspect_43") => s.aspect_43 = parse_bool(v).unwrap_or(s.aspect_43),
+                ("display", "vsync") => s.vsync = parse_bool(v).unwrap_or(s.vsync),
+                ("display", "hd_pack") => s.hd_pack = parse_bool(v).unwrap_or(s.hd_pack),
+                ("mods", "enabled") => s.mods_enabled = parse_bool(v).unwrap_or(s.mods_enabled),
+                ("mods", "dir") => s.mods_dir = v.to_string(),
+                ("mods", "disabled") => {
+                    s.mods_disabled = v.split(',').map(str::trim).filter(|n| !n.is_empty()).map(str::to_string).collect()
+                }
+                ("audio", _) => {
                     if let Some(i) = VOLUMES.iter().position(|&n| n == k) {
                         s.vol[i] = v.parse().map(|n: u32| n.min(100)).unwrap_or(s.vol[i]);
                     }
                 }
+                _ => {}
             }
         }
         s
@@ -75,51 +122,78 @@ impl GameSettings {
             ("display", "filter", FILTERS[self.filter].to_string()),
             ("display", "aspect_43", b(self.aspect_43)),
             ("display", "vsync", b(self.vsync)),
+            ("display", "hd_pack", b(self.hd_pack)),
         ];
         for (i, k) in VOLUMES.iter().enumerate() {
             e.push(("audio", k, self.vol[i].to_string()));
         }
+        e.push(("mods", "enabled", b(self.mods_enabled)));
+        e.push(("mods", "dir", self.mods_dir.clone()));
+        e.push(("mods", "disabled", self.mods_disabled.join(",")));
         e
     }
 
-    pub fn save(&self) -> std::io::Result<()> {
+    /// écrit seulement les clés qui diffèrent de `old` (pour ne pas écraser un changement fait en jeu)
+    pub fn save(&self, old: &GameSettings) -> std::io::Result<()> {
         let Some(p) = path() else { return Ok(()) };
-        let old = std::fs::read_to_string(&p).unwrap_or_default();
-        let mut lines: Vec<String> = old.lines().map(str::to_string).collect();
-        for (section, key, value) in self.entries() {
-            // 1. la clé existe : on remplace sa valeur sur place
-            if let Some(l) = lines.iter_mut().find(|l| key_value(l).is_some_and(|(k, _)| k == key)) {
-                *l = format!("{key}={value}");
-                continue;
-            }
-            // 2. sinon : à la fin de sa section, créée au besoin
-            let header = format!("[{section}]");
-            match lines.iter().position(|l| l.trim().eq_ignore_ascii_case(&header)) {
-                Some(h) => {
-                    let mut end = h + 1;
-                    while end < lines.len() && !lines[end].trim().starts_with('[') {
-                        end += 1;
-                    }
-                    while end > h + 1 && lines[end - 1].trim().is_empty() {
-                        end -= 1;
-                    }
-                    lines.insert(end, format!("{key}={value}"));
-                }
-                None => {
-                    if lines.last().is_some_and(|l| !l.trim().is_empty()) {
-                        lines.push(String::new());
-                    }
-                    lines.push(header);
-                    lines.push(format!("{key}={value}"));
-                }
-            }
+        let before = old.entries();
+        let changes: Vec<_> = self.entries().into_iter().filter(|e| !before.contains(e)).collect();
+        if changes.is_empty() {
+            return Ok(());
+        }
+        let text = std::fs::read_to_string(&p).unwrap_or_default();
+        let mut lines: Vec<String> = text.lines().map(str::to_string).collect();
+        for (section, key, value) in changes {
+            set(&mut lines, section, key, &value);
         }
         if let Some(dir) = p.parent() {
             std::fs::create_dir_all(dir)?;
         }
-        let mut text = lines.join("\n");
-        text.push('\n');
-        std::fs::write(p, text)
+        let mut out = lines.join("\n");
+        out.push('\n');
+        std::fs::write(p, out)
+    }
+}
+
+/// remplace `key` dans `[section]`, ou l'ajoute à la fin de la section (créée au besoin)
+fn set(lines: &mut Vec<String>, section: &str, key: &str, value: &str) {
+    let mut cur = String::new();
+    let mut sec_start: Option<usize> = None;
+    let mut sec_end = lines.len();
+    for i in 0..lines.len() {
+        match classify(&lines[i]) {
+            Line::Section(n) => {
+                if sec_start.is_some() && cur == section {
+                    sec_end = i;
+                    break;
+                }
+                cur = n;
+                if cur == section {
+                    sec_start = Some(i);
+                }
+            }
+            Line::Pair(k, _) if cur == section && k == key => {
+                lines[i] = format!("{key}={value}");
+                return;
+            }
+            _ => {}
+        }
+    }
+    match sec_start {
+        Some(h) => {
+            let mut end = sec_end;
+            while end > h + 1 && lines[end - 1].trim().is_empty() {
+                end -= 1;
+            }
+            lines.insert(end, format!("{key}={value}"));
+        }
+        None => {
+            if lines.last().is_some_and(|l| !l.trim().is_empty()) {
+                lines.push(String::new());
+            }
+            lines.push(format!("[{section}]"));
+            lines.push(format!("{key}={value}"));
+        }
     }
 }
 
@@ -128,25 +202,34 @@ mod tests {
     use super::*;
 
     #[test]
-    fn save_keeps_unknown_lines() {
+    fn sections_are_respected() {
         let dir = std::env::temp_dir().join(format!("dtr-settings-{}", std::process::id()));
         std::fs::create_dir_all(dir.join("DoubleTroubleRecomp")).unwrap();
         // SAFETY : test isolé, aucun autre fil ne lit APPDATA ici
         unsafe { std::env::set_var("APPDATA", &dir) };
         let file = dir.join("DoubleTroubleRecomp").join("settings.ini");
-        std::fs::write(&file, "# commentaire\n[display]\nfilter=CRT\nhd_pack=perso\n\n[mods]\nfoo=1\n").unwrap();
-        let mut s = GameSettings::load();
-        assert_eq!(s.filter, 3);
+        std::fs::write(
+            &file,
+            "# commentaire\n[display]\nfilter=CRT\nhd_pack=0\nperso=1\n\n[mods]\nenabled=1\ndisabled=a, b\n\n[autre]\nfilter=nearest\n",
+        )
+        .unwrap();
+        let old = GameSettings::load();
+        assert_eq!(old.filter, 3);
+        assert!(!old.hd_pack);
+        assert_eq!(old.mods_disabled, vec!["a", "b"]);
+        let mut s = old.clone();
         s.window_scale = 5;
         s.vol[1] = 40;
-        s.save().unwrap();
+        s.mods_disabled = vec!["b".into()];
+        s.hd_pack = true;
+        s.save(&old).unwrap();
         let text = std::fs::read_to_string(&file).unwrap();
-        assert!(text.starts_with("# commentaire\n[display]\nfilter=crt\nhd_pack=perso\n"), "{text}");
-        assert!(text.contains("window_scale=5"), "{text}");
-        assert!(text.contains("[mods]\nfoo=1"), "{text}");
-        assert!(text.contains("[audio]\nmaster_volume=100\nmusic_volume=40"), "{text}");
-        let again = GameSettings::load();
-        assert!(again == s);
+        assert!(text.starts_with("# commentaire\n[display]\nfilter=CRT\nhd_pack=1\nperso=1\nwindow_scale=5\n"), "{text}");
+        assert!(text.contains("[mods]\nenabled=1\ndisabled=b\n"), "{text}");
+        assert!(text.contains("[autre]\nfilter=nearest\n"), "{text}");
+        assert!(text.contains("[audio]\nmusic_volume=40"), "{text}");
+        assert!(!text.contains("master_volume"), "seules les clés changées sont écrites : {text}");
+        assert!(GameSettings::load() == s);
         let _ = std::fs::remove_dir_all(dir);
     }
 }

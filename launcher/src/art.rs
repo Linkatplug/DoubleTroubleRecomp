@@ -304,15 +304,25 @@ fn read(dir: &Path, rel: &str) -> Option<Vec<u8>> {
 /// décors utilisés en fond de bannière (partie jeu 320×140, sans le panneau)
 const BACKDROPS: &[&str] = &["LOC01", "LOC20", "LOC10", "LOC50", "DICKDIGS", "LOC40A", "CLIO1"];
 
-pub fn backdrops(dir: &Path) -> Vec<Rgba> {
+/// (nom du PCX, image) des décors trouvés
+pub fn backdrops(dir: &Path) -> Vec<(&'static str, Rgba)> {
     BACKDROPS
         .iter()
-        .filter_map(|n| decode_pcx(&read(dir, &format!("{n}.PCX"))?))
-        .map(|p| {
+        .filter_map(|n| {
+            let p = decode_pcx(&read(dir, &format!("{n}.PCX"))?)?;
             let h = p.h.min(140);
-            p.to_rgba(0, 0, p.w, h, |_, _| 255)
+            Some((*n, p.to_rgba(0, 0, p.w, h, |_, _| 255)))
         })
         .collect()
+}
+
+impl Rgba {
+    /// garde les `num`/`den` premières lignes (partie jeu d'un décor HD plein écran)
+    pub fn top(mut self, num: usize, den: usize) -> Self {
+        self.h = self.h * num / den;
+        self.px.truncate(self.w * self.h * 4);
+        self
+    }
 }
 
 /// logo « Bud Tucker in Double Trouble » : dernière image de l'écran-titre, le noir devient transparent
