@@ -4,10 +4,12 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 #include "menu.h"
 #include "menu_font.h"
 #include "zones.h"
 #include "report.h"
+#include "saves.h"
 #include "rt.h"
 #ifdef _WIN32
 #include <direct.h>
@@ -449,7 +451,8 @@ static Item items[] = {
     {"Passer les dialogues au clic", IT_SWITCH, &settings.skip_speech, 0, 1, 1, NULL},
     {"Vitesse de marche de Bud", IT_CHOICE, &settings.walk_speed, 0, 2, 1, walk_labels},
     {"Sauvegarde automatique", IT_SWITCH, &settings.autosave, 0, 1, 1, NULL},
-    {"Charger la sauvegarde auto", IT_ACTION, NULL, 0, 0, 0, NULL},
+    {"Sauvegarder la partie", IT_ACTION, NULL, 0, 0, 0, NULL},
+    {"Parties sauvegardées", IT_ACTION, NULL, 0, 0, 0, NULL},
     {NULL, IT_BUTTONS, NULL, 0, 1, 1, NULL},
 };
 #define N_ITEMS ((int)(sizeof items / sizeof items[0]))
@@ -458,7 +461,8 @@ static Item items[] = {
 #define ITEM_HD 11
 #define ITEM_HD_LAST 14                  /* Décors, personnages et objets, barre d'actions : sous l'interrupteur du pack */
 #define FIRST_GAME 15
-#define ITEM_LOAD_AUTO 18
+#define ITEM_SAVE_NOW 18
+#define ITEM_SAVES 19
 
 /* onglets : chacun montre une suite d'éléments ; la rangée des boutons est commune */
 #define N_TABS 3
@@ -468,12 +472,18 @@ static const int tab_first[N_TABS + 1] = {0, FIRST_DISPLAY, FIRST_GAME, N_ITEMS 
 static int tab = 1;                      /* gardé d'une ouverture du menu à l'autre */
 
 static int sel, button, dragging = -1, last_mx = -1, last_my = -1;
-enum { PAGE_MAIN, PAGE_REPORT, PAGE_DONE };
+enum { PAGE_MAIN, PAGE_REPORT, PAGE_DONE, PAGE_SAVES };
 static int page;
 static void report_open(void);
 static int report_key(MenuKey k);
 static int report_mouse(int x, int y, int down, int moved);
 static void report_draw(void);
+static void saves_open(void);
+static int saves_key(MenuKey k);
+static int saves_mouse(int x, int y, int down, int moved, int wheel);
+static void saves_draw(void);
+static int saves_count = -1;              /* parties dans le dossier (-1 : à compter) */
+static char saved_msg[64];               /* « Sauvegardée à 14:32 » après Sauvegarder la partie */
 
 /* géométrie */
 #define PANEL_X0 150
@@ -525,13 +535,41 @@ static void set_tab(int t) {
     if (sel >= 0 && sel != N_ITEMS - 1) sel = tab_first[tab];
 }
 
-/* « Charger la sauvegarde auto » : 1 si possible ; why : raison sinon, ou lieu de la sauvegarde */
-static int autosave_ready(char *why, size_t n) {
-    int lieu = 0;
-    if (!game_in_location()) { snprintf(why, n, "pas de partie en cours"); return 0; }
-    if (!game_autosave_info(&lieu)) { snprintf(why, n, "aucune pour l'instant"); return 0; }
-    snprintf(why, n, "lieu %d", lieu);
-    return 1;
+static int count_saves(void) {
+    if (saves_count < 0) { SaveInfo *l = saves_list(&saves_count); free(l); }
+    return saves_count;
+}
+
+/* éléments d'action : 1 si possible ; why : état (dernière sauvegarde, nombre de parties) ou raison */
+static int action_ready(int i, char *why, size_t n) {
+    if (i == ITEM_SAVE_NOW) {
+        int ok = saves_can_save(why, n);
+        if (ok) snprintf(why, n, "%s", saved_msg);
+        return ok;
+    }
+    {
+        int c = count_saves();
+        if (c == 0) snprintf(why, n, "aucune pour l'instant");
+        else snprintf(why, n, c == 1 ? "%d partie" : "%d parties", c);
+        return 1;                                          /* la page s'ouvre même vide */
+    }
+}
+
+static int save_now(void) {
+    SaveInfo si;
+    if (!saves_write(&si)) { snprintf(saved_msg, sizeof saved_msg, "échec de l'écriture"); return MENU_STAY; }
+    {
+        time_t t = (time_t)si.time;
+        struct tm tm;
+#ifdef _WIN32
+        localtime_s(&tm, &t);
+#else
+        localtime_r(&t, &tm);
+#endif
+        snprintf(saved_msg, sizeof saved_msg, "sauvegardée à %02d:%02d:%02d", tm.tm_hour, tm.tm_min, tm.tm_sec);
+    }
+    saves_count = -1;
+    return MENU_STAY;
 }
 
 static int button_x(int b) {
@@ -573,6 +611,7 @@ void menu_open(int screen_w, int screen_h, int usable_w, int usable_h) {
     items[ITEM_SCALE].hi = n_res - 1;
     sel = tab_first[tab]; button = 0; dragging = -1; last_mx = last_my = -1;
     page = PAGE_MAIN;
+    saves_count = -1; saved_msg[0] = 0;
 }
 
 static int set_value(int i, int v) {
@@ -591,7 +630,11 @@ static int activate(void) {
     if (sel == SEL_TABS) { sel = tab_first[tab]; return MENU_STAY; }
     it = &items[sel];
     switch (it->type) {
-    case IT_ACTION: return autosave_ready(why, sizeof why) ? MENU_LOAD_AUTO | MENU_CLOSE : MENU_STAY;
+    case IT_ACTION:
+        if (!action_ready(sel, why, sizeof why)) return MENU_STAY;
+        if (sel == ITEM_SAVE_NOW) return save_now();
+        saves_open();
+        return MENU_STAY;
     case IT_SWITCH: return set_value(sel, !*it->val);
     case IT_CHOICE: return set_value(sel, *it->val >= it->hi ? it->lo : *it->val + 1);
     case IT_BUTTONS:
@@ -603,6 +646,7 @@ static int activate(void) {
 
 int menu_key(MenuKey k) {
     Item *it = sel >= 0 ? &items[sel] : NULL;
+    if (page == PAGE_SAVES) return saves_key(k);
     if (page != PAGE_MAIN) return report_key(k);
     if (k == MK_PREV_TAB || k == MK_NEXT_TAB) { set_tab(tab + (k == MK_NEXT_TAB ? 1 : -1)); return MENU_STAY; }
     if (!it) {                                             /* rangée des onglets */
@@ -662,6 +706,7 @@ static int hit(int x, int y, int *b) {
 int menu_mouse(int x, int y, int down, int up, int wheel) {
     int b, i, r = MENU_STAY, moved = x != last_mx || y != last_my;
     last_mx = x; last_my = y;
+    if (page == PAGE_SAVES) return saves_mouse(x, y, down, moved, wheel);
     if (page != PAGE_MAIN) return report_mouse(x, y, down, moved);
     if (dragging < 0 && (i = tab_hit(x, y)) >= 0) {        /* onglets */
         if (moved) sel = SEL_TABS;
@@ -742,12 +787,12 @@ static void draw_choice(int y, const Item *it, int active, int dim) {
 static int wrap_text(int x, int y, int w, const char *s, uint32_t rgb);
 
 /* élément d'action : petit bouton « Charger » à droite, précédé de l'état (lieu, ou raison) */
-static void draw_action(int y, int ready, int active, const char *info) {
-    int cy = y + ROW_H / 2, x1 = CTRL_X1, w = text_width(&font_small, "Charger") + 32, x0 = x1 - w;
+static void draw_action(int y, int ready, int active, const char *label, const char *info) {
+    int cy = y + ROW_H / 2, x1 = CTRL_X1, w = text_width(&font_small, label) + 32, x0 = x1 - w;
     if (ready) {
         if (active) round_rect(x0, cy - 14, x1, cy + 14, 14, C_ACCENT, 255);
         else outline_rect(x0, cy - 14, x1, cy + 14, 14, 1.5f, C_BORDER, 255);
-        text(&font_small, x0 + 16, cy - font_small.height / 2, "Charger", active ? C_DARK : C_TEXT, 255);
+        text(&font_small, x0 + 16, cy - font_small.height / 2, label, active ? C_DARK : C_TEXT, 255);
         x0 -= 14;
     } else x0 = x1;
     text(&font_small, x0 - text_width(&font_small, info), cy - font_small.height / 2, info, C_MUTED, 255);
@@ -760,6 +805,7 @@ void menu_draw(uint32_t *px) {
     round_rect(PANEL_X0 + 6, PANEL_Y0 + 10, PANEL_X1 + 6, PANEL_Y1 + 10, 22, 0, 90);   /* ombre */
     round_rect(PANEL_X0, PANEL_Y0, PANEL_X1, PANEL_Y1, 22, C_PANEL, 245);
     outline_rect(PANEL_X0, PANEL_Y0, PANEL_X1, PANEL_Y1, 22, 2, C_BORDER, 255);
+    if (page == PAGE_SAVES) { saves_draw(); return; }
     if (page != PAGE_MAIN) { report_draw(); return; }
     text(&font_title, PANEL_X0 + 44, PANEL_Y0 + 26, "Réglages", C_ACCENT, 255);
     round_rect(PANEL_X0 + 44, 114, PANEL_X1 - 44, 116, 1, C_BORDER, 255);
@@ -774,7 +820,9 @@ void menu_draw(uint32_t *px) {
         wrap_text(PANEL_X0 + 44, row_y(tab_first[3] - 1) + ROW_H + 18, PANEL_X1 - PANEL_X0 - 88,
                   "La marche accélérée ne joue que sur les déplacements demandés, pas sur les scènes. "
                   "La sauvegarde automatique est écrite à chaque changement de lieu, dans un emplacement à part : "
-                  "elle ne remplace aucune de vos parties.", C_MUTED);
+                  "elle ne remplace aucune de vos parties. Les parties sauvegardées ici sont en nombre illimité, "
+                  "chacune avec sa miniature, dans le dossier \"parties\" à côté des réglages ; celles du jeu "
+                  "(panneau d'options) restent à leur place.", C_MUTED);
 
     for (i = 0; i < N_ITEMS; i++) {
         const Item *it = &items[i];
@@ -800,8 +848,8 @@ void menu_draw(uint32_t *px) {
             int dim = (i == ITEM_SCALE && settings.fullscreen) || (i >= ITEM_HD && i <= ITEM_HD_LAST && !menu_hd_available)
                       || (i > ITEM_HD && i <= ITEM_HD_LAST && !settings.hd_pack);
             char why[64];
-            int ready = i == ITEM_LOAD_AUTO && autosave_ready(why, sizeof why);
-            if (i == ITEM_LOAD_AUTO) dim = !ready;
+            int ready = it->type == IT_ACTION && action_ready(i, why, sizeof why);
+            if (it->type == IT_ACTION) dim = !ready;
             int lw = text(&font_normal, PANEL_X0 + 44, y + (ROW_H - font_normal.height) / 2, it->label,
                           dim ? C_MUTED : C_TEXT, 255);
             if (i == ITEM_HD && !menu_hd_available)
@@ -810,7 +858,7 @@ void menu_draw(uint32_t *px) {
             case IT_SLIDER: draw_slider(y, it, active); break;
             case IT_SWITCH: draw_switch(y, *it->val, active); break;
             case IT_CHOICE: draw_choice(y, it, active, dim); break;
-            case IT_ACTION: draw_action(y, ready, active, why); break;
+            case IT_ACTION: draw_action(y, ready, active, i == ITEM_SAVE_NOW ? "Sauvegarder" : "Ouvrir", why); break;
             }
         }
     }
@@ -1084,4 +1132,252 @@ static void report_draw(void) {
     r_buttons("Écrire le rapport", "Annuler");
     r_hint(menu_text_wanted() ? "Tapez le commentaire   ·   Entrée : suite   ·   Échap : retour"
                               : "Flèches : choisir   ·   Entrée : valider   ·   Échap : retour");
+}
+
+/* ================================================================== page « Parties sauvegardées » */
+#define S_COLS 3
+#define S_ROWS 2
+#define S_TW 176                           /* miniature 4:3 */
+#define S_TH 132
+#define S_GAP_X 22
+#define S_GY0 132
+#define S_CELL_H 194
+#define S_INFO_Y 536
+#define S_CACHE 12
+
+static SaveInfo *slist;
+static int sn, ssel, stop, sfocus, sbutton, sconfirm;     /* sfocus : 0 grille, 1 boutons */
+static char smsg[96];
+static struct { char file[64]; int ok; uint32_t px[S_TW * S_TH]; } scache[S_CACHE];
+static int scache_next;
+
+static void saves_reload(void) {
+    free(slist);
+    slist = saves_list(&sn);
+    saves_count = sn;
+    if (ssel >= sn) ssel = sn - 1;
+    if (ssel < 0) ssel = 0;
+}
+
+static void saves_open(void) {
+    int k;
+    for (k = 0; k < S_CACHE; k++) scache[k].file[0] = 0;   /* auto.sav change à chaque lieu */
+    page = PAGE_SAVES;
+    ssel = 0; stop = 0; sconfirm = 0; smsg[0] = 0;
+    saves_reload();
+    sfocus = sn ? 0 : 1; sbutton = sn ? 0 : 2;
+}
+
+static void saves_close(void) { page = PAGE_MAIN; free(slist); slist = NULL; sn = 0; }
+
+static int s_can_load(void) { return sn > 0 && game_in_location(); }
+static int s_can_delete(void) { return sn > 0 && !slist[ssel].is_auto; }
+
+static void s_scroll_to_sel(void) {
+    int row = ssel / S_COLS;
+    if (row < stop) stop = row;
+    if (row >= stop + S_ROWS) stop = row - S_ROWS + 1;
+}
+
+static int s_cell_x(int c) { return PANEL_X0 + 44 + c * (S_TW + S_GAP_X); }
+static int s_cell_y(int r) { return S_GY0 + r * S_CELL_H; }
+
+/* case visée (index dans la liste), ou -1 */
+static int s_cell_hit(int x, int y) {
+    int r, c;
+    for (r = 0; r < S_ROWS; r++)
+        for (c = 0; c < S_COLS; c++) {
+            int i = (stop + r) * S_COLS + c, x0 = s_cell_x(c), y0 = s_cell_y(r);
+            if (i < sn && x >= x0 && x < x0 + S_TW && y >= y0 && y < y0 + S_TH + 48) return i;
+        }
+    return -1;
+}
+
+static int s_press(void) {
+    sconfirm = sbutton == 1 && sconfirm;                   /* tout autre bouton annule la confirmation */
+    switch (sbutton) {
+    case 0:
+        if (!s_can_load()) return MENU_STAY;
+        if (saves_load(slist[ssel].file)) { saves_close(); return MENU_CLOSE; }
+        snprintf(smsg, sizeof smsg, "Cette partie n'a pas pu être lue.");
+        return MENU_STAY;
+    case 1:
+        if (!s_can_delete()) return MENU_STAY;
+        if (!sconfirm) { sconfirm = 1; return MENU_STAY; }
+        sconfirm = 0;
+        if (!saves_delete(slist[ssel].file)) snprintf(smsg, sizeof smsg, "Cette partie n'a pas pu être supprimée.");
+        saves_reload();
+        if (!sn) { sfocus = 1; sbutton = 2; }
+        s_scroll_to_sel();
+        return MENU_STAY;
+    default:
+        saves_close();
+        return MENU_STAY;
+    }
+}
+
+static void s_move(int d) {
+    int n = ssel + d;
+    sconfirm = 0; smsg[0] = 0;
+    if (n < 0 || n >= sn) return;
+    ssel = n;
+    s_scroll_to_sel();
+}
+
+static int saves_key(MenuKey k) {
+    if (k == MK_BACK) { if (sconfirm) sconfirm = 0; else saves_close(); return MENU_STAY; }
+    if (sfocus == 1) {
+        switch (k) {
+        case MK_LEFT: case MK_RIGHT: sbutton = clampi(sbutton + (k == MK_RIGHT ? 1 : -1), 0, 2); sconfirm = 0; break;
+        case MK_UP: if (sn) { sfocus = 0; sconfirm = 0; } break;
+        case MK_OK: return s_press();
+        default: break;
+        }
+        return MENU_STAY;
+    }
+    switch (k) {
+    case MK_LEFT: s_move(-1); break;
+    case MK_RIGHT: s_move(1); break;
+    case MK_UP: s_move(-S_COLS); break;
+    case MK_DOWN:
+        if (ssel + S_COLS < sn) s_move(S_COLS);
+        else if (ssel / S_COLS < (sn - 1) / S_COLS) s_move(sn - 1 - ssel);   /* dernière rangée incomplète */
+        else { sfocus = 1; sbutton = s_can_load() ? 0 : 2; }
+        break;
+    case MK_HOME: s_move(-ssel); break;
+    case MK_END: s_move(sn - 1 - ssel); break;
+    case MK_OK: sbutton = 0; return s_press();
+    case MK_ERASE: sbutton = 1; return s_press();          /* Retour arrière : supprimer (deux fois) */
+    default: break;
+    }
+    return MENU_STAY;
+}
+
+static int saves_mouse(int x, int y, int down, int moved, int wheel) {
+    int i = s_cell_hit(x, y), b = -1, j;
+    if (wheel) {
+        int rows = (sn + S_COLS - 1) / S_COLS;
+        stop = clampi(stop - wheel, 0, rows > S_ROWS ? rows - S_ROWS : 0);
+        return MENU_STAY;
+    }
+    if (y >= 624 && y < 624 + BTN_H) for (j = 0; j < N_BTN; j++) if (x >= button_x(j) && x < button_x(j) + BTN_W) b = j;
+    if (b >= 0) {
+        if (moved && b != sbutton) { sbutton = b; sconfirm = 0; }
+        sfocus = 1;
+        if (down) { sbutton = b; return s_press(); }
+        return MENU_STAY;
+    }
+    if (i >= 0 && down) {                                  /* un clic choisit la partie ; Charger la charge */
+        if (i != ssel) { sconfirm = 0; smsg[0] = 0; }
+        ssel = i; sfocus = 0;
+    }
+    return MENU_STAY;
+}
+
+/* miniature réduite (moyenne des pixels couverts), gardée tant que la page reste ouverte */
+static const uint32_t *s_thumb(const char *file) {
+    static uint8_t pal[768], pix[SAVE_THUMB_W * SAVE_THUMB_H];
+    int k, x, y;
+    for (k = 0; k < S_CACHE; k++) if (!strcmp(scache[k].file, file)) return scache[k].ok ? scache[k].px : NULL;
+    k = scache_next; scache_next = (scache_next + 1) % S_CACHE;
+    snprintf(scache[k].file, sizeof scache[k].file, "%s", file);
+    scache[k].ok = saves_thumb(file, pal, pix);
+    if (!scache[k].ok) return NULL;
+    for (y = 0; y < S_TH; y++) {
+        int y0 = y * SAVE_THUMB_H / S_TH, y1 = (y + 1) * SAVE_THUMB_H / S_TH;
+        if (y1 <= y0) y1 = y0 + 1;
+        for (x = 0; x < S_TW; x++) {
+            int x0 = x * SAVE_THUMB_W / S_TW, x1 = (x + 1) * SAVE_THUMB_W / S_TW, sx, sy, n = 0, r = 0, g = 0, b = 0;
+            if (x1 <= x0) x1 = x0 + 1;
+            for (sy = y0; sy < y1; sy++)
+                for (sx = x0; sx < x1; sx++) {
+                    const uint8_t *c = pal + 3 * pix[sy * SAVE_THUMB_W + sx];
+                    r += c[0]; g += c[1]; b += c[2]; n++;
+                }
+            scache[k].px[y * S_TW + x] = 0xff000000u | RGB(r / n, g / n, b / n);
+        }
+    }
+    return scache[k].px;
+}
+
+/* date de la sauvegarde : « 5 déc. 2026, 14:32 » */
+static void s_date(int64_t t64, char *out, size_t n) {
+    static const char *const mois[12] = {"janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.",
+                                         "oct.", "nov.", "déc."};
+    time_t t = (time_t)t64;
+    struct tm tm;
+#ifdef _WIN32
+    if (localtime_s(&tm, &t)) { snprintf(out, n, "?"); return; }
+#else
+    if (!localtime_r(&t, &tm)) { snprintf(out, n, "?"); return; }
+#endif
+    snprintf(out, n, "%d %s %d, %02d:%02d", tm.tm_mday, mois[tm.tm_mon % 12], tm.tm_year + 1900, tm.tm_hour, tm.tm_min);
+}
+
+static void saves_draw(void) {
+    int r, c, fx0 = PANEL_X0 + 44, fx1 = PANEL_X1 - 44;
+    char buf[128];
+    text(&font_title, fx0, PANEL_Y0 + 26, "Parties sauvegardées", C_ACCENT, 255);
+    round_rect(fx0, 114, fx1, 116, 1, C_BORDER, 255);
+    if (!sn) {
+        wrap_text(fx0, 150, fx1 - fx0, "Aucune partie sauvegardée pour l'instant. \"Sauvegarder la partie\", dans l'onglet "
+                  "Jeu, en crée une à chaque fois ; la sauvegarde automatique apparaît ici après le premier changement "
+                  "de lieu.", C_MUTED);
+    }
+    for (r = 0; r < S_ROWS; r++)
+        for (c = 0; c < S_COLS; c++) {
+            int i = (stop + r) * S_COLS + c, x0 = s_cell_x(c), y0 = s_cell_y(r), on = i == ssel;
+            const uint32_t *px;
+            if (i >= sn) continue;
+            px = s_thumb(slist[i].file);
+            if (px) {
+                int x, y;
+                for (y = 0; y < S_TH; y++) for (x = 0; x < S_TW; x++) fb[(y0 + y) * MENU_W + x0 + x] = px[y * S_TW + x];
+            } else {
+                round_rect(x0, y0, x0 + S_TW, y0 + S_TH, 6, C_DARK, 255);
+                text(&font_small, x0 + 12, y0 + S_TH / 2 - font_small.height / 2, "image illisible", C_MUTED, 255);
+            }
+            if (on) outline_rect(x0 - 5, y0 - 5, x0 + S_TW + 5, y0 + S_TH + 5, 8, sfocus == 0 ? 3.f : 2.f,
+                                 sfocus == 0 ? C_ACCENT : C_MUTED, 255);
+            else outline_rect(x0 - 1, y0 - 1, x0 + S_TW + 1, y0 + S_TH + 1, 3, 1.f, C_BORDER, 255);
+            s_date(slist[i].time, buf, sizeof buf);
+            text(&font_small, x0, y0 + S_TH + 8, buf, on ? C_TEXT : C_MUTED, 255);
+            if (slist[i].is_auto) snprintf(buf, sizeof buf, "Automatique · lieu %d", slist[i].lieu);
+            else snprintf(buf, sizeof buf, "Lieu %d", slist[i].lieu);
+            text(&font_small, x0, y0 + S_TH + 8 + font_small.height + 2, buf, slist[i].is_auto ? C_ACCENT : C_MUTED, 255);
+        }
+    if (sn > S_COLS * S_ROWS) {                            /* position dans la liste */
+        int first = stop * S_COLS + 1, last = (stop + S_ROWS) * S_COLS;
+        if (last > sn) last = sn;
+        snprintf(buf, sizeof buf, "%d–%d sur %d", first, last, sn);
+        text(&font_small, fx1 - text_width(&font_small, buf), PANEL_Y0 + 40, buf, C_MUTED, 255);
+    }
+    if (sconfirm && sn) {
+        s_date(slist[ssel].time, buf, sizeof buf);
+        {
+            char line[200];
+            snprintf(line, sizeof line, "Supprimer définitivement la partie du %s ? Appuyer encore sur \"Supprimer\" "
+                     "pour confirmer, Échap pour annuler.", buf);
+            wrap_text(fx0, S_INFO_Y, fx1 - fx0, line, C_ACCENT);
+        }
+    } else if (smsg[0]) wrap_text(fx0, S_INFO_Y, fx1 - fx0, smsg, C_ACCENT);
+    else if (sn && !game_in_location())
+        wrap_text(fx0, S_INFO_Y, fx1 - fx0, "Le chargement est possible une fois la partie commencée.", C_MUTED);
+    else if (sn)
+        wrap_text(fx0, S_INFO_Y, fx1 - fx0, "Charger remplace la partie en cours : sauvegardez-la d'abord si besoin.", C_MUTED);
+    {
+        static const char *lab[N_BTN] = {"Charger", "Supprimer", "Retour"};
+        int b;
+        for (b = 0; b < N_BTN; b++) {
+            int x0 = button_x(b), on = sfocus == 1 && sbutton == b, y = 624;
+            int ok = b == 0 ? s_can_load() : b == 1 ? s_can_delete() : 1;
+            const char *l = b == 1 && sconfirm ? "Confirmer" : lab[b];
+            int tw = text_width(&font_normal, l);
+            if (on && ok) round_rect(x0, y, x0 + BTN_W, y + BTN_H, BTN_H / 2, C_ACCENT, 255);
+            else outline_rect(x0, y, x0 + BTN_W, y + BTN_H, BTN_H / 2, 2, on ? C_MUTED : C_BORDER, 255);
+            text(&font_normal, x0 + (BTN_W - tw) / 2, y + (BTN_H - font_normal.height) / 2, l,
+                 on && ok ? C_DARK : ok ? C_TEXT : C_TRACK, 255);
+        }
+    }
+    r_hint("Flèches : choisir   ·   Entrée : charger   ·   Retour arrière : supprimer   ·   Échap : retour");
 }

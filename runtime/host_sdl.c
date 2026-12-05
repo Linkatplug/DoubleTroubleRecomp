@@ -619,7 +619,6 @@ static void menu_modal(void) {
         }
         if (r & MENU_REPORT) { write_report(); dirty = 1; }
         if (r & MENU_OPEN_DIR) open_folder(menu_report_dir());
-        if (r & MENU_LOAD_AUTO) game_load_autosave();     /* au prochain tour du jeu, menu fermé */
         if (r & MENU_DISPLAY) apply_display();
         if (r & MENU_QUIT) host_quit = 1;
         if (r & MENU_CLOSE) open = 0;

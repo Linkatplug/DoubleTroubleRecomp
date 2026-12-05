@@ -125,6 +125,7 @@
 #define TUCKER_NOFILES_TAILLE     10           /* taille de NOFILES.DTA */
 #define TUCKER_PARTIE_AUTO        99           /* SAVEGM.99 : sauvegarde automatique (hors NOFILES.DTA, invisible du jeu) */
 #define TUCKER_PARTIE_RAPPORT     98           /* SAVEGM.98 : partie jointe aux rapports de bug */
+#define TUCKER_PARTIE_MENU        97           /* SAVEGM.97 : partie du menu F12 en cours de chargement (saves.c) */
 
 /* ================================================================== INTRO.EXE */
 #define INTRO_FN_INT386X          I_000222a4   /* int386x, même bibliothèque Watcom que FN_INT386X */

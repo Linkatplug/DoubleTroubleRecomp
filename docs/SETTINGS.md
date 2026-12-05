@@ -116,10 +116,40 @@ Les mods sont lus au démarrage : un changement de `[mods]` prend effet au lance
 | `skip_speech` | `0` / `1` | `0` | Un clic gauche pendant une réplique la passe : la voix est coupée et la bulle disparaît. Ce clic n'est pas transmis au jeu, et ne lance donc pas d'action. Dans le jeu d'origine, un clic pendant une réplique ne fait rien (menu F12, onglet Jeu : « Passer les dialogues au clic ») |
 | `walk_speed` | `normal`, `fast`, `faster` | `normal` | Vitesse de marche de Bud : normale, × 1,5 ou × 2. Elle ne s'applique qu'aux déplacements demandés par le joueur, pas aux scènes. Pendant la marche, toute la logique du jeu avance plus vite ; la musique et les voix ne changent pas (menu F12, onglet Jeu : « Vitesse de marche de Bud ») |
 
-La sauvegarde automatique va dans `SAVEGM.99`, dans le dossier des sauvegardes. Elle est au format du jeu et passe par un fichier temporaire, pour qu'un plantage ne la laisse pas à moitié écrite. Elle n'est pas comptée dans `NOFILES.DTA` : le panneau Charger du jeu ne la montre pas, et elle ne remplace aucune partie du joueur. Pour la recharger :
+La sauvegarde automatique va dans `SAVEGM.99`, dans le dossier des sauvegardes, et dans `parties\auto.sav` avec une miniature (voir « Parties sauvegardées » ci-dessous). Elle est au format du jeu et passe par un fichier temporaire, pour qu'un plantage ne la laisse pas à moitié écrite. Elle n'est pas comptée dans `NOFILES.DTA` : le panneau Charger du jeu ne la montre pas, et elle ne remplace aucune partie du joueur. Pour la recharger :
 
-- en cours de partie : menu F12, onglet Jeu, « Charger la sauvegarde auto ». La ligne indique le lieu sauvegardé. Le jeu quitte le lieu courant comme par une sortie et reprend la partie sauvegardée ;
+- en cours de partie : menu F12, onglet Jeu, « Parties sauvegardées ». Elle est la première de la liste ;
 - au lancement : `--charger 99`.
+
+## Parties sauvegardées
+
+Le jeu d'origine garde ses parties dans `SAVEGM.01` à `SAVEGM.NN`, par son panneau d'options. Ces parties restent à leur place et rien n'y change. Le menu F12 ajoute ses propres parties, en nombre illimité, chacune avec une miniature :
+
+- **Sauvegarder la partie** (onglet Jeu) écrit une nouvelle partie à chaque appui ; rien n'est écrasé. Ce n'est pas possible pendant une scène ou une réplique, ni avant le début de la partie ;
+- **Parties sauvegardées** ouvre la liste : la sauvegarde automatique d'abord, puis les plus récentes. Chaque case montre l'image du jeu au moment de la sauvegarde, la date et le lieu. **Charger** reprend la partie choisie (Entrée fait de même) : le jeu quitte le lieu courant comme par une sortie. **Supprimer** (ou Retour arrière) demande une confirmation, puis efface le fichier. La sauvegarde automatique ne se supprime pas d'ici.
+
+Les fichiers sont dans le dossier `parties` à côté de `settings.ini` (sous Windows : `%APPDATA%\DoubleTroubleRecomp\parties`) :
+
+| Fichier | Contenu |
+|---|---|
+| `partie-AAAAMMJJ-HHMMSS.sav` | Partie sauvegardée par le joueur (`-2`, `-3`… si deux le sont dans la même seconde) |
+| `auto.sav` | Sauvegarde automatique, réécrite à chaque changement de lieu |
+
+Format d'un `.sav` (66 832 octets, entiers petit-boutistes) :
+
+| Octets | Contenu |
+|---|---|
+| 0–7 | `DTRSAVE1` |
+| 8 | Taille de l'en-tête : 64 |
+| 12 | Lieu |
+| 16 | Date (secondes depuis 1970, sur 64 bits) |
+| 24 | Taille de la partie : 2000 |
+| 28, 32 | Taille de l'image : 320, 200 |
+| 64 | La partie : les 2000 octets d'un `SAVEGM.NN` |
+| 2064 | Palette de l'image : 256 couleurs RVB sur 8 bits |
+| 2832 | Image du jeu : 320 × 200 pixels, un octet par pixel |
+
+L'image est la dernière vue bien visible du jeu, pas une image prise pendant un fondu au noir. Elle est en 320 × 200 d'origine, même avec le pack HD. Au chargement, les 2000 octets de la partie sont copiés dans `SAVEGM.97`, et le jeu les charge comme ses propres sauvegardes : la logique de chargement reste la sienne. `SAVEGM.97` n'est pas compté dans `NOFILES.DTA`.
 
 ### `[debug]`
 

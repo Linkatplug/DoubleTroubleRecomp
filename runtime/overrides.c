@@ -10,6 +10,7 @@
 #include "sprites.h"
 #include "menu.h"
 #include "report.h"
+#include "saves.h"
 
 /* int386x(eax = n° d'interruption, edx = REGS entrée, ebx = REGS sortie, ecx = SREGS) -> eax = sortie.eax
  * REGS : eax ebx ecx edx esi edi cflag (dwords) ; SREGS : es cs ss ds fs gs (mots).
@@ -245,21 +246,8 @@ static void autosave_write(void) {
     if (fclose(f) != 0) { remove(tmp); return; }
     remove(path);                                          /* rename ne remplace pas un fichier sous Windows */
     if (rename(tmp, path) != 0) remove(tmp);
+    saves_write_auto();                                    /* même partie, avec miniature, pour le menu F12 */
     if (rt_cfg.verbose) fprintf(stderr, "[auto] lieu %d sauvegardé\n", (int)RD32(ADR_LIEU));
-}
-
-int game_autosave_info(int *lieu) {
-    char name[16], path[600];
-    uint8_t buf[TUCKER_PARTIE_TAILLE];
-    FILE *f;
-    size_t got;
-    snprintf(name, sizeof name, "SAVEGM.%02d", TUCKER_PARTIE_AUTO);
-    if (!save_path(name, path, sizeof path) || !(f = fopen(path, "rb"))) return 0;
-    got = fread(buf, 1, sizeof buf, f);
-    fclose(f);
-    if (got != sizeof buf) return 0;
-    memcpy(lieu, buf + TUCKER_PARTIE_OFS_LIEU, 4);
-    return lieu_valide((uint32_t)*lieu);
 }
 
 int game_in_location(void) { return M && rt_cfg.in_game && lieu_valide(RD32(ADR_LIEU)); }
@@ -271,8 +259,6 @@ void game_request_load(int slot) {
     rt_cfg.load_slot = slot;
     WR32(ADR_LIEU_DEMANDE, RD32(ADR_LIEU));
 }
-
-void game_load_autosave(void) { game_request_load(TUCKER_PARTIE_AUTO); }
 
 /* ------------------------------------------------------------------ confort de jeu
  * Marche accélérée (game.walk_speed) : tant que Bud marche à la demande du joueur (pas pendant une scène),
@@ -299,6 +285,7 @@ void game_frame(void) {
     host_mouse(&x, &y, &b);
     pressed = (b & 1) && !(prev & 1);
     prev = b;
+    saves_frame();                                         /* image pour la miniature des parties (saves.c) */
     if (click_masked && !(b & 3)) click_masked = 0;
     if (!rt_cfg.in_game || !pressed || !settings.skip_speech || (int32_t)RD32(ADR_PAROLE_DUREE) <= 0) return;
     audio_stop(AUDIO_SPEECH, 0);
@@ -320,7 +307,7 @@ void FN_CHANGE_LIEU(void) {
         R(0) = (uint32_t)slot;
         PUSH32(0); FN_PARTIE_CHARGE();
         R(0) = keep;
-        if (slot != TUCKER_PARTIE_AUTO && slot != TUCKER_PARTIE_RAPPORT) nofiles_update(slot);
+        if (slot != TUCKER_PARTIE_AUTO && slot != TUCKER_PARTIE_RAPPORT && slot != TUCKER_PARTIE_MENU) nofiles_update(slot);
     }
     ORIG(FN_CHANGE_LIEU)();
 }

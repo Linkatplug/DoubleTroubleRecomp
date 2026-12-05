@@ -64,7 +64,7 @@ jamais modifier les originaux.
 - [x] Passer les dialogues au clic ; accélérer les déplacements de Bud
 - [x] Démarrer sur une sauvegarde (`--charger N`) : « Reprendre ma partie » et bouton Jouer par
       sauvegarde dans le launcher ; le moteur charge la partie par la routine du jeu
-- [ ] Sauvegarde automatique ; emplacements illimités avec miniature
+- [x] Sauvegarde automatique ; emplacements illimités avec miniature
 - [ ] Manette : curseur au joystick, roue des verbes
 - [ ] Sous-titres toujours affichés
 

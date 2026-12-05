@@ -12,7 +12,10 @@
  *   --charger-a I,N  demande à l'image I le chargement de SAVEGM.NN, comme le menu F12 en cours de partie
  *   --menu-bmp P dessine les pages du menu (réglages, « Signaler un bug », rapport écrit) sur la dernière image,
  *                dans P_1.bmp, P_2.bmp, P_3.bmp (960×720), puis les onglets Jeu et Son dans P_4.bmp et P_5.bmp ;
- *                avec --rapport, la page 3 écrit vraiment le rapport
+ *                avec --rapport, la page 3 écrit vraiment le rapport ; la page des parties sauvegardées dans P_6.bmp
+ *   --parties D  dossier des parties du menu F12 (saves.c), défaut parties_essai : jamais celui du joueur
+ *   --sauver I   sauvegarde une nouvelle partie à l'image I, comme « Sauvegarder la partie » (répétable)
+ *   --charger-partie I,K  charge à l'image I la K-ième partie de la liste du menu (0 : la première)
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -21,6 +24,7 @@
 #include "rt.h"
 #include "menu.h"
 #include "report.h"
+#include "saves.h"
 
 int host_quit;
 static uint64_t vtime;
@@ -36,10 +40,13 @@ static unsigned load_at;
 static uint32_t watch_addr[8], watch_val[8];
 static int nwatch;
 static int load_slot_at;
+static unsigned save_at[8], load_file_at;
+static int nsave, load_file_k;
 
 int host_init(int argc, char **argv) {
     int i;
     for (i = 1; i < argc; i++) if (!strcmp(argv[i], "--auto")) settings.autosave = 1;
+    saves_set_root("parties_essai");
     for (i = 1; i + 1 < argc; i++) {
         if (!strcmp(argv[i], "--images")) max_frames = (unsigned)atoi(argv[i + 1]);
         else if (!strcmp(argv[i], "--tous")) every = (unsigned)atoi(argv[i + 1]);
@@ -55,6 +62,9 @@ int host_init(int argc, char **argv) {
             }
         }
         else if (!strcmp(argv[i], "--menu-bmp")) menu_prefix = argv[i + 1];
+        else if (!strcmp(argv[i], "--parties")) saves_set_root(argv[i + 1]);
+        else if (!strcmp(argv[i], "--sauver") && nsave < 8) save_at[nsave++] = (unsigned)atoi(argv[i + 1]);
+        else if (!strcmp(argv[i], "--charger-partie")) sscanf(argv[i + 1], "%u,%d", &load_file_at, &load_file_k);
         else if (!strcmp(argv[i], "--charger-a")) sscanf(argv[i + 1], "%u,%d", &load_at, &load_slot_at);
         else if (!strcmp(argv[i], "--suivre")) {
             const char *p = argv[i + 1];
@@ -168,6 +178,11 @@ static void menu_pages(void) {
     if (r & MENU_REPORT)
         menu_report_done(report_dir ? report_write(menu_report_type(), menu_report_comment(), NULL, 0, 0, NULL) : NULL);
     write_menu_bmp(menu_prefix, 3);
+    menu_key(MK_BACK); menu_key(MK_BACK);                 /* retour aux réglages */
+    menu_key(MK_NEXT_TAB);                                 /* onglet Jeu, sur la rangée des boutons */
+    menu_key(MK_UP); menu_key(MK_OK);                      /* « Parties sauvegardées » : Ouvrir */
+    menu_key(MK_RIGHT);
+    write_menu_bmp(menu_prefix, 6);
 }
 
 void host_frame(void) {
@@ -196,6 +211,22 @@ void host_frame(void) {
     if (load_at && frame == load_at) {
         fprintf(stderr, "[essai] image %u, lieu %d : chargement de la partie %d demandé\n", frame, (int)RD32(0x4680cu), load_slot_at);
         game_request_load(load_slot_at);
+    }
+    for (i = 0; i < nsave; i++)
+        if (frame == save_at[i]) {
+            SaveInfo si;
+            char why[64];
+            if (saves_write(&si)) fprintf(stderr, "[essai] image %u : %s écrite (lieu %d)\n", frame, si.file, si.lieu);
+            else { saves_can_save(why, sizeof why); fprintf(stderr, "[essai] image %u : sauvegarde refusée (%s)\n", frame, why); }
+        }
+    if (load_file_at && frame == load_file_at) {
+        int n;
+        SaveInfo *l = saves_list(&n);
+        if (load_file_k >= 0 && load_file_k < n)
+            fprintf(stderr, "[essai] image %u, lieu %d : chargement de %s (lieu %d) : %s\n", frame, (int)RD32(0x4680cu),
+                    l[load_file_k].file, l[load_file_k].lieu, saves_load(l[load_file_k].file) ? "demandé" : "refusé");
+        else fprintf(stderr, "[essai] --charger-partie : %d parties seulement\n", n);
+        free(l);
     }
     if (frame >= max_frames) {
         fprintf(stderr, "[essai] fin, image %u, lieu %d\n", frame, (int)RD32(0x4680cu));

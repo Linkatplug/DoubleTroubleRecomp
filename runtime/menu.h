@@ -52,8 +52,7 @@ typedef enum { MK_UP, MK_DOWN, MK_LEFT, MK_RIGHT, MK_OK, MK_BACK, MK_HOME, MK_EN
 
 /* ce que l'hôte doit faire après un événement */
 enum { MENU_STAY = 0, MENU_CLOSE = 1, MENU_QUIT = 2, MENU_DISPLAY = 4 /* affichage à réappliquer */,
-       MENU_REPORT = 8 /* écrire le rapport de bug, puis menu_report_done */, MENU_OPEN_DIR = 16 /* ouvrir menu_report_dir() */,
-       MENU_LOAD_AUTO = 32 /* charger la sauvegarde automatique (game_load_autosave) */ };
+       MENU_REPORT = 8 /* écrire le rapport de bug, puis menu_report_done */, MENU_OPEN_DIR = 16 /* ouvrir menu_report_dir() */ };
 
 /* screen : résolution de l'écran ; usable : place disponible pour la fenêtre (sans barre des tâches ni titre),
  * en pixels ; sert à la liste des tailles de fenêtre */

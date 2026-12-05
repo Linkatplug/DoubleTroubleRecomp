@@ -37,9 +37,7 @@ typedef struct {
 extern RtConfig rt_cfg;
 /* sauvegarde automatique (overrides.c) */
 int game_in_location(void);                /* 1 si une partie est en cours dans un lieu */
-int game_autosave_info(int *lieu);         /* 1 si SAVEGM.99 existe et est valide ; *lieu : son lieu */
 void game_request_load(int slot);          /* charge SAVEGM.NN au prochain tour du jeu */
-void game_load_autosave(void);             /* game_request_load de la sauvegarde automatique */
 int game_speed_percent(void);              /* vitesse du minuteur du jeu, en % (marche de Bud accélérée) */
 int game_mouse_buttons(int b);             /* boutons de la souris vus par le jeu (clic qui passe une réplique) */
 void game_frame(void);                     /* à chaque image, après les événements : clic qui passe une réplique */
