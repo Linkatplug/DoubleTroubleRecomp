@@ -1,0 +1,19 @@
+222a4   # INTRO_FN_INT386X                         int386x (bibliothèque Watcom), comme FN_INT386X dans TUCKER.EXE
+14cf9   # INTRO_FN_AIL_STARTUP                     AIL_startup -> ail.c
+14e75   # INTRO_FN_AIL_SHUTDOWN                    AIL_shutdown -> ail.c
+14f08   # INTRO_FN_AIL_SET_PREFERENCE              AIL_set_preference -> ail.c
+16032   # INTRO_FN_AIL_INSTALL_DIG_INI             AIL_install_DIG_INI -> ail.c
+1626a   # INTRO_FN_AIL_ALLOCATE_SAMPLE_HANDLE      AIL_allocate_sample_handle -> ail.c
+16448   # INTRO_FN_AIL_RELEASE_SAMPLE_HANDLE       AIL_release_sample_handle -> ail.c
+164b5   # INTRO_FN_AIL_INIT_SAMPLE                 AIL_init_sample -> ail.c
+16522   # INTRO_FN_AIL_SET_SAMPLE_FILE             AIL_set_sample_file -> ail.c
+166aa   # INTRO_FN_AIL_SET_SAMPLE_TYPE             AIL_set_sample_type -> ail.c
+1672c   # INTRO_FN_AIL_START_SAMPLE                AIL_start_sample -> ail.c
+16799   # INTRO_FN_AIL_STOP_SAMPLE                 AIL_stop_sample -> ail.c
+168e0   # INTRO_FN_AIL_SET_SAMPLE_PLAYBACK_RATE    AIL_set_sample_playback_rate -> ail.c
+16956   # INTRO_FN_AIL_SET_SAMPLE_VOLUME           AIL_set_sample_volume -> ail.c
+16a42   # INTRO_FN_AIL_SET_SAMPLE_LOOP_COUNT       AIL_set_sample_loop_count -> ail.c
+16ab8   # INTRO_FN_AIL_SAMPLE_STATUS               AIL_sample_status -> ail.c
+17036   # INTRO_FN_AIL_MINIMUM_SAMPLE_BUFFER_SIZE  AIL_minimum_sample_buffer_size -> ail.c
+1712f   # INTRO_FN_AIL_SAMPLE_BUFFER_READY         AIL_sample_buffer_ready -> ail.c
+17214   # INTRO_FN_AIL_LOAD_SAMPLE_BUFFER          AIL_load_sample_buffer -> ail.c

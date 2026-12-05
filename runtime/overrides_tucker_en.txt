@@ -1,0 +1,24 @@
+# Version « en » : adresses traduites par tools/port_addr.py depuis overrides_tucker.txt.
+# Fonctions de TUCKER.EXE remplacées par du C écrit à la main (runtime/overrides.c).
+# L'original reste disponible sous le nom F_xxxxxxxx_orig, ORIG(FN_xxx) en C.
+# Adresses de la version française ; le nom de chaque fonction (runtime/addr_fr.h) est en commentaire.
+2eac3   # FN_INT386X                               int386x (Watcom) : saute dans une table de stubs « int N; ret » par push/ret
+113b8   # FN_SON_INIT                              init du son (AIL_startup, pilote .DIG) : remplacé (mixeur audio.c)
+1147c   # FN_SON_FIN                               arrêt du son
+12028   # FN_MINUTEUR_DEBUT                        démarre le minuteur du jeu (AIL_register_timer à 46 Hz, rappel ADR_MINUTEUR_RAPPEL)
+1207c   # FN_MINUTEUR_FIN                          arrête ce minuteur
+11794   # FN_BRUITAGE_JOUE                         bruitage_joue -> mixeur
+114f8   # FN_BRUITAGE_ARRETE                       bruitage_arrete
+11c5c   # FN_BRUITAGE_VOLUME                       bruitage_volume
+11af8   # FN_MUSIQUE_JOUE                          musique_joue
+114c0   # FN_MUSIQUE_ARRETE                        musique_arrete
+11c10   # FN_MUSIQUE_VOLUME                        musique_volume
+11e04   # FN_VOIX_JOUE                             voix_joue (speech\samNNNN.wav)
+11d54   # FN_VOIX_SUITE                            voix_suite (lecture en flux de l'original)
+11dc4   # FN_VOIX_ARRETE                           voix_arrete
+10dfc   # FN_SPR_DESSINE                           sprite SPR : décodage dans le tampon de la pièce (eax = dest, edx = pixels, ebx = largeur, ecx = hauteur) -> sprites HD
+10f1c   # FN_SPR_DESSINE_DERRIERE                  idem, derrière le premier plan (indices >= 0xE0)
+1104c   # FN_SPR_DESSINE_PROFONDEUR                idem, avec profondeur (2 paramètres sur la pile)
+10c6c   # FN_COPIE_ECRAN                           copie du tampon de la pièce vers l'écran (eax = première ligne, défilement compris) -> fin d'image
+134c0   # FN_CHANGE_LIEU                           passage dans le lieu demandé -> --charger : la partie est chargée juste avant le premier lieu
+10cd4   # FN_PLANCHE_DECOUPE                       découpe un rectangle d'une planche PCX en RLE (sprites HD : origine de chaque sprite)

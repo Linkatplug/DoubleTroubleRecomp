@@ -668,16 +668,22 @@ class Recompiler:
         return [f"FPU_{name}({', '.join(args)});"]
 
     # ------------------------------------------------------------------ sortie
-    def run(self, outdir: str, mod: str = "tucker", prefix: str = "F"):
+    def run(self, outdir: str, mod: str = "tucker", prefix: str = "F", version: str = "fr"):
         self.prefix = prefix
-        ov = os.path.join(os.path.dirname(__file__), "..", "runtime", f"overrides_{mod}.txt")
+        rt = os.path.join(os.path.dirname(__file__), "..", "runtime")
+
+        def liste(nom: str) -> str:
+            """runtime/NOM_VERSION.txt s'il existe (adresses de cette version), sinon runtime/NOM.txt"""
+            v = os.path.join(rt, f"{nom}_{version}.txt")
+            return v if version != "fr" and os.path.exists(v) else os.path.join(rt, f"{nom}.txt")
+        ov = liste(f"overrides_{mod}")
         if os.path.exists(ov):
             for line in open(ov, encoding="utf-8"):
                 line = line.split("#")[0].strip()
                 if line:
                     self.overrides.add(int(line, 16))
         # boucles d'attente que la détection automatique ne voit pas (elles appellent une fonction à chaque tour)
-        wl = os.path.join(os.path.dirname(__file__), "..", "runtime", f"attentes_{mod}.txt")
+        wl = liste(f"attentes_{mod}")
         if os.path.exists(wl):
             for line in open(wl, encoding="utf-8"):
                 line = line.split("#")[0].strip()
@@ -724,5 +730,6 @@ class Recompiler:
 
 
 if __name__ == "__main__":
-    # recomp.py EXE DOSSIER [module] [préfixe]   ex. : recomp.py INTRO.EXE build/gen_intro intro I
-    Recompiler(sys.argv[1]).run(sys.argv[2], *(sys.argv[3:5]))
+    # recomp.py EXE DOSSIER [module] [préfixe] [version]   ex. : recomp.py INTRO.EXE build/gen_intro intro I de
+    # version (fr, en, es, de ; voir tools/version.py) : choisit les listes runtime/overrides_<module>_<version>.txt
+    Recompiler(sys.argv[1]).run(sys.argv[2], *(sys.argv[3:6]))

@@ -25,6 +25,7 @@
 #include "menu.h"
 #include "report.h"
 #include "saves.h"
+#include "addr.h"
 
 int host_quit;
 static uint64_t vtime;
@@ -209,7 +210,7 @@ void host_frame(void) {
         }
     }
     if (load_at && frame == load_at) {
-        fprintf(stderr, "[essai] image %u, lieu %d : chargement de la partie %d demandé\n", frame, (int)RD32(0x4680cu), load_slot_at);
+        fprintf(stderr, "[essai] image %u, lieu %d : chargement de la partie %d demandé\n", frame, (int)RD32(ADR_LIEU), load_slot_at);
         game_request_load(load_slot_at);
     }
     for (i = 0; i < nsave; i++)
@@ -223,13 +224,13 @@ void host_frame(void) {
         int n;
         SaveInfo *l = saves_list(&n);
         if (load_file_k >= 0 && load_file_k < n)
-            fprintf(stderr, "[essai] image %u, lieu %d : chargement de %s (lieu %d) : %s\n", frame, (int)RD32(0x4680cu),
+            fprintf(stderr, "[essai] image %u, lieu %d : chargement de %s (lieu %d) : %s\n", frame, (int)RD32(ADR_LIEU),
                     l[load_file_k].file, l[load_file_k].lieu, saves_load(l[load_file_k].file) ? "demandé" : "refusé");
         else fprintf(stderr, "[essai] --charger-partie : %d parties seulement\n", n);
         free(l);
     }
     if (frame >= max_frames) {
-        fprintf(stderr, "[essai] fin, image %u, lieu %d\n", frame, (int)RD32(0x4680cu));
+        fprintf(stderr, "[essai] fin, image %u, lieu %d\n", frame, (int)RD32(ADR_LIEU));
         if (mem_out) {
             FILE *f = fopen(mem_out, "wb");
             if (f) { fwrite(M, 1, 16u << 20, f); fclose(f); }
