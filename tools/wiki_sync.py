@@ -16,6 +16,9 @@ REPO = "https://git.linkatplug.be/linkatplug/DoubleTroubleRecomp"
 PAGES = {
     "GUIDE.md": "Guide",
     "GUIDE.en.md": "Guide-EN",
+    "GUIDE.de.md": "Anleitung",
+    "GUIDE.es.md": "Guia",
+    "GUIDE.pl.md": "Poradnik",
     "SETTINGS.md": "Reglages",
     "SETTINGS.en.md": "Settings",
     "MODS.md": "Mods",
@@ -62,6 +65,12 @@ an HD background pack and mods.*
 - [Technical documentation](Technical): what we know about the game, how the recomp works; [detailed analysis](Game-analysis).
 - [Roadmap](Roadmap)
 
+## 🇩🇪 Deutsch · 🇪🇸 Español · 🇵🇱 Polski
+
+- **[Vollständige Anleitung](Anleitung)**: installieren, kompilieren, spielen. Technische Dokumente auf Englisch.
+- **[Guía completa](Guia)**: instalar, compilar, jugar. Documentos técnicos en inglés.
+- **[Pełny poradnik](Poradnik)**: instalacja, kompilacja, gra. Dokumenty techniczne po angielsku.
+
 ## En bref / In short
 
 1. Installer / install **Visual Studio Build Tools 2022** (C++), **Python 3.12** (PATH), **Rust**.
@@ -95,6 +104,11 @@ SIDEBAR = """**DoubleTroubleRecomp**
 - [Technical documentation](Technical)
 - [Game analysis](Game-analysis)
 - [Roadmap](Roadmap)
+
+🇩🇪 🇪🇸 🇵🇱
+- [Anleitung](Anleitung)
+- [Guía](Guia)
+- [Poradnik](Poradnik)
 
 [Code source]({repo})
 """

@@ -11,6 +11,7 @@
 
 mod art;
 mod mods;
+mod i18n;
 mod music;
 mod parties;
 mod preview;
@@ -41,6 +42,30 @@ const MAX_LOG: usize = 5000;
 enum Lang {
     Fr,
     En,
+    De,
+    Es,
+    Pl,
+}
+
+impl Lang {
+    /// même ordre que les drapeaux (paint_flag) et les musiques (music::TRACKS)
+    const ALL: [Lang; 5] = [Lang::Fr, Lang::En, Lang::De, Lang::Es, Lang::Pl];
+
+    fn index(self) -> usize {
+        self as usize
+    }
+
+    fn code(self) -> &'static str {
+        ["fr", "en", "de", "es", "pl"][self.index()]
+    }
+
+    fn name(self) -> &'static str {
+        ["Français", "English", "Deutsch", "Español", "Polski"][self.index()]
+    }
+
+    fn from_code(c: &str) -> Lang {
+        Lang::ALL.into_iter().find(|l| l.code() == c).unwrap_or(Lang::Fr)
+    }
 }
 
 // ------------------------------------------------------------------ configuration
@@ -114,7 +139,7 @@ impl Config {
             let (k, v) = (k.trim(), v.trim());
             let b = v == "1";
             match k {
-                "lang" => c.lang = if v == "en" { Lang::En } else { Lang::Fr },
+                "lang" => c.lang = Lang::from_code(v),
                 "game_path" => c.game_path = v.to_string(),
                 "install_dir" => c.install_dir = v.to_string(),
                 "sound" => c.sound = b,
@@ -147,7 +172,7 @@ impl Config {
         let text = format!(
             "lang={}\ngame_path={}\ninstall_dir={}\nsound={}\nskip_intro={}\nresume={}\nresume_slot={}\nverbose={}\n\
              window_width={}\nwindow_height={}\nmaximized={}\nwindow_x={}\nwindow_y={}\npreview_zoom={}\npreview_compare={}\nmusic_mute={}\nmusic_volume={}\nui_scale={}\n",
-            if self.lang == Lang::En { "en" } else { "fr" },
+            self.lang.code(),
             self.game_path,
             self.install_dir,
             b(self.sound),
@@ -541,18 +566,14 @@ const COFFEE_URL: &str = "https://buymeacoffee.com/linkatplug";
 
 /// signature en bas de la fenêtre : tasse dessinée (pas d'image embarquée) et « By LinkAtPlug », en jaune comme
 /// les boutons, le tout cliquable vers la page Buy Me a Coffee ; soulignée au survol
-fn coffee_link(ui: &mut egui::Ui, en: bool) {
+fn coffee_link(ui: &mut egui::Ui, lang: Lang) {
     let text = egui::WidgetText::from(RichText::new("By LinkAtPlug").color(ACCENT));
     let galley = text.into_galley(ui, Some(egui::TextWrapMode::Extend), f32::INFINITY, egui::TextStyle::Body);
     let icon = 20.0;
     let k = icon / 14.0; // tasse dessinée sur une grille de 14 px, agrandie
     let size = egui::vec2(icon + 6.0 + galley.size().x, icon.max(galley.size().y));
     let (rect, resp) = ui.allocate_exact_size(size, egui::Sense::click());
-    let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand).on_hover_text(if en {
-        "Support the project: buy me a coffee (buymeacoffee.com/linkatplug)"
-    } else {
-        "Soutenir le projet : offrez-moi un café (buymeacoffee.com/linkatplug)"
-    });
+    let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand).on_hover_text(i18n::tr(lang, "Soutenir le projet : offrez-moi un café (buymeacoffee.com/linkatplug)", "Support the project: buy me a coffee (buymeacoffee.com/linkatplug)"));
     let col = ACCENT;
     let p = ui.painter();
     // tasse : corps, anse, soucoupe et deux volutes de vapeur
@@ -591,7 +612,7 @@ const RESOLUTIONS: &[(u32, u32)] = &[
 
 /// liste déroulante de la taille de fenêtre en pixels (window_width / window_height) : résolutions courantes
 /// qui tiennent à l'écran, celle de l'écran, et la taille actuelle (y compris l'ancien réglage ×N)
-fn resolution_combo(ui: &mut egui::Ui, gs: &mut settings::GameSettings, screen: Option<(u32, u32)>, en: bool) {
+fn resolution_combo(ui: &mut egui::Ui, gs: &mut settings::GameSettings, screen: Option<(u32, u32)>, lang: Lang) {
     let cur = if gs.window_width > 0 && gs.window_height > 0 {
         (gs.window_width, gs.window_height)
     } else {
@@ -606,7 +627,7 @@ fn resolution_combo(ui: &mut egui::Ui, gs: &mut settings::GameSettings, screen: 
     list.sort();
     list.dedup();
     let label = |r: (u32, u32)| {
-        let note = if Some(r) == screen { if en { " (screen)" } else { " (écran)" } } else { "" };
+        let note = if Some(r) == screen { i18n::tr(lang, " (écran)", " (screen)") } else { "" };
         format!("{} × {}{note}", r.0, r.1)
     };
     egui::ComboBox::from_id_salt("resolution").selected_text(label(cur)).show_ui(ui, |ui| {
@@ -861,6 +882,23 @@ struct App {
 
 /// drapeaux dessinés (pas d'émoji dans la police) : 0 = France, 1 = États-Unis
 fn paint_flag(p: &egui::Painter, r: Rect, which: usize) {
+    // bandes horizontales (couleur, hauteur relative)
+    let bands: &[(Color32, f32)] = match which {
+        2 => &[(Color32::from_rgb(0x00, 0x00, 0x00), 1.0), (Color32::from_rgb(0xDD, 0x00, 0x00), 1.0), (Color32::from_rgb(0xFF, 0xCE, 0x00), 1.0)],
+        3 => &[(Color32::from_rgb(0xAA, 0x15, 0x1B), 1.0), (Color32::from_rgb(0xF1, 0xBF, 0x00), 2.0), (Color32::from_rgb(0xAA, 0x15, 0x1B), 1.0)],
+        4 => &[(Color32::WHITE, 1.0), (Color32::from_rgb(0xDC, 0x14, 0x3C), 1.0)],
+        _ => &[],
+    };
+    if !bands.is_empty() {
+        let total: f32 = bands.iter().map(|b| b.1).sum();
+        let mut y = r.top();
+        for (c, h) in bands {
+            let hh = r.height() * h / total;
+            p.rect_filled(Rect::from_min_size(egui::pos2(r.left(), y), egui::vec2(r.width(), hh)), 0.0, *c);
+            y += hh;
+        }
+        return;
+    }
     if which == 0 {
         let w = r.width() / 3.0;
         for (i, c) in [Color32::from_rgb(0x00, 0x55, 0xA4), Color32::WHITE, Color32::from_rgb(0xEF, 0x41, 0x35)].into_iter().enumerate() {
@@ -956,11 +994,12 @@ fn model_combo(ui: &mut egui::Ui, salt: impl std::hash::Hash + std::fmt::Debug, 
 }
 
 /// tutoriel des textures HD (wiki du dépôt)
-fn textures_guide(en: bool) -> &'static str {
-    if en {
-        "https://git.linkatplug.be/linkatplug/DoubleTroubleRecomp/wiki/HD-Textures"
-    } else {
+fn textures_guide(lang: Lang) -> &'static str {
+    // tutoriel en français ou en anglais seulement (doc technique)
+    if lang == Lang::Fr {
         "https://git.linkatplug.be/linkatplug/DoubleTroubleRecomp/wiki/Textures-HD"
+    } else {
+        "https://git.linkatplug.be/linkatplug/DoubleTroubleRecomp/wiki/HD-Textures"
     }
 }
 
@@ -986,7 +1025,7 @@ impl App {
         let (tx, rx) = channel();
         let cfg = Config::load();
         // la version suit la langue du launcher : VF en français, VUS en anglais
-        let mut player = music::Player::new(if cfg.lang == Lang::En { 1 } else { 0 }, cfg.music_volume);
+        let mut player = music::Player::new(cfg.lang.index(), cfg.music_volume);
         if !cfg.music_mute {
             player.play();
         }
@@ -1088,7 +1127,7 @@ impl App {
     }
 
     fn t(&self, fr: &'static str, en: &'static str) -> &'static str {
-        if self.cfg.lang == Lang::En { en } else { fr }
+        i18n::tr(self.cfg.lang, fr, en)
     }
 
     fn ui_handle(&self) -> Ui {
@@ -1250,8 +1289,8 @@ impl App {
     }
 
     fn mods_card(&mut self, ui: &mut egui::Ui) {
-        let en = self.cfg.lang == Lang::En;
-        let tr = |fr: &'static str, e: &'static str| if en { e } else { fr };
+        let lang = self.cfg.lang;
+        let tr = |fr: &'static str, e: &'static str| i18n::tr(lang, fr, e);
         let running = self.game_running;
         let busy = self.busy != Busy::No;
         let can_create = !busy && self.checks.game_dir.is_some() && self.checks.python.is_some();
@@ -1313,19 +1352,17 @@ impl App {
                             }
                             // pack de décors sans sprites (ou incomplet) : les créer avec le même modèle
                             if let (Some(model), true, true) = (&m.model, m.hd_images > 0 && !m.hd_sprites_complete, self.upscayl.is_some()) {
-                                let label = match (m.hd_sprites, en) {
-                                    (0, false) => "+ sprites HD",
-                                    (0, true) => "+ HD sprites",
-                                    (_, false) => "Compléter les sprites HD",
-                                    (_, true) => "Complete the HD sprites",
+                                let label = if m.hd_sprites == 0 {
+                                    tr("+ sprites HD", "+ HD sprites")
+                                } else {
+                                    tr("Compléter les sprites HD", "Complete the HD sprites")
                                 };
                                 if ui
                                     .add_enabled(can_create, egui::Button::new(label).small())
-                                    .on_hover_text(if en {
-                                        format!("Creates the characters, objects and cursor in HD with the same model as the backgrounds ({model}). Takes a while.")
-                                    } else {
-                                        format!("Crée les personnages, objets et curseur en HD avec le même modèle que les décors ({model}). Prend du temps.")
-                                    })
+                                    .on_hover_text(tr(
+                                        "Crée les personnages, objets et curseur en HD avec le même modèle que les décors ({model}). Prend du temps.",
+                                        "Creates the characters, objects and cursor in HD with the same model as the backgrounds ({model}). Takes a while.",
+                                    ).replace("{model}", model))
                                     .clicked()
                                 {
                                     add_sprites = Some((m.path.clone(), model.clone()));
@@ -1335,11 +1372,10 @@ impl App {
                             if let (Some(model), true, true) = (&m.model, m.hd_images > 0 && !m.has_panel, self.upscayl.is_some()) {
                                 if ui
                                     .add_enabled(can_create, egui::Button::new(tr("+ barre d'actions", "+ action bar")).small())
-                                    .on_hover_text(if en {
-                                        format!("Adds the action bar in HD (PANEL1, PANEL2) with the same model as the pack ({model}). A few seconds.")
-                                    } else {
-                                        format!("Ajoute la barre d'actions en HD (PANEL1, PANEL2) avec le même modèle que le pack ({model}). Quelques secondes.")
-                                    })
+                                    .on_hover_text(tr(
+                                        "Ajoute la barre d'actions en HD (PANEL1, PANEL2) avec le même modèle que le pack ({model}). Quelques secondes.",
+                                        "Adds the action bar in HD (PANEL1, PANEL2) with the same model as the pack ({model}). A few seconds.",
+                                    ).replace("{model}", model))
                                     .clicked()
                                 {
                                     add_bar = Some((m.path.clone(), model.clone()));
@@ -1349,11 +1385,10 @@ impl App {
                             if let (Some(model), true, true) = (&m.model, m.hd_images + m.hd_sprites > 0, self.upscayl.is_some()) {
                                 if ui
                                     .add_enabled(can_create, egui::Button::new(tr("Réparer", "Repair")).small())
-                                    .on_hover_text(if en {
-                                        format!("Redoes only the empty pictures of the pack (after a crash or an interrupted export), with its model ({model}). Close games and 3D apps meanwhile.")
-                                    } else {
-                                        format!("Refait seulement les images vides du pack (après un plantage ou un export interrompu), avec son modèle ({model}). Fermez jeux et applis 3D pendant ce temps.")
-                                    })
+                                    .on_hover_text(tr(
+                                        "Refait seulement les images vides du pack (après un plantage ou un export interrompu), avec son modèle ({model}). Fermez jeux et applis 3D pendant ce temps.",
+                                        "Redoes only the empty pictures of the pack (after a crash or an interrupted export), with its model ({model}). Close games and 3D apps meanwhile.",
+                                    ).replace("{model}", model))
                                     .clicked()
                                 {
                                     repair = Some((m.path.clone(), model.clone()));
@@ -1456,14 +1491,14 @@ impl App {
                             ui.horizontal_wrapped(|ui| {
                                 ui.hyperlink_to(tr("Télécharger Upscayl", "Download Upscayl"), "https://upscayl.org");
                                 ui.label(RichText::new("·").weak());
-                                ui.hyperlink_to(tr("Guide des textures HD", "HD textures guide"), textures_guide(en));
+                                ui.hyperlink_to(tr("Guide des textures HD", "HD textures guide"), textures_guide(lang));
                             });
                         });
                 }
                 ui.separator();
                 ui.horizontal(|ui| {
                     ui.label(RichText::new(tr("Faire son propre pack HD", "Make your own HD pack")).strong());
-                    ui.hyperlink_to(tr("(tutoriel)", "(tutorial)"), textures_guide(en));
+                    ui.hyperlink_to(tr("(tutoriel)", "(tutorial)"), textures_guide(lang));
                 });
                 ui.horizontal(|ui| {
                     if ui
@@ -1534,7 +1569,7 @@ impl App {
             self.export_confirm = true;
         }
         if self.export_confirm {
-            self.export_dialog(ui, en);
+            self.export_dialog(ui, lang);
         }
         if new_mod {
             self.new_mod();
@@ -1542,8 +1577,8 @@ impl App {
     }
 
     /// confirmation avant l'export : ce qu'il fait, combien de temps, où ça va
-    fn export_dialog(&mut self, ui: &mut egui::Ui, en: bool) {
-        let tr = |fr: &'static str, e: &'static str| if en { e } else { fr };
+    fn export_dialog(&mut self, ui: &mut egui::Ui, lang: Lang) {
+        let tr = |fr: &'static str, e: &'static str| i18n::tr(lang, fr, e);
         let mut go = false;
         let mut cancel = false;
         let modal = egui::Modal::new(ui.scope_id().with("export_confirm")).show(ui.ctx(), |ui| {
@@ -1605,13 +1640,13 @@ impl App {
 
     fn new_mod(&mut self) {
         let Some(mdir) = self.mods_dir() else { return };
-        let en = self.cfg.lang == Lang::En;
+        let lang = self.cfg.lang;
         self.mod_msg = Some(match mods::create_mod(&mdir, &self.new_mod_name) {
             Ok(hd) => {
                 saves::open_folder(&hd);
                 self.new_mod_name.clear();
                 self.reload_mods();
-                (true, if en { format!("Created: {}", hd.display()) } else { format!("Créé : {}", hd.display()) })
+                (true, format!("{} {}", i18n::tr(lang, "Créé :", "Created:"), hd.display()))
             }
             Err(e) => (false, e),
         });
@@ -1639,8 +1674,8 @@ impl App {
 
     /// parties enregistrées depuis le menu F12 du jeu (illimitées, avec l'image du jeu au moment de la sauvegarde)
     fn parties_card(&mut self, ui: &mut egui::Ui) {
-        let en = self.cfg.lang == Lang::En;
-        let tr = |fr: &'static str, e: &'static str| if en { e } else { fr };
+        let lang = self.cfg.lang;
+        let tr = |fr: &'static str, e: &'static str| i18n::tr(lang, fr, e);
         const SHOWN: usize = 6;
         let total = self.parties.len();
         let shown = if self.parties_all { total } else { total.min(SHOWN) };
@@ -1789,7 +1824,7 @@ impl App {
 
     fn save_action(&mut self, act: SaveAct) {
         let Some(dir) = self.saves_dir() else { return };
-        let en = self.cfg.lang == Lang::En;
+        let lang = self.cfg.lang;
         let result = match act {
             SaveAct::AskDelete(s) => {
                 self.save_confirm = Some(s);
@@ -1813,15 +1848,15 @@ impl App {
                 return;
             }
             SaveAct::Delete(s) => saves::delete(&dir, s).map(|_| {
-                if en { format!("Save {s} removed (a copy was kept in backups).") }
-                else { format!("Partie {s} retirée (une copie est gardée dans backups).") }
+                i18n::tr(lang, "Partie {s} retirée (une copie est gardée dans backups).", "Save {s} removed (a copy was kept in backups).")
+                    .replace("{s}", &s.to_string())
             }),
             SaveAct::Backup => saves::backup(&dir, "").map(|n| {
-                if en { format!("Backup created: {n}") } else { format!("Copie de sécurité créée : {n}") }
+                format!("{} {n}", i18n::tr(lang, "Copie de sécurité créée :", "Backup created:"))
             }),
             SaveAct::Restore(p) => saves::restore(&dir, &p).map(|_| {
-                if en { "Backup restored (previous saves kept in backups).".to_string() }
-                else { "Copie restaurée (les sauvegardes d'avant sont gardées dans backups).".to_string() }
+                i18n::tr(lang, "Copie restaurée (les sauvegardes d'avant sont gardées dans backups).", "Backup restored (previous saves kept in backups).")
+                    .to_string()
             }),
         };
         self.save_confirm = None;
@@ -1840,15 +1875,15 @@ impl App {
         if n == 0 {
             return;
         }
-        let en = self.cfg.lang == Lang::En;
+        let lang = self.cfg.lang;
         let running = self.game_running;
-        let names = if en { ["Sharp", "Smooth", "xBR", "CRT"] } else { ["Net", "Lissé", "xBR", "CRT"] };
+        let names = [i18n::tr(lang, "Net", "Sharp"), i18n::tr(lang, "Lissé", "Smooth"), i18n::tr(lang, "xBR", "xBR"), i18n::tr(lang, "CRT", "CRT")];
         card(ui, |ui| {
-            title(ui, if en { "Preview" } else { "Aperçu" });
+            title(ui, i18n::tr(lang, "Aperçu", "Preview"));
             ui.horizontal_wrapped(|ui| {
                 ui.add_enabled_ui(!running, |ui| {
                     ui.horizontal_wrapped(|ui| {
-                        ui.label(if en { "Filter" } else { "Filtre" });
+                        ui.label(i18n::tr(lang, "Filtre", "Filter"));
                         for (i, nm) in names.iter().enumerate() {
                             ui.selectable_value(&mut self.gs.filter, i, *nm);
                         }
@@ -1857,8 +1892,8 @@ impl App {
                 });
                 ui.separator();
                 ui.checkbox(&mut self.cfg.preview_zoom, "Zoom ×4");
-                ui.checkbox(&mut self.cfg.preview_compare, if en { "Compare" } else { "Comparer" })
-                    .on_hover_text(if en { "Original on the left, game picture on the right: drag the divider." } else { "Original à gauche, image du jeu à droite : faites glisser le séparateur." });
+                ui.checkbox(&mut self.cfg.preview_compare, i18n::tr(lang, "Comparer", "Compare"))
+                    .on_hover_text(i18n::tr(lang, "Original à gauche, image du jeu à droite : faites glisser le séparateur.", "Original on the left, game picture on the right: drag the divider."));
             });
             let w = ui.available_width();
             let h = (w / 1.9).round();
@@ -1943,8 +1978,8 @@ impl App {
     }
 
     fn saves_card(&mut self, ui: &mut egui::Ui) {
-        let en = self.cfg.lang == Lang::En;
-        let tr = |fr: &'static str, e: &'static str| if en { e } else { fr };
+        let lang = self.cfg.lang;
+        let tr = |fr: &'static str, e: &'static str| i18n::tr(lang, fr, e);
         let running = self.game_running;
         let rows: Vec<(u32, u32, String)> = self
             .saves
@@ -2091,8 +2126,8 @@ impl App {
 
     /// rapports de bug : les plus récents, avec de quoi les ouvrir, les zipper, rejouer leur partie ou les jeter
     fn reports_card(&mut self, ui: &mut egui::Ui) {
-        let en = self.cfg.lang == Lang::En;
-        let tr = |fr: &'static str, e: &'static str| if en { e } else { fr };
+        let lang = self.cfg.lang;
+        let tr = |fr: &'static str, e: &'static str| i18n::tr(lang, fr, e);
         const SHOWN: usize = 5;
         let rows: Vec<(PathBuf, String, String, String, Option<u32>, Option<PathBuf>)> = self
             .reports
@@ -2599,22 +2634,21 @@ impl App {
         let lr = Rect::from_min_size(egui::pos2(rect.right() - 260.0, rect.top() + 10.0), egui::vec2(250.0, 28.0));
         let lang_before = self.cfg.lang;
         ui.scope_builder(egui::UiBuilder::new().max_rect(lr).layout(egui::Layout::right_to_left(egui::Align::Center)), |ui| {
-            let name = |l: Lang| if l == Lang::En { "English" } else { "Français" };
-            egui::ComboBox::from_id_salt("lang").width(110.0).selected_text(name(self.cfg.lang)).show_ui(ui, |ui| {
-                for l in [Lang::Fr, Lang::En] {
+            egui::ComboBox::from_id_salt("lang").width(110.0).selected_text(self.cfg.lang.name()).show_ui(ui, |ui| {
+                for l in Lang::ALL {
                     ui.horizontal(|ui| {
                         let (r, _) = ui.allocate_exact_size(egui::vec2(22.0, 14.0), egui::Sense::hover());
-                        paint_flag(ui.painter(), r, if l == Lang::En { 1 } else { 0 });
-                        ui.selectable_value(&mut self.cfg.lang, l, name(l));
+                        paint_flag(ui.painter(), r, l.index());
+                        ui.selectable_value(&mut self.cfg.lang, l, l.name());
                     });
                 }
             });
             let (r, _) = ui.allocate_exact_size(egui::vec2(24.0, 16.0), egui::Sense::hover());
-            paint_flag(ui.painter(), r, if self.cfg.lang == Lang::En { 1 } else { 0 });
+            paint_flag(ui.painter(), r, self.cfg.lang.index());
             ui.label(RichText::new("Language").strong());
         });
         // taille de l'interface
-        let en = self.cfg.lang == Lang::En;
+        let lang = self.cfg.lang;
         let sr = lr.translate(egui::vec2(0.0, 34.0));
         ui.scope_builder(egui::UiBuilder::new().max_rect(sr).layout(egui::Layout::right_to_left(egui::Align::Center)), |ui| {
             let name = |v: u32| if v == 0 { "Auto".to_string() } else { format!("{v} %") };
@@ -2623,15 +2657,11 @@ impl App {
                     ui.selectable_value(&mut self.cfg.ui_scale, v, name(v));
                 }
             });
-            ui.label(RichText::new("Interface").strong()).on_hover_text(if en {
-                "Size of the launcher's text and buttons. Auto: follows the window size."
-            } else {
-                "Taille des textes et des boutons du launcher. Auto : suit la taille de la fenêtre."
-            });
+            ui.label(RichText::new(self.t("Interface", "Interface")).strong()).on_hover_text(i18n::tr(lang, "Taille des textes et des boutons du launcher. Auto : suit la taille de la fenêtre.", "Size of the launcher's text and buttons. Auto: follows the window size."));
         });
         // changer de langue change aussi de version de la musique
         if self.cfg.lang != lang_before {
-            self.player.set_track(if self.cfg.lang == Lang::En { 1 } else { 0 });
+            self.player.set_track(self.cfg.lang.index());
         }
     }
 
@@ -2686,7 +2716,7 @@ impl App {
                         self.config_open = Some(!open);
                     }
                     ui.add_space(10.0);
-                    coffee_link(ui, self.cfg.lang == Lang::En);
+                    coffee_link(ui, self.cfg.lang);
                     ui.min_rect().left()
                 })
                 .inner;
@@ -2720,10 +2750,10 @@ impl App {
     /// avancement de la tâche en cours (création du pack HD) : barre quand le nombre d'images est connu
     fn progress_bar(&self, ui: &mut egui::Ui, width: f32) {
         let Some(p) = &self.progress else { return };
-        let en = self.cfg.lang == Lang::En;
-        let step = if p.steps > 1 { format!("{} {}/{} · ", if en { "step" } else { "étape" }, p.step.max(1), p.steps) } else { String::new() };
+        let lang = self.cfg.lang;
+        let step = if p.steps > 1 { format!("{} {}/{} · ", i18n::tr(lang, "étape", "step"), p.step.max(1), p.steps) } else { String::new() };
         if p.total == 0 {
-            ui.label(RichText::new(format!("{step}{}", if en { "preparing…" } else { "préparation…" })).weak());
+            ui.label(RichText::new(format!("{step}{}", i18n::tr(lang, "préparation…", "preparing…"))).weak());
             return;
         }
         let done = p.done.min(p.total);
@@ -2731,13 +2761,11 @@ impl App {
         if done >= 3 && done < p.total {
             let left = p.started.elapsed().as_secs_f64() / done as f64 * (p.total - done) as f64;
             let m = (left / 60.0).round() as u64;
-            text += &match (m, en) {
-                (0, false) => " · moins d'une minute".to_string(),
-                (0, true) => " · under a minute".to_string(),
-                (m, false) if m < 60 => format!(" · encore ≈ {m} min"),
-                (m, true) if m < 60 => format!(" · ≈ {m} min left"),
-                (m, false) => format!(" · encore ≈ {} h {:02}", m / 60, m % 60),
-                (m, true) => format!(" · ≈ {} h {:02} left", m / 60, m % 60),
+            let dur = if m < 60 { format!("{m} min") } else { format!("{} h {:02}", m / 60, m % 60) };
+            text += &if m == 0 {
+                i18n::tr(lang, " · moins d'une minute", " · under a minute").to_string()
+            } else {
+                i18n::tr(lang, " · encore ≈ {d}", " · ≈ {d} left").replace("{d}", &dur)
             };
         }
         ui.add(egui::ProgressBar::new(done as f32 / p.total as f32).desired_width(width).text(text));
@@ -2745,14 +2773,13 @@ impl App {
 
     /// lecture/pause (dessiné : ▶ n'existe pas dans la police), VF / VUS, muet au prochain démarrage
     fn music_controls(&mut self, ui: &mut egui::Ui) {
-        let en = self.cfg.lang == Lang::En;
+        let lang = self.cfg.lang;
         let playing = self.player.playing;
         let (r, resp) = ui.allocate_exact_size(egui::vec2(28.0, 22.0), egui::Sense::click());
-        let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand).on_hover_text(match (playing, en) {
-            (true, false) => "Mettre la musique en pause",
-            (true, true) => "Pause the music",
-            (false, false) => "Jouer la musique",
-            (false, true) => "Play the music",
+        let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand).on_hover_text(if playing {
+            i18n::tr(lang, "Mettre la musique en pause", "Pause the music")
+        } else {
+            i18n::tr(lang, "Jouer la musique", "Play the music")
         });
         let p = ui.painter();
         p.rect_filled(r, CornerRadius::same(5), if resp.hovered() { BTN_HOVER } else { BTN });
@@ -2773,12 +2800,13 @@ impl App {
         }
         ui.add_space(4.0);
         for i in 0..music::TRACKS.len() {
-            let tip = match (i, en) {
-                (0, false) => "Version française",
-                (0, true) => "French version",
-                (_, false) => "Version anglaise (US)",
-                (_, true) => "English (US) version",
-            };
+            let tip = [
+                i18n::tr(lang, "Version française", "French version"),
+                i18n::tr(lang, "Version anglaise (US)", "English (US) version"),
+                i18n::tr(lang, "Version allemande", "German version"),
+                i18n::tr(lang, "Version espagnole", "Spanish version"),
+                i18n::tr(lang, "Version polonaise", "Polish version"),
+            ][i.min(4)];
             if flag_button(ui, i, self.player.track == i, tip).clicked() {
                 self.player.set_track(i);
             }
@@ -2788,19 +2816,15 @@ impl App {
         ui.spacing_mut().slider_width = 90.0;
         let vol = ui
             .add(egui::Slider::new(&mut self.cfg.music_volume, 0..=100).show_value(false))
-            .on_hover_text(format!("{} {} %", if en { "Volume" } else { "Volume :" }, self.cfg.music_volume));
+            .on_hover_text(format!("{} {} %", i18n::tr(lang, "Volume :", "Volume"), self.cfg.music_volume));
         if vol.changed() {
             self.player.set_volume(self.cfg.music_volume);
         }
         ui.add_space(6.0);
         // couper aussi tout de suite, et reprendre si on décoche
         if ui
-            .checkbox(&mut self.cfg.music_mute, if en { "Mute" } else { "Muet" })
-            .on_hover_text(if en {
-                "Stops the music now and at the next launches"
-            } else {
-                "Coupe la musique maintenant et aux prochains démarrages"
-            })
+            .checkbox(&mut self.cfg.music_mute, i18n::tr(lang, "Muet", "Mute"))
+            .on_hover_text(i18n::tr(lang, "Coupe la musique maintenant et aux prochains démarrages", "Stops the music now and at the next launches"))
             .changed()
         {
             if self.cfg.music_mute {
@@ -2955,6 +2979,34 @@ impl App {
                 "Traduit TUCKER.EXE et INTRO.EXE en C, puis compile. Quelques minutes la première fois.",
                 "Translates TUCKER.EXE and INTRO.EXE to C, then compiles. Takes a few minutes the first time.",
             )).weak());
+            // version du jeu à compiler : seule la française est prise en charge pour l'instant (adresses du moteur
+            // dans runtime/addr_fr.h) ; les autres sont montrées pour la suite, sans effet
+            ui.horizontal(|ui| {
+                let lang = self.cfg.lang;
+                ui.label(i18n::tr(lang, "Version du jeu", "Game version"));
+                egui::ComboBox::from_id_salt("game_version").selected_text(Lang::Fr.name()).show_ui(ui, |ui| {
+                    for l in Lang::ALL {
+                        let ok = l == Lang::Fr;
+                        ui.add_enabled_ui(ok, |ui| {
+                            ui.horizontal(|ui| {
+                                let (r, _) = ui.allocate_exact_size(egui::vec2(22.0, 14.0), egui::Sense::hover());
+                                paint_flag(ui.painter(), r, l.index());
+                                let text = if ok {
+                                    l.name().to_string()
+                                } else {
+                                    format!("{} ({})", l.name(), i18n::tr(lang, "bientôt", "coming soon"))
+                                };
+                                let _ = ui.selectable_label(ok, text);
+                            });
+                        });
+                    }
+                });
+            })
+            .response
+            .on_hover_text(self.t(
+                "Langue de votre CD. Pour l'instant, seule la version française du jeu se compile : les autres versions (anglaise, allemande, espagnole, polonaise) arriveront plus tard.",
+                "Language of your CD. For now, only the French version of the game can be built: the other versions (English, German, Spanish, Polish) will come later.",
+            ));
             ui.horizontal_wrapped(|ui| {
                 let can = !busy && c.can_build();
                 if ui.add_enabled(can, egui::Button::new(RichText::new(self.t("Générer et compiler", "Generate and build")).strong())).clicked() {
@@ -2976,14 +3028,12 @@ impl App {
 
     /// ligne sous « Reprendre ma partie » : quelle sauvegarde, avec sa vignette
     fn resume_row(&mut self, ui: &mut egui::Ui) {
-        let en = self.cfg.lang == Lang::En;
-        let tr = |fr: &'static str, e: &'static str| if en { e } else { fr };
+        let lang = self.cfg.lang;
+        let tr = |fr: &'static str, e: &'static str| i18n::tr(lang, fr, e);
         if self.checks.done && self.checks.built && !self.checks.can_load {
             ui.label(RichText::new(tr(
-                "Le moteur compilé ne sait pas encore charger une sauvegarde au démarrage : recompilez-le \
-                 quand il sera à jour. En attendant, le jeu démarre normalement.",
-                "The compiled engine cannot load a save at startup yet: rebuild it once it is updated. \
-                 Until then, the game starts normally.",
+                "Le moteur compilé ne sait pas encore charger une sauvegarde au démarrage : recompilez-le quand il sera à jour. En attendant, le jeu démarre normalement.",
+                "The compiled engine cannot load a save at startup yet: rebuild it once it is updated. Until then, the game starts normally.",
             )).color(ACCENT).small());
             return;
         }
@@ -2997,10 +3047,8 @@ impl App {
                 tr("La dernière jouée", "The last one played").to_string()
             } else if slot == saves::AUTO_SLOT {
                 format!("{} · {} {loc}", tr("Sauvegarde automatique", "Automatic save"), tr("lieu", "location"))
-            } else if en {
-                format!("Save {slot} · location {loc}")
             } else {
-                format!("Partie {slot} · lieu {loc}")
+                format!("{} {slot} · {} {loc}", tr("Partie", "Save"), tr("lieu", "location"))
             }
         };
         let mut rows: Vec<(u32, u32)> = self.saves.saves.iter().map(|s| (s.slot, s.location)).collect();
@@ -3040,8 +3088,8 @@ impl App {
     fn play_column(&mut self, ui: &mut egui::Ui) {
         let busy = self.busy != Busy::No;
         let c = self.checks.clone();
-        let en = self.cfg.lang == Lang::En;
-        let tr = |fr: &'static str, e: &'static str| if en { e } else { fr };
+        let lang = self.cfg.lang;
+        let tr = |fr: &'static str, e: &'static str| i18n::tr(lang, fr, e);
         card(ui, |ui| {
             title(ui, tr("Prêt à jouer", "Ready to play"));
             ui.add_space(4.0);
@@ -3073,7 +3121,7 @@ impl App {
                         ui.checkbox(&mut gs.fullscreen, tr("Plein écran", "Fullscreen"));
                         ui.horizontal(|ui| {
                             ui.label(tr("Filtre", "Filter"));
-                            let names = if en { ["Sharp", "Smooth", "xBR", "CRT"] } else { ["Net", "Lissé", "xBR", "CRT"] };
+                            let names = [i18n::tr(lang, "Net", "Sharp"), i18n::tr(lang, "Lissé", "Smooth"), i18n::tr(lang, "xBR", "xBR"), i18n::tr(lang, "CRT", "CRT")];
                             for (i, n) in names.iter().enumerate() {
                                 ui.selectable_value(&mut gs.filter, i, *n);
                             }
@@ -3090,7 +3138,7 @@ impl App {
                         ));
                         ui.horizontal(|ui| {
                             ui.label(tr("Résolution de la fenêtre", "Window resolution"));
-                            resolution_combo(ui, gs, screen, en);
+                            resolution_combo(ui, gs, screen, lang);
                         });
                     });
                 egui::CollapsingHeader::new(RichText::new(tr("Jeu", "Game")).strong())
@@ -3102,21 +3150,21 @@ impl App {
                         ));
                         ui.horizontal(|ui| {
                             ui.label(tr("Vitesse de marche de Bud", "Bud's walking speed"));
-                            let names = if en { ["Normal", "× 1.5", "× 2"] } else { ["Normale", "× 1,5", "× 2"] };
+                            let names = [i18n::tr(lang, "Normale", "Normal"), i18n::tr(lang, "× 1,5", "× 1.5"), i18n::tr(lang, "× 2", "× 2")];
                             for (i, n) in names.iter().enumerate() {
                                 ui.selectable_value(&mut gs.walk_speed, i, *n);
                             }
                         })
                         .response
                         .on_hover_text(tr(
-                            "Seulement quand Bud marche à ta demande : les scènes, la musique et les voix gardent leur vitesse.",
+                            "Seulement quand Bud marche à votre demande : les scènes, la musique et les voix gardent leur vitesse.",
                             "Only when Bud walks at your request: cutscenes, music and voices keep their speed.",
                         ));
                     });
                 egui::CollapsingHeader::new(RichText::new(tr("Volumes", "Volume")).strong())
                     .default_open(false)
                     .show(ui, |ui| {
-                        let labels = if en { ["Master", "Music", "Voices", "Effects"] } else { ["Général", "Musique", "Voix", "Bruitages"] };
+                        let labels = [i18n::tr(lang, "Général", "Master"), i18n::tr(lang, "Musique", "Music"), i18n::tr(lang, "Voix", "Voices"), i18n::tr(lang, "Bruitages", "Effects")];
                         egui::Grid::new("volumes").num_columns(2).show(ui, |ui| {
                             for (i, l) in labels.iter().enumerate() {
                                 ui.label(*l);
@@ -3137,11 +3185,13 @@ impl App {
                 ui.label(RichText::new(tr("Compilez d'abord le jeu (étape 3).", "Build the game first (step 3).")).color(BAD));
             } else if let (Some(n), true, false) = (self.resume_target(), c.can_load, self.game_running) {
                 let loc = self.save_location(n);
-                let text = match (n == saves::AUTO_SLOT, en) {
-                    (true, false) => format!("Démarre sur la sauvegarde automatique (lieu {loc})."),
-                    (true, true) => format!("Starts on the automatic save (location {loc})."),
-                    (false, false) => format!("Démarre sur la partie {n} (lieu {loc})."),
-                    (false, true) => format!("Starts on save {n} (location {loc})."),
+                let text = if n == saves::AUTO_SLOT {
+                    tr("Démarre sur la sauvegarde automatique (lieu {loc}).", "Starts on the automatic save (location {loc}).")
+                        .replace("{loc}", &loc.to_string())
+                } else {
+                    tr("Démarre sur la partie {n} (lieu {loc}).", "Starts on save {n} (location {loc}).")
+                        .replace("{n}", &n.to_string())
+                        .replace("{loc}", &loc.to_string())
                 };
                 ui.label(RichText::new(text).color(ACCENT));
             } else if let Some(code) = self.last_exit.filter(|&c| c != 0) {

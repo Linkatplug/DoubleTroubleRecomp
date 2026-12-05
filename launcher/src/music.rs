@@ -31,10 +31,13 @@ fn mci_query(cmd: &str) -> String {
 
 const ALIAS: &str = "dtr_music";
 
-/// (étiquette, nom de fichier, contenu) : 0 = VF, 1 = VUS
-pub const TRACKS: [(&str, &str, &[u8]); 2] = [
+/// (étiquette, nom de fichier, contenu), dans l'ordre des langues du launcher : FR, EN (US), DE, ES, PL
+pub const TRACKS: [(&str, &str, &[u8]); 5] = [
     ("VF", "double-trouble-vf.mp3", include_bytes!("../assets/music/double-trouble-vf.mp3")),
     ("VUS", "double-trouble-vus.mp3", include_bytes!("../assets/music/double-trouble-vus.mp3")),
+    ("DE", "double-trouble-de.mp3", include_bytes!("../assets/music/double-trouble-de.mp3")),
+    ("ES", "double-trouble-es.mp3", include_bytes!("../assets/music/double-trouble-es.mp3")),
+    ("PL", "double-trouble-pl.mp3", include_bytes!("../assets/music/double-trouble-pl.mp3")),
 ];
 
 pub struct Player {
@@ -93,7 +96,7 @@ impl Player {
     }
 
     /// à appeler à chaque image : une fois par seconde, regarde si le morceau est fini et enchaîne alors
-    /// sur l'autre version (VF, VUS, VF…). Renvoie vrai si le morceau a changé.
+    /// sur la version suivante (VF, VUS, DE, ES, PL, puis VF…). Renvoie vrai si le morceau a changé.
     pub fn tick(&mut self) -> bool {
         if !self.playing || !self.open {
             return false;

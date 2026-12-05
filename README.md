@@ -1,6 +1,6 @@
 <p align="center"><img src="docs/images/logo-fr.png" alt="DoubleTroubleRecomp"></p>
 
-🇫🇷 **Français** · 🇺🇸 [English](README.en.md)
+🇫🇷 **Français** · 🇺🇸 [English](README.en.md) · 🇩🇪 [Deutsch](README.de.md) · 🇪🇸 [Español](README.es.md) · 🇵🇱 [Polski](README.pl.md)
 
 **Recompilation statique de *Bud Tucker in Double Trouble* (Merit Studios, DOS, 1996) en C natif.**
 
@@ -83,8 +83,8 @@ build/tucker.exe
 Le launcher graphique fait tout à votre place : choisir le jeu (dossier, lecteur ou image `.iso`
 montée automatiquement), vérifier les prérequis, installer `capstone` ou télécharger SDL2 en un
 clic, générer et compiler, puis lancer le jeu. Il règle aussi l'affichage et le son (avec un
-aperçu des filtres), gère les sauvegardes, les mods et crée le pack HD. Il est en français et en
-anglais.
+aperçu des filtres), gère les sauvegardes, les mods et crée le pack HD. Il est disponible en 5 langues :
+français, anglais, allemand, espagnol et polonais.
 
 <p align="center"><img src="docs/images/launcher-fr-3-accueil.jpg" alt="Le launcher" width="800"></p>
 

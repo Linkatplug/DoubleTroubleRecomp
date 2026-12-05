@@ -2,7 +2,7 @@
 
 # Guide complet : installer, compiler et jouer
 
-🇫🇷 **Français** · 🇺🇸 [English](GUIDE.en.md)
+🇫🇷 **Français** · 🇺🇸 [English](GUIDE.en.md) · 🇩🇪 [Deutsch](GUIDE.de.md) · 🇪🇸 [Español](GUIDE.es.md) · 🇵🇱 [Polski](GUIDE.pl.md)
 
 Ce guide part d'un PC Windows sur lequel rien n'est installé et va jusqu'au jeu en plein écran, avec
 les filtres, le pack HD et les mods. Comptez une demi-heure, surtout pour les téléchargements.
@@ -120,8 +120,11 @@ cargo build --release
 
 La première compilation télécharge les bibliothèques Rust et prend quelques minutes. Ensuite,
 lancez directement `launcher\target\release\DoubleTroubleLauncher.exe` (vous pouvez créer un
-raccourci sur le bureau). Le launcher est en français et en anglais : boutons **FR / EN** en haut
-à droite.
+raccourci sur le bureau).
+
+Le launcher parle 5 langues : français, anglais, allemand, espagnol et polonais. La langue se
+choisit en haut à droite, dans le menu **Language** (avec drapeau). La musique du launcher suit la langue :
+chaque langue a sa version de la chanson-titre.
 
 ### Première configuration
 
@@ -137,9 +140,13 @@ le jeu, qui ne peut pas encore être lancé :
    - SDL2 absent : **Télécharger** (archive officielle de SDL 2.32.10, décompressée dans
      `third_party\`) ;
    - Python ou MSVC introuvable : revenez à l'[étape 2](#2-installer-les-outils), puis **Vérifier**.
-3. **Compilation** : **Générer et compiler**. Le launcher traduit `TUCKER.EXE` et `INTRO.EXE` en C
-   (environ 1 500 fonctions), puis compile. Comptez de une à cinq minutes ; le **Journal** affiche
-   l'avancement. À la fin : « Jeu compilé ».
+3. **Compilation** :
+   - **Version du jeu** : la langue de votre CD. Pour l'instant, seule la version **française** se
+     compile ; les autres (anglaise, allemande, espagnole, polonaise) figurent déjà dans la liste,
+     marquées « bientôt », et arriveront plus tard.
+   - **Générer et compiler** : le launcher traduit `TUCKER.EXE` et `INTRO.EXE` en C
+     (environ 1 500 fonctions), puis compile. Comptez de une à cinq minutes ; le **Journal**
+     affiche l'avancement. À la fin : « Jeu compilé ».
 
 **Recompiler seulement** sert après une mise à jour du projet qui ne touche que le runtime : il ne
 régénère pas le C.

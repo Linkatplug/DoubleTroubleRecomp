@@ -1,0 +1,217 @@
+# Traductions du launcher : voir src/i18n.rs. Colonnes : fr (clé, comme dans le code), en, de, es, pl.
+Soutenir le projet : offrez-moi un café (buymeacoffee.com/linkatplug)	Support the project: buy me a coffee (buymeacoffee.com/linkatplug)	Das Projekt unterstützen: spendieren Sie mir einen Kaffee (buymeacoffee.com/linkatplug)	Apoya el proyecto: invítame a un café (buymeacoffee.com/linkatplug)	Wesprzyj projekt: postaw mi kawę (buymeacoffee.com/linkatplug)
+ (écran)	 (screen)	 (Bildschirm)	 (pantalla)	 (ekran)
+Mods et décors HD	Mods & HD backgrounds	Mods & HD-Hintergründe	Mods y fondos HD	Mody i tła HD
+Activer les mods	Enable mods	Mods aktivieren	Activar los mods	Włącz mody
+Pack HD	HD pack	HD-Paket	Pack HD	Pakiet HD
+Décors	Backgrounds	Hintergründe	Fondos	Tła
+Personnages et objets	Characters and objects	Figuren und Objekte	Personajes y objetos	Postacie i przedmioty
+Expérimental, encore bogué (images coupées, personnages absents) : à décocher pour le moment.	Experimental, still buggy (cut-off pictures, missing characters): untick for now.	Experimentell, noch fehlerhaft (abgeschnittene Bilder, fehlende Figuren): vorerst deaktivieren.	Experimental, todavía con errores (imágenes cortadas, personajes ausentes): desmárcalo por ahora.	Eksperymentalne, wciąż z błędami (ucięte obrazy, brakujące postacie): na razie odznacz.
+(expérimental)	(experimental)	(experimentell)	(experimental)	(eksperymentalne)
+Barre d'actions	Action bar	Aktionsleiste	Barra de acciones	Pasek akcji
+Verbes, fond de la barre et panneau d'options en HD (PANEL1, PANEL2 du pack).	Verbs, bar background and options panel in HD (the pack's PANEL1, PANEL2).	Verben, Leistenhintergrund und Optionsfeld in HD (PANEL1, PANEL2 des Pakets).	Verbos, fondo de la barra y panel de opciones en HD (PANEL1, PANEL2 del pack).	Czasowniki, tło paska i panel opcji w HD (PANEL1, PANEL2 z pakietu).
+Le filtre CRT affiche les décors d'origine.	The CRT filter shows the original backgrounds.	Der CRT-Filter zeigt die Original-Hintergründe.	El filtro CRT muestra los fondos originales.	Filtr CRT pokazuje oryginalne tła.
+Aucun mod installé.	No mod installed.	Kein Mod installiert.	No hay ningún mod instalado.	Brak zainstalowanych modów.
+images	pictures	Bilder	imágenes	obrazów
+sprites	sprites	Sprites	sprites	sprite'ów
++ sprites HD	+ HD sprites	+ HD-Sprites	+ sprites HD	+ sprite'y HD
+Compléter les sprites HD	Complete the HD sprites	HD-Sprites vervollständigen	Completar los sprites HD	Uzupełnij sprite'y HD
+Crée les personnages, objets et curseur en HD avec le même modèle que les décors ({model}). Prend du temps.	Creates the characters, objects and cursor in HD with the same model as the backgrounds ({model}). Takes a while.	Erstellt Figuren, Objekte und Mauszeiger in HD mit demselben Modell wie die Hintergründe ({model}). Dauert eine Weile.	Crea los personajes, objetos y cursor en HD con el mismo modelo que los fondos ({model}). Tarda un rato.	Tworzy postacie, przedmioty i kursor w HD tym samym modelem co tła ({model}). Trochę to trwa.
++ barre d'actions	+ action bar	+ Aktionsleiste	+ barra de acciones	+ pasek akcji
+Ajoute la barre d'actions en HD (PANEL1, PANEL2) avec le même modèle que le pack ({model}). Quelques secondes.	Adds the action bar in HD (PANEL1, PANEL2) with the same model as the pack ({model}). A few seconds.	Fügt die Aktionsleiste in HD hinzu (PANEL1, PANEL2), mit demselben Modell wie das Paket ({model}). Ein paar Sekunden.	Añade la barra de acciones en HD (PANEL1, PANEL2) con el mismo modelo que el pack ({model}). Unos segundos.	Dodaje pasek akcji w HD (PANEL1, PANEL2) tym samym modelem co pakiet ({model}). Kilka sekund.
+Réparer	Repair	Reparieren	Reparar	Napraw
+Refait seulement les images vides du pack (après un plantage ou un export interrompu), avec son modèle ({model}). Fermez jeux et applis 3D pendant ce temps.	Redoes only the empty pictures of the pack (after a crash or an interrupted export), with its model ({model}). Close games and 3D apps meanwhile.	Erstellt nur die leeren Bilder des Pakets neu (nach einem Absturz oder abgebrochenen Export), mit seinem Modell ({model}). Schließen Sie währenddessen Spiele und 3D-Programme.	Rehace solo las imágenes vacías del pack (tras un cuelgue o una exportación interrumpida), con su modelo ({model}). Cierra juegos y aplicaciones 3D mientras tanto.	Tworzy ponownie tylko puste obrazy pakietu (po awarii lub przerwanym eksporcie), jego modelem ({model}). W tym czasie zamknij gry i aplikacje 3D.
+fichiers	files	Dateien	archivos	plików
+Ouvrir le dossier des mods	Open mods folder	Mod-Ordner öffnen	Abrir la carpeta de mods	Otwórz folder modów
+Actualiser	Refresh	Aktualisieren	Actualizar	Odśwież
+Créer un pack HD avec Upscayl	Create an HD pack with Upscayl	HD-Paket mit Upscayl erstellen	Crear un pack HD con Upscayl	Utwórz pakiet HD za pomocą Upscayl
+Même modèle pour tout	One model for everything	Ein Modell für alles	Mismo modelo para todo	Jeden model do wszystkiego
+Décoché : un modèle par partie (par exemple les décors avec un modèle, la barre d'actions avec un autre), dans mods\\hd_perso. Les modèles ne rendent pas les couleurs pareil : le mélange peut se voir.	Unticked: one model per part (for instance backgrounds with one model, the action bar with another), in mods\\hd_perso. Models don't render colours the same way: the mix may show.	Deaktiviert: ein Modell pro Teil (zum Beispiel Hintergründe mit einem Modell, die Aktionsleiste mit einem anderen), in mods\\hd_perso. Die Modelle geben Farben nicht gleich wieder: die Mischung kann auffallen.	Desmarcado: un modelo por parte (por ejemplo los fondos con un modelo y la barra de acciones con otro), en mods\\hd_perso. Los modelos no reproducen igual los colores: la mezcla puede notarse.	Odznaczone: jeden model na część (na przykład tła jednym modelem, pasek akcji innym), w mods\\hd_perso. Modele różnie oddają kolory: mieszanka może być widoczna.
+Les 122 décors des pièces.	The 122 room backgrounds.	Die 122 Raumhintergründe.	Los 122 fondos de las salas.	122 tła pomieszczeń.
+Les 24 images fixes des cinématiques : pyramide, cartes, journaux, écrans de partie…	The 24 still cutscene pictures: pyramid, maps, newspapers, part screens…	Die 24 Standbilder der Zwischensequenzen: Pyramide, Karten, Zeitungen, Kapitelbildschirme…	Las 24 imágenes fijas de las cinemáticas: pirámide, mapas, periódicos, pantallas de partes…	24 nieruchome obrazy przerywników: piramida, mapy, gazety, ekrany części…
+Verbes, fond de la barre et panneau d'options (PANEL1, PANEL2).	Verbs, bar background and options panel (PANEL1, PANEL2).	Verben, Leistenhintergrund und Optionsfeld (PANEL1, PANEL2).	Verbos, fondo de la barra y panel de opciones (PANEL1, PANEL2).	Czasowniki, tło paska i panel opcji (PANEL1, PANEL2).
+Expérimental, encore bogué : plusieurs milliers d'images, nettement plus long.	Experimental, still buggy: thousands of images, much longer.	Experimentell, noch fehlerhaft: mehrere tausend Bilder, deutlich länger.	Experimental, todavía con errores: varios miles de imágenes, bastante más largo.	Eksperymentalne, wciąż z błędami: kilka tysięcy obrazów, znacznie dłużej.
+Créer le pack	Create pack	Paket erstellen	Crear el pack	Utwórz pakiet
+Arrêter	Stop	Stoppen	Detener	Zatrzymaj
+Décors, cinématiques et barre d'actions : 148 images, quelques minutes ; personnages et objets : plusieurs milliers d'images, nettement plus long. Fermez les jeux et applis 3D pendant la création. Dossier :	Backgrounds, cutscenes and action bar: 148 images, a few minutes; characters and objects: thousands of images, much longer. Close games and 3D apps while it runs. Folder:	Hintergründe, Zwischensequenzen und Aktionsleiste: 148 Bilder, ein paar Minuten; Figuren und Objekte: mehrere tausend Bilder, deutlich länger. Schließen Sie während der Erstellung Spiele und 3D-Programme. Ordner:	Fondos, cinemáticas y barra de acciones: 148 imágenes, unos minutos; personajes y objetos: varios miles de imágenes, bastante más largo. Cierra los juegos y aplicaciones 3D durante la creación. Carpeta:	Tła, przerywniki i pasek akcji: 148 obrazów, kilka minut; postacie i przedmioty: kilka tysięcy obrazów, znacznie dłużej. Podczas tworzenia zamknij gry i aplikacje 3D. Folder:
+Upscayl n'est pas installé	Upscayl is not installed	Upscayl ist nicht installiert	Upscayl no está instalado	Upscayl nie jest zainstalowany
+Ce logiciel gratuit crée le pack HD (décors, cinématiques, barre d'actions) en un clic (il faut une carte graphique compatible Vulkan). Installez-le, puis cliquez sur Actualiser.	This free program creates the HD pack (backgrounds, cutscenes, action bar) in one click (it needs a Vulkan-capable graphics card). Install it, then click Refresh.	Dieses kostenlose Programm erstellt das HD-Paket (Hintergründe, Zwischensequenzen, Aktionsleiste) mit einem Klick (eine Vulkan-fähige Grafikkarte ist nötig). Installieren Sie es und klicken Sie dann auf Aktualisieren.	Este programa gratuito crea el pack HD (fondos, cinemáticas, barra de acciones) con un clic (necesita una tarjeta gráfica compatible con Vulkan). Instálalo y luego pulsa Actualizar.	Ten darmowy program tworzy pakiet HD (tła, przerywniki, pasek akcji) jednym kliknięciem (wymaga karty graficznej obsługującej Vulkan). Zainstaluj go, a potem kliknij Odśwież.
+Télécharger Upscayl	Download Upscayl	Upscayl herunterladen	Descargar Upscayl	Pobierz Upscayl
+Guide des textures HD	HD textures guide	Anleitung HD-Texturen	Guía de texturas HD	Poradnik tekstur HD
+Faire son propre pack HD	Make your own HD pack	Eigenes HD-Paket erstellen	Hacer tu propio pack HD	Stwórz własny pakiet HD
+(tutoriel)	(tutorial)	(Anleitung)	(tutorial)	(poradnik)
+Exporter les images d'origine	Export original images	Original-Bilder exportieren	Exportar las imágenes originales	Eksportuj oryginalne obrazy
+Décors, cinématiques et barre d'actions (148 PNG 320×200), puis personnages et objets (sous-dossiers SHEETS et SPRITES, 2 à 3 min), à agrandir avec l'outil de votre choix. Dossier :	Backgrounds, cutscenes and action bar (148 320×200 PNGs), then characters and objects (SHEETS and SPRITES subfolders, 2-3 min), to upscale with any tool. Folder:	Hintergründe, Zwischensequenzen und Aktionsleiste (148 PNG 320×200), dann Figuren und Objekte (Unterordner SHEETS und SPRITES, 2–3 Min.), zum Hochskalieren mit einem Werkzeug Ihrer Wahl. Ordner:	Fondos, cinemáticas y barra de acciones (148 PNG de 320×200), luego personajes y objetos (subcarpetas SHEETS y SPRITES, 2-3 min), para ampliar con la herramienta que prefieras. Carpeta:	Tła, przerywniki i pasek akcji (148 PNG 320×200), potem postacie i przedmioty (podfoldery SHEETS i SPRITES, 2–3 min), do powiększenia dowolnym narzędziem. Folder:
+Nom du mod	Mod name	Name des Mods	Nombre del mod	Nazwa moda
+Nouveau mod	New mod	Neuer Mod	Nuevo mod	Nowy mod
+Crée mods\\<nom>\\hd : déposez-y les PNG agrandis sous le même nom et dans le même sous-dossier (LOC01.png, CLIO1.png, PANEL2.png, SHEETS\\BUD_1.png, SPRITES\\A01_04.png), image entière agrandie du même facteur (×4 : 1280×800 pour un décor).	Creates mods\\<name>\\hd: drop the upscaled PNGs there with the same name and subfolder (LOC01.png, CLIO1.png, PANEL2.png, SHEETS\\BUD_1.png, SPRITES\\A01_04.png), whole image upscaled by the same factor (×4: 1280×800 for a background).	Erstellt mods\\<name>\\hd: legen Sie dort die hochskalierten PNG mit demselben Namen und im selben Unterordner ab (LOC01.png, CLIO1.png, PANEL2.png, SHEETS\\BUD_1.png, SPRITES\\A01_04.png), ganzes Bild um denselben Faktor vergrößert (×4: 1280×800 für einen Hintergrund).	Crea mods\\<nombre>\\hd: deja ahí los PNG ampliados con el mismo nombre y en la misma subcarpeta (LOC01.png, CLIO1.png, PANEL2.png, SHEETS\\BUD_1.png, SPRITES\\A01_04.png), imagen entera ampliada con el mismo factor (×4: 1280×800 para un fondo).	Tworzy mods\\<nazwa>\\hd: wrzuć tam powiększone PNG pod tą samą nazwą i w tym samym podfolderze (LOC01.png, CLIO1.png, PANEL2.png, SHEETS\\BUD_1.png, SPRITES\\A01_04.png), cały obraz powiększony tym samym współczynnikiem (×4: 1280×800 dla tła).
+En jeu : le pack HD se règle aussi avec F12.	In game: the HD pack can also be set with F12.	Im Spiel: Das HD-Paket lässt sich auch mit F12 einstellen.	En el juego: el pack HD también se ajusta con F12.	W grze: pakiet HD można też ustawić klawiszem F12.
+Exporter les images d'origine ?	Export the original pictures?	Original-Bilder exportieren?	¿Exportar las imágenes originales?	Wyeksportować oryginalne obrazy?
+Le launcher va extraire les images du jeu en PNG, à leur taille d'origine :	The launcher will extract the game's pictures as PNG, at their original size:	Der Launcher extrahiert die Bilder des Spiels als PNG in Originalgröße:	El launcher va a extraer las imágenes del juego en PNG, a su tamaño original:	Launcher wyodrębni obrazy z gry jako PNG, w oryginalnym rozmiarze:
+• décors, cinématiques et barre d'actions : 148 images 320×200, quelques secondes ;	• backgrounds, cutscenes and action bar: 148 320×200 pictures, a few seconds;	• Hintergründe, Zwischensequenzen und Aktionsleiste: 148 Bilder 320×200, ein paar Sekunden;	• fondos, cinemáticas y barra de acciones: 148 imágenes de 320×200, unos segundos;	• tła, przerywniki i pasek akcji: 148 obrazów 320×200, kilka sekund;
+• puis personnages et objets (SHEETS et SPRITES) : plusieurs milliers d'images, 2 à 3 minutes.	• then characters and objects (SHEETS and SPRITES): thousands of pictures, 2-3 minutes.	• dann Figuren und Objekte (SHEETS und SPRITES): mehrere tausend Bilder, 2–3 Minuten.	• luego personajes y objetos (SHEETS y SPRITES): varios miles de imágenes, 2-3 minutos.	• potem postacie i przedmioty (SHEETS i SPRITES): kilka tysięcy obrazów, 2–3 minuty.
+Rien n'est agrandi : ce sont les images à retoucher ou agrandir avec l'outil de votre choix. Elles vont dans	Nothing is upscaled: these are the pictures to retouch or upscale with any tool. They go to	Nichts wird vergrößert: Es sind die Bilder zum Bearbeiten oder Hochskalieren mit einem Werkzeug Ihrer Wahl. Sie kommen nach	No se amplía nada: son las imágenes para retocar o ampliar con la herramienta que prefieras. Van a	Nic nie jest powiększane: to obrazy do poprawienia lub powiększenia dowolnym narzędziem. Trafią do
+ (ignoré par le jeu), qui s'ouvrira à la fin. Le bouton Arrêter interrompt l'export à tout moment.	 (ignored by the game), which opens at the end. The Stop button interrupts the export at any time.	 (vom Spiel ignoriert), der sich am Ende öffnet. Die Schaltfläche Stoppen bricht den Export jederzeit ab.	 (ignorada por el juego), que se abrirá al final. El botón Detener interrumpe la exportación en cualquier momento.	 (ignorowany przez grę), który otworzy się na końcu. Przycisk Zatrzymaj w każdej chwili przerywa eksport.
+Lancer l'export	Start the export	Export starten	Iniciar la exportación	Rozpocznij eksport
+Annuler	Cancel	Abbrechen	Cancelar	Anuluj
+Créé :	Created:	Erstellt:	Creado:	Utworzono:
+Parties du menu F12	F12 menu saves	Spielstände aus dem F12-Menü	Partidas del menú F12	Zapisy z menu F12
+En jeu : F12, onglet Jeu, « Sauvegarder la partie ». Autant de parties que vous voulez, chacune avec l'image du moment.	In game: F12, Jeu tab, “Sauvegarder la partie”. As many saves as you like, each with a picture of the moment.	Im Spiel: F12, Reiter „Jeu“, „Sauvegarder la partie“. So viele Spielstände, wie Sie wollen, jeder mit einem Bild des Moments.	En el juego: F12, pestaña «Jeu», «Sauvegarder la partie». Tantas partidas como quieras, cada una con la imagen del momento.	W grze: F12, zakładka „Jeu”, „Sauvegarder la partie”. Tyle zapisów, ile chcesz, każdy z obrazem z tej chwili.
+Aucune partie pour l'instant.	No save yet.	Noch kein Spielstand.	Ninguna partida por ahora.	Na razie brak zapisów.
+Lieu	Location	Ort	Lugar	Miejsce
+Mettre à la corbeille	Move to the bin	In den Papierkorb	Mover a la papelera	Przenieś do kosza
+Supprimer	Delete	Löschen	Eliminar	Usuń
+Jouer	Play	Spielen	Jugar	Graj
+Lance le jeu directement sur cette partie.	Starts the game straight on this save.	Startet das Spiel direkt mit diesem Spielstand.	Inicia el juego directamente en esta partida.	Uruchamia grę bezpośrednio od tego zapisu.
+Tout afficher	Show all	Alle anzeigen	Mostrar todo	Pokaż wszystko
+Afficher moins	Show less	Weniger anzeigen	Mostrar menos	Pokaż mniej
+Ouvrir le dossier	Open folder	Ordner öffnen	Abrir la carpeta	Otwórz folder
+Partie mise à la corbeille.	Save moved to the bin.	Spielstand in den Papierkorb verschoben.	Partida movida a la papelera.	Zapis przeniesiony do kosza.
+Impossible de supprimer cette partie.	Couldn't delete this save.	Dieser Spielstand konnte nicht gelöscht werden.	No se pudo eliminar esta partida.	Nie udało się usunąć tego zapisu.
+Partie {s} retirée (une copie est gardée dans backups).	Save {s} removed (a copy was kept in backups).	Spielstand {s} entfernt (eine Kopie bleibt in backups).	Partida {s} eliminada (se guarda una copia en backups).	Zapis {s} usunięty (kopia zostaje w backups).
+Copie de sécurité créée :	Backup created:	Sicherung erstellt:	Copia de seguridad creada:	Utworzono kopię zapasową:
+Copie restaurée (les sauvegardes d'avant sont gardées dans backups).	Backup restored (previous saves kept in backups).	Sicherung wiederhergestellt (die vorherigen Spielstände bleiben in backups).	Copia restaurada (las partidas anteriores se guardan en backups).	Kopia przywrócona (wcześniejsze zapisy zostają w backups).
+Net	Sharp	Scharf	Nítido	Ostry
+Lissé	Smooth	Geglättet	Suavizado	Wygładzony
+xBR	xBR	xBR	xBR	xBR
+CRT	CRT	CRT	CRT	CRT
+Aperçu	Preview	Vorschau	Vista previa	Podgląd
+Filtre	Filter	Filter	Filtro	Filtr
+Comparer	Compare	Vergleichen	Comparar	Porównaj
+Original à gauche, image du jeu à droite : faites glisser le séparateur.	Original on the left, game picture on the right: drag the divider.	Original links, Spielbild rechts: ziehen Sie den Trenner.	Original a la izquierda, imagen del juego a la derecha: arrastra el separador.	Oryginał po lewej, obraz gry po prawej: przeciągnij separator.
+Sauvegardes	Saved games	Spielstände	Partidas guardadas	Zapisy gry
+Aucune sauvegarde pour l'instant.	No saved game yet.	Noch kein Spielstand.	Ninguna partida guardada por ahora.	Na razie brak zapisów.
+Sauvegarde automatique	Automatic save	Automatische Speicherung	Guardado automático	Automatyczny zapis
+Reprend là où le jeu a sauvegardé tout seul, au dernier changement de lieu.	Resumes where the game saved by itself, at the last change of location.	Setzt dort fort, wo das Spiel beim letzten Ortswechsel selbst gespeichert hat.	Continúa donde el juego guardó solo, en el último cambio de lugar.	Wznawia tam, gdzie gra sama zapisała stan przy ostatniej zmianie miejsca.
+Partie	Save	Spielstand	Partida	Zapis
+dernière jouée	last played	zuletzt gespielt	la última jugada	ostatnio grany
+Confirmer	Confirm	Bestätigen	Confirmar	Potwierdź
+Lance le jeu directement sur cette sauvegarde.	Starts the game straight on this save.	Startet das Spiel direkt mit diesem Spielstand.	Inicia el juego directamente en esta partida guardada.	Uruchamia grę bezpośrednio od tego zapisu.
+Copie de sécurité	Back up	Sichern	Copia de seguridad	Kopia zapasowa
+Sauvegarde automatique à chaque changement de lieu	Automatic save at each change of location	Automatisch speichern bei jedem Ortswechsel	Guardado automático en cada cambio de lugar	Automatyczny zapis przy każdej zmianie miejsca
+Le jeu sauvegarde tout seul en quittant chaque lieu, à part de vos parties (il ne les remplace jamais). Aussi dans F12, onglet Jeu.	The game saves by itself when leaving each location, apart from your saves (it never replaces them). Also in F12, Game tab.	Das Spiel speichert beim Verlassen jedes Ortes selbst, getrennt von Ihren Spielständen (es ersetzt sie nie). Auch unter F12, Reiter „Jeu“.	El juego guarda solo al salir de cada lugar, aparte de tus partidas (nunca las reemplaza). También en F12, pestaña «Jeu».	Gra sama zapisuje stan przy opuszczaniu każdego miejsca, oddzielnie od twoich zapisów (nigdy ich nie zastępuje). Także w F12, zakładka „Jeu”.
+Copies de sécurité	Backups	Sicherungen	Copias de seguridad	Kopie zapasowe
+Remplacer mes sauvegardes	Replace my saves	Meine Spielstände ersetzen	Reemplazar mis partidas	Zastąp moje zapisy
+Restaurer	Restore	Wiederherstellen	Restaurar	Przywróć
+Fermez le jeu pour gérer les sauvegardes.	Close the game to manage saves.	Schließen Sie das Spiel, um die Spielstände zu verwalten.	Cierra el juego para gestionar las partidas.	Zamknij grę, aby zarządzać zapisami.
+Rapports de bug	Bug reports	Fehlerberichte	Informes de errores	Raporty błędów
+En jeu : F12, puis « Signaler un bug ». Rien n'est envoyé : joignez le dossier (ou son zip) à votre message.	In game: F12, then “Report a bug”. Nothing is sent: attach the folder (or its zip) to your message.	Im Spiel: F12, dann „Signaler un bug“. Es wird nichts gesendet: Hängen Sie den Ordner (oder sein Zip) an Ihre Nachricht an.	En el juego: F12 y luego «Signaler un bug». No se envía nada: adjunta la carpeta (o su zip) a tu mensaje.	W grze: F12, potem „Signaler un bug”. Nic nie jest wysyłane: dołącz folder (lub jego zip) do swojej wiadomości.
+Rapport automatique si le jeu plante	Automatic report if the game crashes	Automatischer Bericht bei Absturz	Informe automático si el juego se cuelga	Automatyczny raport, gdy gra się zawiesi
+Le jeu écrit un rapport tout seul s'il plante (pas si c'est le pilote de la carte graphique qui plante).	The game writes a report by itself if it crashes (not if the graphics driver crashes).	Das Spiel schreibt bei einem Absturz selbst einen Bericht (nicht, wenn der Grafiktreiber abstürzt).	El juego escribe un informe solo si se cuelga (no si es el controlador de la tarjeta gráfica el que falla).	Gra sama zapisuje raport, gdy się zawiesi (nie wtedy, gdy zawiesi się sterownik karty graficznej).
+Aucun rapport.	No report.	Kein Bericht.	Ningún informe.	Brak raportów.
+lieu	location	Ort	lugar	miejsce
+Ouvrir	Open	Öffnen	Abrir	Otwórz
+Crée un zip du rapport, prêt à joindre à un message.	Makes a zip of the report, ready to attach to a message.	Erstellt ein Zip des Berichts, bereit zum Anhängen an eine Nachricht.	Crea un zip del informe, listo para adjuntar a un mensaje.	Tworzy zip raportu, gotowy do dołączenia do wiadomości.
+Rejouer	Replay	Nachspielen	Volver a jugar	Zagraj ponownie
+Lance le jeu sur la partie enregistrée par le rapport, au moment du bug.	Starts the game on the save stored by the report, at the moment of the bug.	Startet das Spiel mit dem im Bericht gespeicherten Spielstand, im Moment des Fehlers.	Inicia el juego en la partida guardada por el informe, en el momento del error.	Uruchamia grę od zapisu zachowanego w raporcie, w chwili błędu.
+autres	more	weitere	más	więcej
+Ouvrir le dossier des rapports	Open the reports folder	Berichtsordner öffnen	Abrir la carpeta de informes	Otwórz folder raportów
+Création du zip…	Making the zip…	Zip wird erstellt…	Creando el zip…	Tworzenie zipa…
+Rapport mis à la corbeille.	Report moved to the bin.	Bericht in den Papierkorb verschoben.	Informe movido a la papelera.	Raport przeniesiony do kosza.
+Impossible de supprimer ce rapport.	Couldn't delete this report.	Dieser Bericht konnte nicht gelöscht werden.	No se pudo eliminar este informe.	Nie udało się usunąć tego raportu.
+Dossier du jeu (CD ou copie)	Game folder (CD or copy)	Spielordner (CD oder Kopie)	Carpeta del juego (CD o copia)	Folder gry (CD lub kopia)
+Image ISO du jeu	Game ISO image	ISO-Abbild des Spiels	Imagen ISO del juego	Obraz ISO gry
+Dossier d'installation (TUCKER)	Install folder (TUCKER)	Installationsordner (TUCKER)	Carpeta de instalación (TUCKER)	Folder instalacji (TUCKER)
+Création du pack HD…	Creating the HD pack…	HD-Paket wird erstellt…	Creando el pack HD…	Tworzenie pakietu HD…
+Export des images…	Exporting pictures…	Bilder werden exportiert…	Exportando las imágenes…	Eksportowanie obrazów…
+Compilation en cours…	Working…	Wird bearbeitet…	Trabajando…	Trwa praca…
+jeu terminé, code	game exited, code	Spiel beendet, Code	juego terminado, código	gra zakończona, kod
+DoubleTroubleRecomp  ·  PORTAGE PC NATIF	DoubleTroubleRecomp  ·  NATIVE PC PORT	DoubleTroubleRecomp  ·  NATIVE PC-PORTIERUNG	DoubleTroubleRecomp  ·  PORT NATIVO PARA PC	DoubleTroubleRecomp  ·  NATYWNY PORT NA PC
+Interface	Interface	Oberfläche	Interfaz	Interfejs
+Taille des textes et des boutons du launcher. Auto : suit la taille de la fenêtre.	Size of the launcher's text and buttons. Auto: follows the window size.	Größe der Texte und Schaltflächen des Launchers. Auto: folgt der Fenstergröße.	Tamaño de los textos y botones del launcher. Auto: sigue el tamaño de la ventana.	Rozmiar tekstów i przycisków launchera. Auto: dopasowuje się do rozmiaru okna.
+Jeu trouvé	Game found	Spiel gefunden	Juego encontrado	Gra znaleziona
+Jeu introuvable	Game not found	Spiel nicht gefunden	Juego no encontrado	Nie znaleziono gry
+Prérequis	Requirements	Voraussetzungen	Requisitos	Wymagania
+Build prêt	Build ready	Build bereit	Compilación lista	Kompilacja gotowa
+Pas encore compilé	Not built yet	Noch nicht kompiliert	Aún no compilado	Jeszcze nie skompilowano
+Arrête la tâche en cours	Stops the running task	Stoppt die laufende Aufgabe	Detiene la tarea en curso	Zatrzymuje bieżące zadanie
+Masquer le journal	Hide log	Protokoll ausblenden	Ocultar el registro	Ukryj dziennik
+Journal	Log	Protokoll	Registro	Dziennik
+Replier la configuration	Collapse setup	Einrichtung einklappen	Plegar la configuración	Zwiń konfigurację
+Configurer	Setup	Einrichten	Configurar	Konfiguruj
+étape	step	Schritt	paso	krok
+préparation…	preparing…	Vorbereitung…	preparando…	przygotowanie…
+ · moins d'une minute	 · under a minute	 · weniger als eine Minute	 · menos de un minuto	 · mniej niż minuta
+ · encore ≈ {d}	 · ≈ {d} left	 · noch ≈ {d}	 · faltan ≈ {d}	 · zostało ≈ {d}
+Mettre la musique en pause	Pause the music	Musik pausieren	Pausar la música	Wstrzymaj muzykę
+Jouer la musique	Play the music	Musik abspielen	Reproducir la música	Odtwórz muzykę
+Version française	French version	Französische Version	Versión francesa	Wersja francuska
+Version anglaise (US)	English (US) version	Englische Version (US)	Versión inglesa (EE. UU.)	Wersja angielska (USA)
+Version allemande	German version	Deutsche Version	Versión alemana	Wersja niemiecka
+Version espagnole	Spanish version	Spanische Version	Versión española	Wersja hiszpańska
+Version polonaise	Polish version	Polnische Version	Versión polaca	Wersja polska
+Volume :	Volume	Lautstärke:	Volumen:	Głośność:
+Muet	Mute	Stumm	Silencio	Wycisz
+Coupe la musique maintenant et aux prochains démarrages	Stops the music now and at the next launches	Schaltet die Musik jetzt und bei den nächsten Starts stumm	Silencia la música ahora y en los próximos inicios	Wycisza muzykę teraz i przy kolejnych uruchomieniach
+Effacer	Clear	Leeren	Borrar	Wyczyść
+Copier	Copy	Kopieren	Copiar	Kopiuj
+Installation	Setup	Installation	Instalación	Instalacja
+Jeu original	Original game	Originalspiel	Juego original	Oryginalna gra
+Jeu compilé	Game built	Spiel kompiliert	Juego compilado	Gra skompilowana
+Configurer / recompiler…	Setup / rebuild…	Einrichten / neu kompilieren…	Configurar / recompilar…	Konfiguruj / skompiluj ponownie…
+1. Jeu original	1. Original game	1. Originalspiel	1. Juego original	1. Oryginalna gra
+Dossier du CD, lecteur (ex. E:\\) ou image .iso. Les fichiers sont lus, jamais modifiés.	CD folder, drive (e.g. E:\\) or .iso image. Files are read, never modified.	CD-Ordner, Laufwerk (z. B. E:\\) oder .iso-Abbild. Die Dateien werden gelesen, nie verändert.	Carpeta del CD, unidad (p. ej. E:\\) o imagen .iso. Los archivos se leen, nunca se modifican.	Folder płyty CD, napęd (np. E:\\) lub obraz .iso. Pliki są tylko odczytywane, nigdy zmieniane.
+Dossier…	Folder…	Ordner…	Carpeta…	Folder…
+Image ISO…	ISO image…	ISO-Abbild…	Imagen ISO…	Obraz ISO…
+Choisissez le jeu	Choose the game	Wählen Sie das Spiel	Elige el juego	Wybierz grę
+Avancé : dossier d'installation	Advanced: install folder	Erweitert: Installationsordner	Avanzado: carpeta de instalación	Zaawansowane: folder instalacji
+Optionnel : dossier TUCKER créé par l'installation DOS (C:\\TUCKER). Vide = automatique.	Optional: TUCKER folder created by the DOS install (C:\\TUCKER). Empty = automatic.	Optional: der von der DOS-Installation erstellte Ordner TUCKER (C:\\TUCKER). Leer = automatisch.	Opcional: carpeta TUCKER creada por la instalación de DOS (C:\\TUCKER). Vacío = automático.	Opcjonalnie: folder TUCKER utworzony przez instalację DOS (C:\\TUCKER). Puste = automatycznie.
+2. Prérequis	2. Requirements	2. Voraussetzungen	2. Requisitos	2. Wymagania
+Vérifier	Check	Prüfen	Comprobar	Sprawdź
+absent de PATH	not in PATH	nicht im PATH	no está en el PATH	brak w PATH
+non installé	not installed	nicht installiert	no instalado	nie zainstalowano
+Installer (pip)	Install (pip)	Installieren (pip)	Instalar (pip)	Zainstaluj (pip)
+introuvable	not found	nicht gefunden	no encontrado	nie znaleziono
+absent	missing	fehlt	falta	brak
+Télécharger	Download	Herunterladen	Descargar	Pobierz
+3. Compilation	3. Build	3. Kompilierung	3. Compilación	3. Kompilacja
+Traduit TUCKER.EXE et INTRO.EXE en C, puis compile. Quelques minutes la première fois.	Translates TUCKER.EXE and INTRO.EXE to C, then compiles. Takes a few minutes the first time.	Übersetzt TUCKER.EXE und INTRO.EXE nach C und kompiliert dann. Beim ersten Mal ein paar Minuten.	Traduce TUCKER.EXE e INTRO.EXE a C y luego compila. Unos minutos la primera vez.	Tłumaczy TUCKER.EXE i INTRO.EXE na C, a potem kompiluje. Za pierwszym razem kilka minut.
+Version du jeu	Game version	Spielversion	Versión del juego	Wersja gry
+bientôt	coming soon	bald	próximamente	wkrótce
+Langue de votre CD. Pour l'instant, seule la version française du jeu se compile : les autres versions (anglaise, allemande, espagnole, polonaise) arriveront plus tard.	Language of your CD. For now, only the French version of the game can be built: the other versions (English, German, Spanish, Polish) will come later.	Sprache Ihrer CD. Derzeit lässt sich nur die französische Version des Spiels kompilieren: Die anderen Versionen (Englisch, Deutsch, Spanisch, Polnisch) folgen später.	Idioma de tu CD. Por ahora solo se puede compilar la versión francesa del juego: las demás versiones (inglesa, alemana, española, polaca) llegarán más adelante.	Język twojej płyty CD. Na razie da się skompilować tylko francuską wersję gry: pozostałe wersje (angielska, niemiecka, hiszpańska, polska) pojawią się później.
+Générer et compiler	Generate and build	Erzeugen und kompilieren	Generar y compilar	Wygeneruj i skompiluj
+Recompiler seulement	Rebuild only	Nur neu kompilieren	Solo recompilar	Tylko skompiluj ponownie
+Terminé	Done	Fertig	Terminado	Gotowe
+Échec, voir le journal	Failed, see the log	Fehlgeschlagen, siehe Protokoll	Error, mira el registro	Niepowodzenie, zobacz dziennik
+Le moteur compilé ne sait pas encore charger une sauvegarde au démarrage : recompilez-le quand il sera à jour. En attendant, le jeu démarre normalement.	The compiled engine cannot load a save at startup yet: rebuild it once it is updated. Until then, the game starts normally.	Die kompilierte Engine kann beim Start noch keinen Spielstand laden: Kompilieren Sie sie neu, sobald sie aktualisiert ist. Bis dahin startet das Spiel normal.	El motor compilado todavía no sabe cargar una partida al iniciar: recompílalo cuando esté actualizado. Mientras tanto, el juego arranca normalmente.	Skompilowany silnik nie potrafi jeszcze wczytać zapisu przy starcie: skompiluj go ponownie, gdy zostanie zaktualizowany. Do tego czasu gra uruchamia się normalnie.
+Aucune sauvegarde : la partie commencera depuis le début.	No saved game: the game will start from the beginning.	Kein Spielstand: Das Spiel beginnt von vorn.	Ninguna partida guardada: el juego empezará desde el principio.	Brak zapisów: gra zacznie się od początku.
+La dernière jouée	The last one played	Der zuletzt gespielte	La última jugada	Ostatnio grany
+  (dernière)	  (last)	  (zuletzt)	  (última)	  (ostatni)
+Prêt à jouer	Ready to play	Spielbereit	Listo para jugar	Gotowe do gry
+Son	Sound	Ton	Sonido	Dźwięk
+Passer l'intro	Skip intro	Intro überspringen	Saltar la intro	Pomiń intro
+Reprendre ma partie	Resume my game	Mein Spiel fortsetzen	Continuar mi partida	Wznów moją grę
+Démarre directement sur une sauvegarde, sans l'intro ni le menu du jeu.	Starts straight on a saved game, skipping the intro and the game menu.	Startet direkt mit einem Spielstand, ohne Intro und Spielmenü.	Empieza directamente en una partida guardada, sin la intro ni el menú del juego.	Uruchamia grę od razu od zapisu, bez intra i menu gry.
+Journal détaillé	Verbose log	Ausführliches Protokoll	Registro detallado	Szczegółowy dziennik
+Affichage	Display	Anzeige	Pantalla	Obraz
+Plein écran	Fullscreen	Vollbild	Pantalla completa	Pełny ekran
+Format 4:3 (comme un écran VGA)	4:3 aspect (like a VGA screen)	Format 4:3 (wie ein VGA-Bildschirm)	Formato 4:3 (como una pantalla VGA)	Format 4:3 (jak ekran VGA)
+Synchronisation verticale	Vertical sync	Vertikale Synchronisation	Sincronización vertical	Synchronizacja pionowa
+Bords flous (écran large)	Blurred edges (wide screen)	Unscharfe Ränder (Breitbild)	Bordes difuminados (pantalla ancha)	Rozmyte krawędzie (szeroki ekran)
+Sur un écran plus large que l'image, les bords sont remplis par l'image du jeu floutée et assombrie au lieu de bandes noires.	On a screen wider than the picture, the edges are filled with the game picture, blurred and darkened, instead of black bars.	Auf einem Bildschirm, der breiter als das Bild ist, werden die Ränder statt mit schwarzen Balken mit dem unscharfen, abgedunkelten Spielbild gefüllt.	En una pantalla más ancha que la imagen, los bordes se rellenan con la imagen del juego difuminada y oscurecida en lugar de franjas negras.	Na ekranie szerszym niż obraz krawędzie są wypełniane rozmytym i przyciemnionym obrazem gry zamiast czarnych pasów.
+Zones cliquables (maintenir Espace)	Clickable areas (hold Space)	Klickbare Bereiche (Leertaste halten)	Zonas clicables (mantener Espacio)	Obszary klikalne (przytrzymaj Spację)
+En jeu, maintenir Espace montre les zones cliquables : sorties en cyan, objets en vert, personnages en rose, le reste en jaune.	In game, holding Space shows the clickable areas: exits in cyan, objects in green, characters in pink, the rest in yellow.	Im Spiel zeigt das Halten der Leertaste die klickbaren Bereiche: Ausgänge in Cyan, Objekte in Grün, Figuren in Rosa, der Rest in Gelb.	En el juego, mantener Espacio muestra las zonas clicables: salidas en cian, objetos en verde, personajes en rosa, el resto en amarillo.	W grze przytrzymanie Spacji pokazuje obszary klikalne: wyjścia na niebiesko, przedmioty na zielono, postacie na różowo, reszta na żółto.
+Résolution de la fenêtre	Window resolution	Fensterauflösung	Resolución de la ventana	Rozdzielczość okna
+Jeu	Game	Spiel	Juego	Gra
+Passer les dialogues au clic	Skip dialogue lines with a click	Dialoge per Klick überspringen	Saltar los diálogos con un clic	Pomijaj dialogi kliknięciem
+Un clic gauche pendant une réplique coupe la voix et fait disparaître la bulle. Ce clic ne lance pas d'action.	A left click during a line cuts the voice and removes the speech bubble. That click starts no action.	Ein Linksklick während einer Dialogzeile bricht die Stimme ab und blendet die Sprechblase aus. Dieser Klick löst keine Aktion aus.	Un clic izquierdo durante una frase corta la voz y hace desaparecer el bocadillo. Ese clic no lanza ninguna acción.	Kliknięcie lewym przyciskiem w trakcie kwestii ucina głos i usuwa dymek. To kliknięcie nie uruchamia żadnej akcji.
+Vitesse de marche de Bud	Bud's walking speed	Gehgeschwindigkeit von Bud	Velocidad al caminar de Bud	Szybkość chodu Buda
+Normale	Normal	Normal	Normal	Normalna
+× 1,5	× 1.5	× 1,5	× 1,5	× 1,5
+× 2	× 2	× 2	× 2	× 2
+Seulement quand Bud marche à votre demande : les scènes, la musique et les voix gardent leur vitesse.	Only when Bud walks at your request: cutscenes, music and voices keep their speed.	Nur wenn Bud auf Ihren Befehl geht: Zwischensequenzen, Musik und Stimmen behalten ihr Tempo.	Solo cuando Bud camina porque tú se lo pides: las escenas, la música y las voces mantienen su velocidad.	Tylko gdy Bud idzie na twoje polecenie: scenki, muzyka i głosy zachowują swoją prędkość.
+Volumes	Volume	Lautstärke	Volumen	Głośność
+Général	Master	Gesamt	General	Ogólna
+Musique	Music	Musik	Música	Muzyka
+Voix	Voices	Stimmen	Voces	Głosy
+Bruitages	Effects	Effekte	Efectos	Efekty
+EN JEU…	PLAYING…	IM SPIEL…	JUGANDO…	W GRZE…
+JOUER	PLAY	SPIELEN	JUGAR	GRAJ
+Compilez d'abord le jeu (étape 3).	Build the game first (step 3).	Kompilieren Sie zuerst das Spiel (Schritt 3).	Compila primero el juego (paso 3).	Najpierw skompiluj grę (krok 3).
+Démarre sur la sauvegarde automatique (lieu {loc}).	Starts on the automatic save (location {loc}).	Startet mit der automatischen Speicherung (Ort {loc}).	Empieza en el guardado automático (lugar {loc}).	Startuje od automatycznego zapisu (miejsce {loc}).
+Démarre sur la partie {n} (lieu {loc}).	Starts on save {n} (location {loc}).	Startet mit Spielstand {n} (Ort {loc}).	Empieza en la partida {n} (lugar {loc}).	Startuje od zapisu {n} (miejsce {loc}).
+Le jeu s'est arrêté avec le code	The game stopped with code	Das Spiel wurde beendet mit Code	El juego se detuvo con el código	Gra zakończyła się z kodem
+En jeu : F12 réglages · F11 plein écran.	In game: F12 settings · F11 fullscreen.	Im Spiel: F12 Einstellungen · F11 Vollbild.	En el juego: F12 ajustes · F11 pantalla completa.	W grze: F12 ustawienia · F11 pełny ekran.
+Dossier du projet introuvable : placez le launcher dans DoubleTroubleRecomp (à côté de build.bat).	Project folder not found: put the launcher inside DoubleTroubleRecomp (next to build.bat).	Projektordner nicht gefunden: Legen Sie den Launcher in DoubleTroubleRecomp ab (neben build.bat).	No se encuentra la carpeta del proyecto: coloca el launcher en DoubleTroubleRecomp (junto a build.bat).	Nie znaleziono folderu projektu: umieść launcher w DoubleTroubleRecomp (obok build.bat).
+Décors (122)	Backgrounds (122)	Hintergründe (122)	Fondos (122)	Tła (122)
+Cinématiques (24)	Cutscenes (24)	Zwischensequenzen (24)	Cinemáticas (24)	Przerywniki (24)
