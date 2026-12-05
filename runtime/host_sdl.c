@@ -31,6 +31,8 @@ static int game_h = 240;                    /* format affiché : 240 (4:3) ou 20
 static int swallow_esc_up;                  /* Échap a fermé le menu : son relâchement ne va pas au jeu */
 static char cfg_path[600];
 static uint64_t press_until[3];             /* un appui reste visible au moins 80 ms : le jeu lit l'état des boutons à chaque image */
+#define FULL_SMOOTH 45                      /* images régulières (< 100 ms d'écart) avant le plein écran du démarrage */
+static int full_wait;                       /* plein écran demandé, en attente de ces images (voir host_init) */
 static int redraw = 1;                      /* l'image doit être redessinée même si le jeu n'a rien changé */
 
 /* ------------------------------------------------------------------ clavier : SDL → scancodes PC (jeu 1) */
@@ -257,14 +259,17 @@ int host_init(int argc, char **argv) {
     SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
     win = SDL_CreateWindow("Bud Tucker in Double Trouble (recomp)  —  F12 : réglages", SDL_WINDOWPOS_CENTERED,
                            SDL_WINDOWPOS_CENTERED, 320 * settings.window_scale, game_h * settings.window_scale,
-                           SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI |
-                           (settings.fullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0));
+                           SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI);
     glctx = win ? SDL_GL_CreateContext(win) : NULL;
     if (!glctx) { fprintf(stderr, "OpenGL 3.3 indisponible : %s\n", SDL_GetError()); return 0; }
     if (!gfx_init()) { fprintf(stderr, "initialisation du rendu OpenGL impossible\n"); return 0; }
     ovl_px = (uint32_t *)malloc((size_t)MENU_W * MENU_H * 4);
     if (!ovl_px) return 0;
-    apply_display();
+    /* Plein écran : la fenêtre s'ouvre d'abord en fenêtre, et passe en plein écran une fois que le jeu tourne
+     * sans à-coup (host_frame). Un plein écran pris dès la création pouvait rester figé sur sa première image
+     * si le jeu se bloquait juste après (chargement d'une partie avec --charger) : écran noir jusqu'à F11. */
+    if (settings.fullscreen) { settings.fullscreen = 0; apply_display(); settings.fullscreen = 1; full_wait = 1; }
+    else apply_display();
     init_mods();
     hds_init();
     menu_draw_toast(ovl_px, "F12 : réglages");
@@ -312,6 +317,13 @@ void host_frame(void) {
     float toast = 0;
     int i, hd_on = 0, nspr;
     HdFrame hf = {0};
+    if (full_wait) {                                      /* plein écran du démarrage : voir host_init */
+        static uint64_t last, smooth;
+        uint64_t now = SDL_GetPerformanceCounter();
+        smooth = last && now - last < freq / 10 ? smooth + 1 : 0;
+        last = now;
+        if (smooth >= FULL_SMOOTH) { full_wait = 0; apply_display(); }
+    }
     if (hds_poll()) redraw = 1;                           /* une image de sprites HD vient d'être chargée */
     if (SDL_GetWindowFlags(win) & (SDL_WINDOW_MINIMIZED | SDL_WINDOW_HIDDEN)) { redraw = 1; return; }
     if (!redraw && !toast_t0 && !memcmp(last_fb, src, sizeof last_fb) && !memcmp(last_dac, vga_dac, sizeof last_dac))
@@ -439,6 +451,7 @@ void host_pump(void) {
             uint8_t sc;
             if (e.type == SDL_KEYDOWN && is_fullscreen_key(&e.key)) {
                 settings.fullscreen = !(SDL_GetWindowFlags(win) & SDL_WINDOW_FULLSCREEN_DESKTOP);
+                full_wait = 0;
                 apply_display();
                 settings_save(cfg_path);
                 break;
