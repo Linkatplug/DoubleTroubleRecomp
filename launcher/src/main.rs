@@ -10,6 +10,7 @@
 #![windows_subsystem = "windows"]
 
 mod art;
+mod settings;
 
 use eframe::egui::{self, Color32, CornerRadius, Rect, RichText, Stroke};
 use std::io::{BufRead, BufReader, Read};
@@ -44,8 +45,6 @@ struct Config {
     install_dir: String,
     sound: bool,
     skip_intro: bool,
-    fullscreen: bool,
-    scale: u32,
     verbose: bool,
 }
 
@@ -57,8 +56,6 @@ impl Default for Config {
             install_dir: String::new(),
             sound: true,
             skip_intro: false,
-            fullscreen: true,
-            scale: 3,
             verbose: false,
         }
     }
@@ -82,8 +79,6 @@ impl Config {
                 "install_dir" => c.install_dir = v.to_string(),
                 "sound" => c.sound = b,
                 "skip_intro" => c.skip_intro = b,
-                "fullscreen" => c.fullscreen = b,
-                "scale" => c.scale = v.parse().unwrap_or(3).clamp(1, 8),
                 "verbose" => c.verbose = b,
                 _ => {}
             }
@@ -98,14 +93,12 @@ impl Config {
         }
         let b = |x: bool| if x { "1" } else { "0" };
         let text = format!(
-            "lang={}\ngame_path={}\ninstall_dir={}\nsound={}\nskip_intro={}\nfullscreen={}\nscale={}\nverbose={}\n",
+            "lang={}\ngame_path={}\ninstall_dir={}\nsound={}\nskip_intro={}\nverbose={}\n",
             if self.lang == Lang::En { "en" } else { "fr" },
             self.game_path,
             self.install_dir,
             b(self.sound),
             b(self.skip_intro),
-            b(self.fullscreen),
-            self.scale,
             b(self.verbose)
         );
         let _ = std::fs::write(f, text);
@@ -501,6 +494,9 @@ struct App {
     root: Option<PathBuf>,
     cfg: Config,
     saved: Config,
+    /// réglages du jeu (settings.ini, partagé avec le menu F12)
+    gs: settings::GameSettings,
+    gs_saved: settings::GameSettings,
     checks: Checks,
     busy: Busy,
     game_running: bool,
@@ -539,6 +535,8 @@ impl App {
         let mut app = Self {
             root: find_root(),
             saved: cfg.clone(),
+            gs: settings::GameSettings::load(),
+            gs_saved: settings::GameSettings::load(),
             cfg,
             checks: Checks::default(),
             busy: Busy::No,
@@ -700,11 +698,9 @@ impl App {
             .arg("--exe").arg(dir.join("TUCKER.EXE"))
             .arg("--hd").arg(&hd)
             .arg("--root").arg(&hd_root)
-            .arg("--saves").arg(&saves)
-            .arg("--echelle").arg(self.cfg.scale.to_string());
+            .arg("--saves").arg(&saves);
         if self.cfg.sound { cmd.arg("--son"); }
         if self.cfg.skip_intro { cmd.arg("--sans-intro"); }
-        if self.cfg.fullscreen { cmd.arg("--plein"); }
         if self.cfg.verbose { cmd.arg("-v"); }
         cmd.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::piped());
         self.log.push(format!("> {:?}", cmd));
@@ -761,6 +757,9 @@ impl App {
                 }
                 Msg::GameExited(code) => {
                     self.game_running = false;
+                    // le joueur a pu changer ses réglages avec F12 : on relit le fichier
+                    self.gs = settings::GameSettings::load();
+                    self.gs_saved = self.gs.clone();
                     self.last_exit = Some(code);
                     if code != 0 {
                         self.show_log = true;
@@ -1050,15 +1049,48 @@ impl App {
         card(ui, |ui| {
             title(ui, tr("Prêt à jouer", "Ready to play"));
             ui.add_space(4.0);
-            ui.checkbox(&mut self.cfg.sound, tr("Son", "Sound"));
-            ui.checkbox(&mut self.cfg.fullscreen, tr("Plein écran", "Fullscreen"));
-            ui.checkbox(&mut self.cfg.skip_intro, tr("Passer l'intro", "Skip intro"));
-            ui.checkbox(&mut self.cfg.verbose, tr("Journal détaillé", "Verbose log"));
+            ui.horizontal_wrapped(|ui| {
+                ui.checkbox(&mut self.cfg.sound, tr("Son", "Sound"));
+                ui.checkbox(&mut self.cfg.skip_intro, tr("Passer l'intro", "Skip intro"));
+                ui.checkbox(&mut self.cfg.verbose, tr("Journal détaillé", "Verbose log"));
+            });
             ui.add_space(4.0);
-            ui.label(tr("Taille de la fenêtre", "Window scale"));
-            ui.horizontal(|ui| {
-                ui.add(egui::Slider::new(&mut self.cfg.scale, 1..=8).suffix("×"));
-                ui.label(RichText::new(format!("{}×{}", 320 * self.cfg.scale, 240 * self.cfg.scale)).weak());
+            // réglages partagés avec le jeu : figés pendant une partie (le menu F12 écrit le même fichier)
+            let running = self.game_running;
+            let gs = &mut self.gs;
+            ui.add_enabled_ui(!running, |ui| {
+                egui::CollapsingHeader::new(RichText::new(tr("Affichage", "Display")).strong())
+                    .default_open(true)
+                    .show(ui, |ui| {
+                        ui.checkbox(&mut gs.fullscreen, tr("Plein écran", "Fullscreen"));
+                        ui.horizontal(|ui| {
+                            ui.label(tr("Filtre", "Filter"));
+                            let names = if en { ["Sharp", "Smooth", "xBR", "CRT"] } else { ["Net", "Lissé", "xBR", "CRT"] };
+                            for (i, n) in names.iter().enumerate() {
+                                ui.selectable_value(&mut gs.filter, i, *n);
+                            }
+                        });
+                        ui.checkbox(&mut gs.aspect_43, tr("Format 4:3 (comme un écran VGA)", "4:3 aspect (like a VGA screen)"));
+                        ui.checkbox(&mut gs.vsync, tr("Synchronisation verticale", "Vertical sync"));
+                        ui.horizontal(|ui| {
+                            ui.label(tr("Fenêtre", "Window"));
+                            ui.add(egui::Slider::new(&mut gs.window_scale, 1..=16).suffix("×"));
+                            let h = if gs.aspect_43 { 240 } else { 200 };
+                            ui.label(RichText::new(format!("{}×{}", 320 * gs.window_scale, h * gs.window_scale)).weak());
+                        });
+                    });
+                egui::CollapsingHeader::new(RichText::new(tr("Volumes", "Volume")).strong())
+                    .default_open(false)
+                    .show(ui, |ui| {
+                        let labels = if en { ["Master", "Music", "Voices", "Effects"] } else { ["Général", "Musique", "Voix", "Bruitages"] };
+                        egui::Grid::new("volumes").num_columns(2).show(ui, |ui| {
+                            for (i, l) in labels.iter().enumerate() {
+                                ui.label(*l);
+                                ui.add(egui::Slider::new(&mut gs.vol[i], 0..=100).suffix(" %"));
+                                ui.end_row();
+                            }
+                        });
+                    });
             });
             ui.add_space(12.0);
             let can_play = !busy && !self.game_running && c.built && c.game_dir.is_some();
@@ -1072,7 +1104,7 @@ impl App {
             } else if let Some(code) = self.last_exit.filter(|&c| c != 0) {
                 ui.label(RichText::new(format!("{} {code}", tr("Le jeu s'est arrêté avec le code", "The game stopped with code"))).color(BAD));
             } else {
-                ui.label(RichText::new(tr("F11 ou Alt+Entrée : plein écran en jeu.", "F11 or Alt+Enter: toggle fullscreen in game.")).weak());
+                ui.label(RichText::new(tr("En jeu : F12 réglages · F11 plein écran.", "In game: F12 settings · F11 fullscreen.")).weak());
             }
         });
     }
@@ -1123,6 +1155,12 @@ impl eframe::App for App {
                 });
             });
 
+        if self.gs != self.gs_saved && !self.game_running {
+            if let Err(e) = self.gs.save() {
+                self.log.push(format!("!! settings.ini : {e}"));
+            }
+            self.gs_saved = self.gs.clone();
+        }
         if self.cfg != self.saved {
             self.cfg.save();
             self.saved = self.cfg.clone();
