@@ -40,6 +40,11 @@ troubleshooting.
 
 The full roadmap is in [docs/ROADMAP.en.md](docs/ROADMAP.en.md).
 
+### 🔍 [Technical documentation: what we know about the game](docs/TECHNIQUE.md) (in French)
+
+The executable, the game loop, file formats, the cutscene language, game versions and how the
+recompilation works. The full reverse-engineering notebook: [docs/ANALYSE.md](docs/ANALYSE.md).
+
 ## How it works
 
 ```

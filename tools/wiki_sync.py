@@ -20,6 +20,8 @@ PAGES = {
     "MODS.md": "Mods",
     "TEXTURES.md": "Textures-HD",
     "TEXTURES.en.md": "HD-Textures",
+    "TECHNIQUE.md": "Technique",
+    "ANALYSE.md": "Analyse-du-jeu",
     "ROADMAP.md": "Feuille-de-route",
     "ROADMAP.en.md": "Roadmap",
 }
@@ -43,6 +45,7 @@ an HD background pack and mods.*
 - [Réglages](Reglages) : `settings.ini`, menu F12, options de ligne de commande.
 - **[Textures HD](Textures-HD)** : installer Upscayl, exporter les décors, les agrandir, les retoucher.
 - [Mods et pack HD](Mods) : format des mods et des décors HD.
+- [Documentation technique](Technique) : ce qu'on sait du jeu, comment marche la recomp ; [analyse détaillée](Analyse-du-jeu).
 - [Feuille de route](Feuille-de-route)
 
 ## 🇺🇸 English
@@ -50,7 +53,7 @@ an HD background pack and mods.*
 - **[Complete guide](Guide-EN)**: tools to install, launcher, build, playing, filters, HD pack,
   mods, saved games, troubleshooting.
 - **[HD textures](HD-Textures)**: install Upscayl, export the backgrounds, upscale them, retouch them.
-- [Settings](Reglages) and [Mods](Mods) reference pages (in French).
+- [Settings](Reglages) and [Mods](Mods) reference pages, [technical documentation](Technique) and [game analysis](Analyse-du-jeu) (in French).
 - [Roadmap](Roadmap)
 
 ## En bref / In short
@@ -74,6 +77,8 @@ SIDEBAR = """**DoubleTroubleRecomp**
 - [Textures HD](Textures-HD)
 - [Réglages](Reglages)
 - [Mods et pack HD](Mods)
+- [Documentation technique](Technique)
+- [Analyse du jeu](Analyse-du-jeu)
 - [Feuille de route](Feuille-de-route)
 
 🇺🇸
