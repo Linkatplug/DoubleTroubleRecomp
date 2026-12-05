@@ -4,11 +4,13 @@ Les images viennent des fichiers du joueur et restent sur sa machine : rien n'es
 On les agrandit ensuite avec l'outil de son choix (dessin à la main, Real-ESRGAN, waifu2x, xBRZ…)
 puis on les dépose dans mods/<nom_du_mod>/hd/ sous le même nom et le même dossier. Voir docs/MODS.md.
 
-    python tools/hd_export.py DOSSIER_DU_JEU DOSSIER_SORTIE [--motif LOC*] [--echelle 1|2|4]
+    python tools/hd_export.py DOSSIER_DU_JEU DOSSIER_SORTIE [--motif MOTIF[,MOTIF…]] [--echelle 1|2|4]
                               [--sprites [MOTIF]] [--planches [MOTIF]] [--sans-decors]
                               [--upscayl [MODELE]] [--upscayl-bin CHEMIN]
 
-    --motif     décors PCX à exporter (défaut : LOC*, les décors des pièces) -> SORTIE/LOC01.png
+    --motif     images plein écran à exporter, liste séparée par des virgules -> SORTIE/LOC01.png
+                (défaut : LOC*, les décors des pièces, et les images fixes des cinématiques : CLIO1, MAP1,
+                NEWS1, PT1BAK…, voir CINEMATIQUES)
     --sprites   fichiers SPRITES\*.SPR à exporter (défaut : tous) -> SORTIE/SPRITES/<NOM>.png, une planche
                 par fichier (puis <NOM>_P1.png… si elle déborde), images rangées comme le jeu les cherche
     --planches  planches de sprites PCX (Bud, objets, curseur…) -> SORTIE/SHEETS/<NOM>.png
@@ -272,9 +274,17 @@ def export_sheets(np, game, out, motif, scale):
     return len(names)
 
 
+# Images fixes plein écran des cinématiques et des écrans de partie (« PART ONE… », journaux, cartes…).
+# Écartés : PT03A… ROCHPATH, PLATFORM (masques et chemins, jamais affichés).
+CINEMATIQUES = ("CLIO1,CLIO2,DICKDIGS,MAP1,MAP2,MEANW01,MEANW02,MEANW03,SOME01,SOME02,SOME03,NEWS1,NEWS2,"
+                "PAPER_3,PHOTO,MEMO,POSTIT,PROFNOTE,PARTSCR,PT1BAK,PT2BAK,PT3BAK,CONGRAT,CONGRATS")
+
+
 def export_backgrounds(game, out, motif, scale):
+    pats = [m.strip().upper() for m in motif.split(",") if m.strip()]
+    pats = [p if p.endswith(".PCX") else p + ".PCX" for p in pats]
     names = sorted(n for n in os.listdir(game)
-                   if n.upper().endswith(".PCX") and fnmatch.fnmatch(n.upper(), motif.upper() + ("" if motif.upper().endswith(".PCX") else ".PCX")))
+                   if n.upper().endswith(".PCX") and any(fnmatch.fnmatch(n.upper(), p) for p in pats))
     if not names:
         sys.exit("aucun PCX ne correspond à %s dans %s" % (motif, game))
     for n in names:
@@ -347,7 +357,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("jeu")
     ap.add_argument("sortie")
-    ap.add_argument("--motif", default="LOC*")
+    ap.add_argument("--motif", default="LOC*," + CINEMATIQUES)
     ap.add_argument("--echelle", type=int, choices=(1, 2, 4), default=1)
     ap.add_argument("--sprites", nargs="?", const="*", metavar="MOTIF")
     ap.add_argument("--planches", nargs="?", const=SHEETS, metavar="MOTIF")

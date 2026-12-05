@@ -84,7 +84,7 @@ python tools/hd_export.py ..\extracted\iso\TUCKER mods\hd_upscayl\hd --upscayl
 python tools/hd_export.py ..\extracted\iso\TUCKER export_png
 ```
 
-Cette commande exporte les décors en PNG 320×200. Agrandissez-les avec l'outil de votre choix (retouche à la main, waifu2x, ESRGAN…), puis déposez-les dans `mods/<nom>/hd/` sous le même nom. `--echelle 2` ou `--echelle 4` produit directement un agrandissement Scale2x, sans flou, pour essayer un pack tout de suite. `--motif` choisit les fichiers (par défaut `LOC*`).
+Cette commande exporte les décors en PNG 320×200. Agrandissez-les avec l'outil de votre choix (retouche à la main, waifu2x, ESRGAN…), puis déposez-les dans `mods/<nom>/hd/` sous le même nom. `--echelle 2` ou `--echelle 4` produit directement un agrandissement Scale2x, sans flou, pour essayer un pack tout de suite. `--motif` choisit les fichiers, en liste séparée par des virgules (par défaut `LOC*` et les 24 images fixes des cinématiques et des écrans de partie : `CLIO1`, `MAP1`, `NEWS1`, `PT1BAK`… ; liste complète : `CINEMATIQUES` dans `tools/hd_export.py`). Le moteur les affiche en HD comme les décors.
 
 ## Sprites HD
 
