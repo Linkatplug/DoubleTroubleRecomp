@@ -170,9 +170,12 @@ changez d'un côté se retrouve de l'autre (fichier `%APPDATA%\DoubleTroubleReco
 
 Autres cartes de la page principale :
 
-- **Bienvenue à Barryville** : aperçu d'un décor à ×4 avec le filtre choisi, calculé comme dans le
-  jeu. Avec un pack HD actif, l'aperçu montre le décor HD (badge « HD »). Les décors défilent toutes
-  les 7 secondes.
+- **Bienvenue à Barryville** : aperçu d'un décor avec le filtre choisi, calculé comme dans le jeu.
+  Avec un pack HD actif, l'aperçu montre le décor HD (badge « HD »). Les décors défilent toutes les
+  7 secondes.
+  - **Zoom ×4** : coché, un détail à la taille d'une fenêtre de 1280 pixels ; décoché, l'image entière.
+  - **Comparer** : l'original (pixels bruts) à gauche, l'image du jeu (filtre ou HD) à droite.
+    Faites glisser le séparateur jaune, ou cliquez dans l'image pour le placer.
 
 <p align="center"><img src="images/launcher-fr-carte-apercu.jpg" alt="Aperçu des filtres" width="900"></p>
 

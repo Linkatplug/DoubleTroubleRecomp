@@ -289,7 +289,8 @@ pack de côté sans le supprimer).
 1. Launcher : **Actualiser**, puis vérifiez que votre mod est coché, ainsi que **Activer les mods**,
    **Pack HD** et **Décors**.
 2. Carte **Bienvenue à Barryville** (l'aperçu) : elle affiche une pièce avec votre pack, avec les
-   mêmes filtres que le jeu.
+   mêmes filtres que le jeu. Cochez **Comparer** pour voir l'original et votre pack côte à côte, et
+   décochez **Zoom ×4** pour l'image entière.
 3. **JOUER**. En jeu, **F12** ouvre les réglages : « Pack HD (mods) » active ou coupe tout le pack,
    « Décors HD » et « Personnages et objets HD » une partie seulement : pratique pour comparer avec
    l'original sur la même pièce.

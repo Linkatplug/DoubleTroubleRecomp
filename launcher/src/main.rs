@@ -57,6 +57,9 @@ struct Config {
     win_w: u32,
     win_h: u32,
     maximized: bool,
+    /// aperçu : zoom ×4 (sinon image entière), comparaison avec l'original
+    preview_zoom: bool,
+    preview_compare: bool,
 }
 
 impl Default for Config {
@@ -73,6 +76,8 @@ impl Default for Config {
             win_w: 0,
             win_h: 0,
             maximized: false,
+            preview_zoom: true,
+            preview_compare: false,
         }
     }
 }
@@ -101,6 +106,8 @@ impl Config {
                 "window_width" => c.win_w = v.parse().unwrap_or(0),
                 "window_height" => c.win_h = v.parse().unwrap_or(0),
                 "maximized" => c.maximized = b,
+                "preview_zoom" => c.preview_zoom = b,
+                "preview_compare" => c.preview_compare = b,
                 _ => {}
             }
         }
@@ -115,7 +122,7 @@ impl Config {
         let b = |x: bool| if x { "1" } else { "0" };
         let text = format!(
             "lang={}\ngame_path={}\ninstall_dir={}\nsound={}\nskip_intro={}\nresume={}\nresume_slot={}\nverbose={}\n\
-             window_width={}\nwindow_height={}\nmaximized={}\n",
+             window_width={}\nwindow_height={}\nmaximized={}\npreview_zoom={}\npreview_compare={}\n",
             if self.lang == Lang::En { "en" } else { "fr" },
             self.game_path,
             self.install_dir,
@@ -126,7 +133,9 @@ impl Config {
             b(self.verbose),
             self.win_w,
             self.win_h,
-            b(self.maximized)
+            b(self.maximized),
+            b(self.preview_zoom),
+            b(self.preview_compare)
         );
         let _ = std::fs::write(f, text);
     }
@@ -532,8 +541,12 @@ struct Art {
     logo: Option<egui::TextureHandle>,
     /// miniatures des lieux des sauvegardes, par n° de lieu
     thumbs: std::collections::HashMap<u32, Option<egui::TextureHandle>>,
-    preview_key: Option<(usize, usize, bool, usize, usize, bool)>,
+    preview_key: Option<(usize, usize, bool, usize, usize, bool, bool, bool)>,
     preview: Option<egui::TextureHandle>,
+    /// même zone sans filtre ni HD, pour la comparaison
+    preview_orig: Option<egui::TextureHandle>,
+    /// séparateur de la comparaison : décalage par rapport au milieu (-0,5..0,5)
+    split: f32,
 }
 
 /// action demandée dans la carte des sauvegardes
@@ -1119,7 +1132,8 @@ impl App {
         self.reload_saves();
     }
 
-    /// aperçu ×4 d'un décor avec le filtre choisi (même calcul que les shaders du jeu)
+    /// aperçu d'un décor avec le filtre choisi (même calcul que les shaders du jeu) : zoom ×4 ou image
+    /// entière, et comparaison avec l'original par un séparateur qu'on fait glisser
     fn preview_card(&mut self, ui: &mut egui::Ui) {
         let n = self.art.raw.len();
         if n == 0 {
@@ -1127,56 +1141,111 @@ impl App {
         }
         let en = self.cfg.lang == Lang::En;
         let running = self.game_running;
+        let names = if en { ["Sharp", "Smooth", "xBR", "CRT"] } else { ["Net", "Lissé", "xBR", "CRT"] };
         card(ui, |ui| {
             title(ui, if en { "Welcome to Barryville" } else { "Bienvenue à Barryville" });
-            ui.add_enabled_ui(!running, |ui| {
-                ui.horizontal_wrapped(|ui| {
-                    ui.label(if en { "Filter" } else { "Filtre" });
-                    let names = if en { ["Sharp", "Smooth", "xBR", "CRT"] } else { ["Net", "Lissé", "xBR", "CRT"] };
-                    for (i, nm) in names.iter().enumerate() {
-                        ui.selectable_value(&mut self.gs.filter, i, *nm);
-                    }
-                    ui.checkbox(&mut self.gs.aspect_43, "4:3");
+            ui.horizontal_wrapped(|ui| {
+                ui.add_enabled_ui(!running, |ui| {
+                    ui.horizontal_wrapped(|ui| {
+                        ui.label(if en { "Filter" } else { "Filtre" });
+                        for (i, nm) in names.iter().enumerate() {
+                            ui.selectable_value(&mut self.gs.filter, i, *nm);
+                        }
+                        ui.checkbox(&mut self.gs.aspect_43, "4:3");
+                    });
                 });
+                ui.separator();
+                ui.checkbox(&mut self.cfg.preview_zoom, "Zoom ×4");
+                ui.checkbox(&mut self.cfg.preview_compare, if en { "Compare" } else { "Comparer" })
+                    .on_hover_text(if en { "Original on the left, game picture on the right: drag the divider." } else { "Original à gauche, image du jeu à droite : faites glisser le séparateur." });
             });
             let w = ui.available_width();
             let h = (w / 1.9).round();
-            let (rect, _) = ui.allocate_exact_size(egui::vec2(w, h), egui::Sense::hover());
+            let compare = self.cfg.preview_compare;
+            let sense = if compare { egui::Sense::click_and_drag() } else { egui::Sense::hover() };
+            let (rect, resp) = ui.allocate_exact_size(egui::vec2(w, h), sense);
             let ppp = ui.ctx().pixels_per_point();
             let (ow, oh) = ((w * ppp) as usize, (h * ppp) as usize);
             let k = ((ui.input(|i| i.time) / 7.0) as usize + n / 2) % n;
             let hd = self.hd_shown() && self.art.hd_raw.get(k).is_some_and(Option::is_some);
-            let key = (k, self.gs.filter, self.gs.aspect_43, ow, oh, hd);
+            let key = (k, self.gs.filter, self.gs.aspect_43, ow, oh, hd, self.cfg.preview_zoom, compare);
             if self.art.preview_key != Some(key) && ow > 8 && oh > 8 {
-                // ×4 comme une fenêtre de 1280 pixels de large ; pixels 1,2 fois plus hauts en 4:3
                 let img = &self.art.raw[k];
+                // pixels 1,2 fois plus hauts en 4:3 ; ×4 comme une fenêtre de 1280 pixels de large, sinon
+                // la plus grande échelle où toute l'image tient (rognée sur les côtés si besoin)
                 let ay = if self.gs.aspect_43 { 1.2 } else { 1.0 };
-                let cw = ((ow as f32 / 4.0).round() as usize).clamp(8, img.w);
-                let ch = ((oh as f32 / (4.0 * ay)).round() as usize).clamp(8, img.h);
+                let scale = if self.cfg.preview_zoom {
+                    4.0
+                } else {
+                    (ow as f32 / img.w as f32).min(oh as f32 / (img.h as f32 * ay))
+                };
+                let cw = ((ow as f32 / scale).round() as usize).clamp(8, img.w);
+                let ch = ((oh as f32 / (scale * ay)).round() as usize).clamp(8, img.h);
                 let (x0, y0) = ((img.w - cw) / 2, (img.h - ch) / 2);
+                let src = preview::Src::crop(&img.px, img.w, x0, y0, cw, ch);
                 let px = match self.art.hd_raw.get(k).and_then(Option::as_ref).filter(|_| hd) {
                     Some(h) => preview::render_hd(h, x0 as f32, y0 as f32, cw as f32, ch as f32, ow, oh),
-                    None => preview::render(&preview::Src::crop(&img.px, img.w, x0, y0, cw, ch), self.gs.filter, ow, oh),
+                    None => preview::render(&src, self.gs.filter, ow, oh),
                 };
                 let ci = egui::ColorImage::from_rgba_unmultiplied([ow, oh], &px);
                 self.art.preview = Some(ui.ctx().load_texture("preview", ci, egui::TextureOptions::NEAREST));
+                // l'original (pixels bruts) n'est calculé qu'en mode comparaison
+                self.art.preview_orig = compare.then(|| {
+                    let px = preview::render(&src, 0, ow, oh);
+                    let ci = egui::ColorImage::from_rgba_unmultiplied([ow, oh], &px);
+                    ui.ctx().load_texture("preview_orig", ci, egui::TextureOptions::NEAREST)
+                });
                 self.art.preview_key = Some(key);
             }
+            if compare && (resp.dragged() || resp.clicked()) {
+                if let Some(p) = resp.interact_pointer_pos() {
+                    self.art.split = ((p.x - rect.left()) / rect.width()).clamp(0.0, 1.0) - 0.5;
+                }
+            }
+            let painter = ui.painter_at(rect);
             if let Some(tex) = &self.art.preview {
                 let full = Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0));
-                ui.painter().image(tex.id(), rect, full, Color32::WHITE);
+                painter.image(tex.id(), rect, full, Color32::WHITE);
             }
-            ui.painter().rect_stroke(rect, CornerRadius::ZERO, Stroke::new(2.0, Color32::BLACK), egui::StrokeKind::Inside);
-            if hd {
-                let r = Rect::from_min_size(rect.min + egui::vec2(8.0, 8.0), egui::vec2(44.0, 24.0));
-                ui.painter().rect_filled(r, CornerRadius::same(6), ACCENT);
-                ui.painter().text(r.center(), egui::Align2::CENTER_CENTER, "HD", cartoon(18.0), Color32::BLACK);
+            let split_x = rect.left() + rect.width() * (0.5 + self.art.split);
+            if let (true, Some(orig)) = (compare, &self.art.preview_orig) {
+                let s = 0.5 + self.art.split;
+                let left = Rect::from_min_max(rect.min, egui::pos2(split_x, rect.bottom()));
+                painter.image(orig.id(), left, Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(s, 1.0)), Color32::WHITE);
+                painter.line_segment([egui::pos2(split_x, rect.top()), egui::pos2(split_x, rect.bottom())], Stroke::new(3.0, ACCENT));
+                let knob = Rect::from_center_size(egui::pos2(split_x, rect.center().y), egui::vec2(22.0, 40.0));
+                painter.rect_filled(knob, CornerRadius::same(6), ACCENT);
+                for dx in [-4.0, 0.0, 4.0] {
+                    let x = knob.center().x + dx;
+                    painter.line_segment([egui::pos2(x, knob.top() + 10.0), egui::pos2(x, knob.bottom() - 10.0)], Stroke::new(1.5, Color32::BLACK));
+                }
+                if resp.hovered() || resp.dragged() {
+                    ui.ctx().set_cursor_icon(egui::CursorIcon::ResizeHorizontal);
+                }
             }
-            ui.label(RichText::new(if en {
-                "Zoom ×4, as in a 1280-pixel-wide window. Same filters as the game."
+            painter.rect_stroke(rect, CornerRadius::ZERO, Stroke::new(2.0, Color32::BLACK), egui::StrokeKind::Inside);
+            // étiquettes : à gauche « Original » en comparaison, à droite ce que montre le jeu
+            let tag = |pos: egui::Pos2, align: egui::Align2, text: &str, fill: Color32, fg: Color32| {
+                let galley = painter.layout_no_wrap(text.to_string(), cartoon(18.0), fg);
+                let r = align.anchor_size(pos, galley.size() + egui::vec2(16.0, 6.0));
+                painter.rect_filled(r, CornerRadius::same(6), fill);
+                painter.galley(r.min + egui::vec2(8.0, 3.0), galley, fg);
+            };
+            let shown = if hd { "HD".to_string() } else { names[self.gs.filter].to_string() };
+            if compare {
+                tag(rect.min + egui::vec2(8.0, 8.0), egui::Align2::LEFT_TOP, "Original", Color32::from_gray(20), Color32::WHITE);
+                tag(egui::pos2(rect.right() - 8.0, rect.top() + 8.0), egui::Align2::RIGHT_TOP, &shown, ACCENT, Color32::BLACK);
+            } else if hd {
+                tag(rect.min + egui::vec2(8.0, 8.0), egui::Align2::LEFT_TOP, "HD", ACCENT, Color32::BLACK);
+            }
+            let zoom = if self.cfg.preview_zoom {
+                if en { "Zoom ×4, as in a 1280-pixel-wide window." } else { "Zoom ×4, comme dans une fenêtre de 1280 pixels de large." }
+            } else if en {
+                "Whole picture."
             } else {
-                "Zoom ×4, comme dans une fenêtre de 1280 pixels de large. Mêmes filtres que le jeu."
-            }).weak());
+                "Image entière."
+            };
+            ui.label(RichText::new(format!("{zoom} {}", if en { "Same filters as the game." } else { "Mêmes filtres que le jeu." })).weak());
         });
     }
 
