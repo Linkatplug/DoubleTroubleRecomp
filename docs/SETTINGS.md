@@ -52,8 +52,8 @@ disabled=
 
 [game]
 autosave=1
-skip_speech=1
-walk_speed=fast
+skip_speech=0
+walk_speed=normal
 
 [debug]
 crash_report=1
@@ -113,8 +113,8 @@ Les mods sont lus au démarrage : un changement de `[mods]` prend effet au lance
 | Clé | Valeurs | Défaut | Effet |
 |---|---|---|---|
 | `autosave` | `0` / `1` | `1` | Sauvegarde automatique à chaque changement de lieu, juste avant de quitter la pièce (menu F12, onglet Jeu : « Sauvegarde automatique ») |
-| `skip_speech` | `0` / `1` | `1` | Un clic gauche pendant une réplique la passe : la voix est coupée et la bulle disparaît. Ce clic n'est pas transmis au jeu, et ne lance donc pas d'action. Dans le jeu d'origine, un clic pendant une réplique ne fait rien (menu F12, onglet Jeu : « Passer les dialogues au clic ») |
-| `walk_speed` | `normal`, `fast`, `faster` | `fast` | Vitesse de marche de Bud : normale, × 1,5 ou × 2. Elle ne s'applique qu'aux déplacements demandés par le joueur, pas aux scènes. Pendant la marche, toute la logique du jeu avance plus vite ; la musique et les voix ne changent pas (menu F12, onglet Jeu : « Vitesse de marche de Bud ») |
+| `skip_speech` | `0` / `1` | `0` | Un clic gauche pendant une réplique la passe : la voix est coupée et la bulle disparaît. Ce clic n'est pas transmis au jeu, et ne lance donc pas d'action. Dans le jeu d'origine, un clic pendant une réplique ne fait rien (menu F12, onglet Jeu : « Passer les dialogues au clic ») |
+| `walk_speed` | `normal`, `fast`, `faster` | `normal` | Vitesse de marche de Bud : normale, × 1,5 ou × 2. Elle ne s'applique qu'aux déplacements demandés par le joueur, pas aux scènes. Pendant la marche, toute la logique du jeu avance plus vite ; la musique et les voix ne changent pas (menu F12, onglet Jeu : « Vitesse de marche de Bud ») |
 
 La sauvegarde automatique va dans `SAVEGM.99`, dans le dossier des sauvegardes. Elle est au format du jeu et passe par un fichier temporaire, pour qu'un plantage ne la laisse pas à moitié écrite. Elle n'est pas comptée dans `NOFILES.DTA` : le panneau Charger du jeu ne la montre pas, et elle ne remplace aucune partie du joueur. Pour la recharger :
 

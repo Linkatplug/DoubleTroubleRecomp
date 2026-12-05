@@ -34,8 +34,8 @@ void settings_defaults(void) {
     settings.hotspots = 1;
     settings.crash_report = 1;
     settings.autosave = 1;
-    settings.skip_speech = 1;
-    settings.walk_speed = 1;
+    settings.skip_speech = 0;
+    settings.walk_speed = 0;
     settings.hd_pack = 1;
     settings.hd_decors = 1;
     settings.hd_sprites = 1;
