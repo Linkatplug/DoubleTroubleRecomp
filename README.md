@@ -1,5 +1,7 @@
 # DoubleTroubleRecomp
 
+🇫🇷 **Français** · 🇺🇸 [English](README.en.md)
+
 **Recompilation statique de *Bud Tucker in Double Trouble* (Merit Studios, DOS, 1996) en C natif.**
 
 Plus de DOSBox : le code x86 d'origine est traduit en C, compilé pour Windows et branché sur SDL2.

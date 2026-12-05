@@ -1,0 +1,122 @@
+# DoubleTroubleRecomp
+
+🇫🇷 [Français](README.md) · 🇺🇸 **English**
+
+**Static recompilation of *Bud Tucker in Double Trouble* (Merit Studios, DOS, 1996) to native C.**
+
+No more DOSBox: the original x86 code is translated to C, compiled for Windows and hooked up to
+SDL2. The goal is to bring the game back to life: sharp and smooth on big screens, from 1080p to
+4K, open to mods, without ever modifying or redistributing the original game files.
+
+> ⚠️ Work in progress. **You must own the original game**: this repository contains no game files
+> and no code generated from its executables.
+
+---
+
+## Status
+
+| Part | Status |
+|---|---|
+| x86 → C translation (`TUCKER.EXE`: 960 functions, `INTRO.EXE`: 540) | ✅ |
+| Runtime: CPU, x87 FPU, DOS/4GW, VGA, PIT timer | ✅ |
+| Intro (Merit logo, title, lab) | ✅ |
+| Game: locations, interface, verbs, walking | ✅ playable, in testing |
+| Sound: SDL2 mixer, AIL driver emulation (effects, music, speech) | 🚧 |
+| Cutscenes | 🚧 |
+| Settings menu | 📋 planned |
+| Upscaling, filters, HD pack | 📋 planned |
+
+The full roadmap is in [docs/ROADMAP.en.md](docs/ROADMAP.en.md).
+
+## How it works
+
+```
+TUCKER.EXE / INTRO.EXE  (LE, DOS/4GW, from the player's copy)
+        │
+        ▼  tools/recomp.py  (Capstone, recursive descent + relocations)
+build/gen_*/*.c  ─────────►  one C function per x86 function
+        │
+        ▼  MSVC
+runtime/  ── cpu, fpu, loader, dos, machine, audio, ail
+          ── overrides.c   game functions rewritten by hand (mod hook point)
+          ── host_sdl.c    window, keyboard, mouse, sound
+        │
+        ▼
+build/tucker.exe
+```
+
+- **Faithful translation**: every instruction becomes C code acting on the emulated CPU state
+  (registers, stack in memory, lazily computed flags). Original behaviour is preserved.
+- **Overrides**: `runtime/overrides_tucker.txt` and `runtime/overrides_intro.txt` list the addresses
+  of functions replaced by hand-written C (`overrides.c`). The original function remains available
+  as `F_xxxxxxxx_orig`. Sound, system calls, and later rendering and mods all go through this.
+
+## Building
+
+### Requirements
+
+- Windows 10/11 x64
+- [Visual Studio Build Tools 2022](https://visualstudio.microsoft.com/downloads/) (C++ tools)
+- Python 3.12 with `capstone` 5: `pip install capstone`
+- [SDL2 2.32.10](https://github.com/libsdl-org/SDL/releases) (`SDL2-devel-2.32.10-VC.zip`),
+  extracted to `third_party/SDL2-2.32.10/`
+- The original game (CD or ISO)
+
+### Game files
+
+By default the project looks for:
+
+| Option | Default | Contents |
+|---|---|---|
+| `--cd` | `../extracted/iso/TUCKER` | CD files (including `TUCKER.EXE`, `INTRO.EXE`) |
+| `--hd` | `../Install/C/TUCKER` | files installed on disk |
+| `--root` | `../Install/C` | root of the "C:" drive seen by the game |
+| `--saves` | `saves` | save games |
+
+### Build
+
+```bat
+build.bat          :: generates C from the player's EXEs, then compiles
+build.bat nogen    :: recompiles without regenerating
+```
+
+Output: `build\tucker.exe` (SDL2) and `build\tucker_headless.exe` (no display, for testing).
+
+## Running
+
+```bat
+build\tucker.exe --son
+```
+
+| Option | Effect |
+|---|---|
+| `--son` | enables sound |
+| `--sans-intro` | skips the intro |
+| `--intro` | plays the intro only |
+| `--echelle N` | window scale (default 3: 960×720) |
+| `--plein` | starts fullscreen |
+| `-v` | verbose log |
+
+**F11** or **Alt+Enter**: toggle fullscreen.
+
+## Layout
+
+```
+build.bat            build script (MSVC)
+tools/
+  le.py              LE format reader (DOS/4GW)
+  recomp.py          x86 → C translator
+runtime/             C runtime (CPU, DOS, hardware, sound, hosts, overrides)
+docs/                roadmap, technical notes
+```
+
+## Legal
+
+*Bud Tucker in Double Trouble* © 1996 Merit Studios. This project is not affiliated with any rights
+holder. It neither contains nor distributes any game files or code derived from its executables:
+the C code is generated locally, from the player's own copy, into `build/` (excluded from the
+repository).
+
+## License
+
+To be decided.

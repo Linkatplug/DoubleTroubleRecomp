@@ -1,5 +1,7 @@
 # DoubleTroubleRecomp : feuille de route
 
+🇫🇷 **Français** · 🇺🇸 [English](ROADMAP.en.md)
+
 Recompilation statique de *Bud Tucker in Double Trouble* (DOS, 1996) en C, pour redonner vie au jeu
 sur les machines et les écrans d'aujourd'hui.
 
