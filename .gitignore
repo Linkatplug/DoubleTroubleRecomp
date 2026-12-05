@@ -1,0 +1,62 @@
+# ---------------------------------------------------------------------------
+# DoubleTroubleRecomp : AUCUN fichier du jeu ni dérivé du jeu dans le dépôt.
+# ---------------------------------------------------------------------------
+
+# Sortie de compilation : C généré depuis TUCKER.EXE / INTRO.EXE, objets, exécutables,
+# désassemblages, captures et journaux
+build/
+
+# Captures d'écran de test (images du jeu)
+frames*/
+captures/
+*.bmp
+*.wav
+
+# Sauvegardes du joueur
+saves/
+*.DTA
+SAVEGM.*
+
+# Fichiers originaux du jeu (à fournir par l'utilisateur)
+*.EXE
+*.exe
+*.ISO
+*.iso
+*.BIN
+*.CUE
+*.FLC
+*.flc
+*.PCX
+*.pcx
+*.SPR
+*.spr
+*.PIC
+*.pic
+*.RAW
+*.raw
+*.ENC
+
+# Dépendances tierces téléchargées (SDL2, etc.)
+third_party/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+
+# MSVC / éditeurs
+*.obj
+*.lib
+*.pdb
+*.ilk
+*.exp
+.vs/
+.vscode/
+*.user
+*.suo
+
+# Système
+Thumbs.db
+desktop.ini
+.DS_Store

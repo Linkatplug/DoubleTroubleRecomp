@@ -1,0 +1,121 @@
+# DoubleTroubleRecomp
+
+**Recompilation statique de *Bud Tucker in Double Trouble* (Merit Studios, DOS, 1996) en C natif.**
+
+Plus de DOSBox : le code x86 d'origine est traduit en C, compilé pour Windows et branché sur SDL2.
+L'objectif est de redonner vie au jeu : beau et fluide sur grand écran, de 1080p à 4K, ouvert aux
+mods, sans jamais modifier ni redistribuer les fichiers originaux.
+
+> ⚠️ Projet en cours de développement. **Vous devez posséder le jeu original** : ce dépôt ne
+> contient aucun fichier du jeu, ni aucun code généré à partir de ses exécutables.
+
+---
+
+## État
+
+| Partie | État |
+|---|---|
+| Traduction x86 → C (`TUCKER.EXE` : 960 fonctions, `INTRO.EXE` : 540) | ✅ |
+| Runtime : CPU, FPU x87, DOS/4GW, VGA, minuterie PIT | ✅ |
+| Intro (logo Merit, titre, labo) | ✅ |
+| Jeu : lieux, interface, verbes, déplacements | ✅ jouable, en test |
+| Son : mixeur SDL2, émulation du pilote AIL (bruitages, musique, voix) | 🚧 |
+| Cinématiques | 🚧 |
+| Menu de réglages | 📋 prévu |
+| Upscale, filtres, pack HD | 📋 prévu |
+
+La feuille de route complète est dans [docs/ROADMAP.md](docs/ROADMAP.md).
+
+## Fonctionnement
+
+```
+TUCKER.EXE / INTRO.EXE  (LE, DOS/4GW, du joueur)
+        │
+        ▼  tools/recomp.py  (Capstone, descente récursive + relocations)
+build/gen_*/*.c  ─────────►  une fonction C par fonction x86
+        │
+        ▼  MSVC
+runtime/  ── cpu, fpu, loader, dos, machine, audio, ail
+          ── overrides.c   fonctions du jeu réécrites à la main (accroche des mods)
+          ── host_sdl.c    fenêtre, clavier, souris, son
+        │
+        ▼
+build/tucker.exe
+```
+
+- **Traduction fidèle** : chaque instruction devient du C qui agit sur l'état du processeur émulé
+  (registres, pile en mémoire, indicateurs calculés à la demande). Le comportement d'origine est
+  conservé.
+- **Remplacements** : `runtime/overrides_tucker.txt` et `runtime/overrides_intro.txt` listent les
+  adresses des fonctions remplacées par du C écrit à la main (`overrides.c`). La fonction d'origine
+  reste disponible sous le nom `F_xxxxxxxx_orig`. Le son, les appels système, puis l'affichage et
+  les mods passent par ce mécanisme.
+
+## Compiler
+
+### Prérequis
+
+- Windows 10/11 x64
+- [Visual Studio Build Tools 2022](https://visualstudio.microsoft.com/downloads/) (outils C++)
+- Python 3.12 avec `capstone` 5 : `pip install capstone`
+- [SDL2 2.32.10](https://github.com/libsdl-org/SDL/releases) (archive `SDL2-devel-2.32.10-VC.zip`),
+  décompressée dans `third_party/SDL2-2.32.10/`
+- Le jeu original (CD ou ISO)
+
+### Fichiers du jeu
+
+Par défaut, le projet cherche :
+
+| Option | Défaut | Contenu |
+|---|---|---|
+| `--cd` | `../extracted/iso/TUCKER` | fichiers du CD (dont `TUCKER.EXE`, `INTRO.EXE`) |
+| `--hd` | `../Install/C/TUCKER` | fichiers installés sur le disque |
+| `--root` | `../Install/C` | racine du « C: » vu par le jeu |
+| `--saves` | `saves` | sauvegardes |
+
+### Compilation
+
+```bat
+build.bat          :: génère le C depuis les EXE du joueur, puis compile
+build.bat nogen    :: recompile sans régénérer
+```
+
+Résultat : `build\tucker.exe` (SDL2) et `build\tucker_headless.exe` (sans affichage, pour les tests).
+
+## Lancer
+
+```bat
+build\tucker.exe --son
+```
+
+| Option | Effet |
+|---|---|
+| `--son` | active le son |
+| `--sans-intro` | lance directement le jeu |
+| `--intro` | ne joue que l'intro |
+| `--echelle N` | taille de la fenêtre (défaut 3 : 960×720) |
+| `--plein` | démarre en plein écran |
+| `-v` | journal détaillé |
+
+**F11** ou **Alt+Entrée** : plein écran.
+
+## Arborescence
+
+```
+build.bat            compilation (MSVC)
+tools/
+  le.py              lecteur du format LE (DOS/4GW)
+  recomp.py          traducteur x86 → C
+runtime/             runtime C (CPU, DOS, matériel, son, hôtes, remplacements)
+docs/                feuille de route, notes techniques
+```
+
+## Cadre légal
+
+*Bud Tucker in Double Trouble* © 1996 Merit Studios. Ce projet n'est affilié à aucun ayant droit.
+Il ne contient et ne distribue aucun fichier du jeu, ni aucun code dérivé de ses exécutables : le C
+est généré localement, à partir de la copie du joueur, dans `build/` (exclu du dépôt).
+
+## Licence
+
+À définir.

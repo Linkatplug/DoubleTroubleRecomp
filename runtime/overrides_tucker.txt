@@ -1,0 +1,16 @@
+# Fonctions de TUCKER.EXE remplacées par du C écrit à la main (runtime/overrides.c).
+# L'original reste disponible sous le nom F_xxxxxxxx_orig.
+2eea5   # int386x (Watcom) : saute dans une table de stubs « int N; ret » par push/ret
+114d4   # init du son (AIL_startup, pilote .DIG) : remplacé, son coupé pour l'instant
+11598   # arrêt du son
+12274   # démarre le minuteur du jeu (AIL_register_timer à 46 Hz, rappel 0x12250)
+122c8   # arrête ce minuteur
+118b0   # bruitage_joue -> mixeur
+11614   # bruitage_arrete
+11d78   # bruitage_volume
+11c14   # musique_joue
+115dc   # musique_arrete
+11d2c   # musique_volume
+11f64   # voix_joue (speech\samNNNN.wav)
+11eb4   # voix_suite (lecture en flux de l'original)
+11f24   # voix_arrete

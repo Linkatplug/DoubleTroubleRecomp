@@ -1,0 +1,116 @@
+/* Point d'entrée : prépare la mémoire, puis enchaîne les programmes recompilés comme BUD.BAT :
+ * INTRO.EXE (logo, cinématiques), puis TUCKER.EXE (le jeu).
+ *   --sans-intro   lance directement le jeu
+ *   --intro        ne joue que l'intro
+ *   --cd D --hd D --root D --saves D   dossiers des fichiers du jeu
+ *   -v             journal détaillé */
+#include <setjmp.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "cpu.h"
+#include "rt.h"
+#include "recomp_tucker.h"
+#include "recomp_intro.h"
+
+typedef struct {
+    const char *name;
+    const char *host_path;      /* exécutable lu (en lecture seule) */
+    const char *dos_name;       /* nom vu par le programme dans son environnement */
+    const FnEntry *table;
+    unsigned count;
+    void (*entry)(void);
+} Program;
+
+static jmp_buf exit_jmp;
+static int exit_code;
+
+void rt_fatal(const char *why) {
+    fprintf(stderr, "arrêt : %s (esp=%08x ebp=%08x eax=%08x)\n", why, R(4), R(5), R(0));
+    exit_code = 99;
+    longjmp(exit_jmp, 1);
+}
+
+void rt_exit(int code) {
+    exit_code = code;
+    longjmp(exit_jmp, 1);
+}
+
+int host_init(int argc, char **argv);
+void host_shutdown(void);
+
+static const char *arg(int argc, char **argv, const char *name, const char *def) {
+    int i;
+    for (i = 1; i + 1 < argc; i++) if (!strcmp(argv[i], name)) return argv[i + 1];
+    return def;
+}
+
+static int flag(int argc, char **argv, const char *name) {
+    int i;
+    for (i = 1; i < argc; i++) if (!strcmp(argv[i], name)) return 1;
+    return 0;
+}
+
+/* charge et exécute un programme jusqu'à sa sortie ; renvoie son code de sortie */
+static int run_program(const Program *p) {
+    uint32_t entry, stack;
+    memset(M, 0, MEM_SIZE + 16);
+    dos_reset();
+    machine_reset();
+    audio_reset();
+    ail_reset();
+    fpu_reset();
+    if (!load_le_image(p->host_path, &entry, &stack)) {
+        fprintf(stderr, "impossible de lire %s\n", p->host_path);
+        return -1;
+    }
+    dos_init(p->dos_name);
+    cur_fn_table = p->table;
+    cur_fn_count = p->count;
+    memset(&cpu, 0, sizeof cpu);
+    set_seg(S_CS, SEL_CODE); set_seg(S_DS, SEL_DATA); set_seg(S_SS, SEL_DATA);
+    set_seg(S_ES, SEL_PSP); set_seg(S_FS, 0); set_seg(S_GS, 0);
+    R(4) = stack;
+    set_eflags(0x202);
+    PUSH32(0);
+    exit_code = 0;
+    if (rt_cfg.verbose) fprintf(stderr, "[main] lance %s\n", p->name);
+    if (!setjmp(exit_jmp)) {
+        p->entry();
+        fprintf(stderr, "%s est revenu de son point d'entrée\n", p->name);
+    }
+    if (rt_cfg.verbose) fprintf(stderr, "[main] %s terminé (code %d)\n", p->name, exit_code);
+    return exit_code;
+}
+
+int main(int argc, char **argv) {
+    static char intro_path[600];
+    Program progs[2];
+    int i, first, last, code = 0;
+    rt_cfg.cd_dir = arg(argc, argv, "--cd", "../extracted/iso/TUCKER");
+    rt_cfg.hd_dir = arg(argc, argv, "--hd", "../Install/C/TUCKER");
+    rt_cfg.root_dir = arg(argc, argv, "--root", "../Install/C");
+    rt_cfg.save_dir = arg(argc, argv, "--saves", "saves");
+    rt_cfg.exe_path = arg(argc, argv, "--exe", "../extracted/iso/TUCKER/TUCKER.EXE");
+    snprintf(intro_path, sizeof intro_path, "%s/INTRO.EXE", rt_cfg.cd_dir);
+    rt_cfg.mute = !flag(argc, argv, "--son");
+    rt_cfg.verbose = flag(argc, argv, "-v");
+
+    progs[0].name = "intro"; progs[0].host_path = intro_path; progs[0].dos_name = "E:\\TUCKER\\INTRO.EXE";
+    progs[0].table = intro_fn_table; progs[0].count = intro_fn_count; progs[0].entry = INTRO_ENTRY;
+    progs[1].name = "jeu"; progs[1].host_path = rt_cfg.exe_path; progs[1].dos_name = "C:\\TUCKER\\TUCKER.EXE";
+    progs[1].table = tucker_fn_table; progs[1].count = tucker_fn_count; progs[1].entry = TUCKER_ENTRY;
+    first = flag(argc, argv, "--sans-intro") ? 1 : 0;
+    last = flag(argc, argv, "--intro") ? 0 : 1;
+
+    M = (uint8_t *)calloc(MEM_SIZE + 16, 1);
+    if (!M) { fprintf(stderr, "mémoire insuffisante\n"); return 1; }
+    if (!host_init(argc, argv)) return 1;
+    for (i = first; i <= last && !host_quit; i++) {
+        code = run_program(&progs[i]);
+        if (code < 0) break;
+    }
+    host_shutdown();
+    fprintf(stderr, "fin (code %d)\n", code);
+    return code < 0 ? 1 : code;
+}

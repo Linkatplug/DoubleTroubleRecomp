@@ -1,0 +1,19 @@
+222a4   # int386x (bibliothèque Watcom), comme 2eea5 dans TUCKER.EXE
+14cf9   # AIL_startup -> ail.c
+14e75   # AIL_shutdown -> ail.c
+14f08   # AIL_set_preference -> ail.c
+16032   # AIL_install_DIG_INI -> ail.c
+1626a   # AIL_allocate_sample_handle -> ail.c
+16448   # AIL_release_sample_handle -> ail.c
+164b5   # AIL_init_sample -> ail.c
+16522   # AIL_set_sample_file -> ail.c
+166aa   # AIL_set_sample_type -> ail.c
+1672c   # AIL_start_sample -> ail.c
+16799   # AIL_stop_sample -> ail.c
+168e0   # AIL_set_sample_playback_rate -> ail.c
+16956   # AIL_set_sample_volume -> ail.c
+16a42   # AIL_set_sample_loop_count -> ail.c
+16ab8   # AIL_sample_status -> ail.c
+17036   # AIL_minimum_sample_buffer_size -> ail.c
+1712f   # AIL_sample_buffer_ready -> ail.c
+17214   # AIL_load_sample_buffer -> ail.c
