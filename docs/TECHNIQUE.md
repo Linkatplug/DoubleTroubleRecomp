@@ -103,7 +103,7 @@ Quelques mécanismes à connaître :
 
 | Fichiers | Ce que c'est | Détails |
 |---|---|---|
-| `LOCnn[a-d].PCX` (122) | décors des pièces, 320×200, 8 bits, RLE PCX | [§ 4.2, 4.3](ANALYSE.md#42-pcx--loadpcx-0x10864desteax-modeedx) |
+| `LOCnn[a-d].PCX` (122) | décors des pièces, 320×200, 8 bits, RLE PCX | [§ 4.2, 4.3](ANALYSE.md#42-pcx---loadpcx--0x10864desteax-modeedx) |
 | `PATHnn.PCX` | masques de marche | [§ 4.3](ANALYSE.md#43-décors--0x1383c-et-0x13a28xeax-typeedx) |
 | `SPRITES\*.SPR` (654, 17 022 images) | animations : `Ann_nn` (Bud, scènes), `Cnn_nn` (personnages) ; RLE, position absolue | [§ 4.4](ANALYSE.md#44-sprites-spr) |
 | `BUD_n`, `PEG_n`, `MAC_n.PCX` | planches de la marche de Bud (découpées par `CTABLE01.C`) | [§ 4.13](ANALYSE.md#413-bud) |
