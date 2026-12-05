@@ -24,6 +24,8 @@ typedef struct {
     int hotspots;           /* 0/1 : maintenir Espace montre les zones cliquables du lieu */
     int crash_report;       /* 0/1 : rapport de bug écrit tout seul si le jeu plante (report.h) */
     int autosave;           /* 0/1 : sauvegarde automatique (SAVEGM.99) à chaque changement de lieu */
+    int skip_speech;        /* 0/1 : un clic pendant une réplique la passe */
+    int walk_speed;         /* 0 normale, 1 ×1,5, 2 ×2 : marche de Bud demandée par le joueur */
     int hd_pack;            /* 0/1 : pack HD des mods (interrupteur général des trois suivants) */
     int hd_decors;          /* 0/1 : décors HD */
     int hd_sprites;         /* 0/1 : personnages et objets HD (sprites) */

@@ -119,7 +119,9 @@ int main(int argc, char **argv) {
     if (!M) { fprintf(stderr, "mémoire insuffisante\n"); return 1; }
     if (!host_init(argc, argv)) return 1;
     for (i = first; i <= last && !host_quit; i++) {
+        rt_cfg.in_game = i == 1;
         code = run_program(&progs[i]);
+        rt_cfg.in_game = 0;
         if (code < 0) break;
     }
     host_shutdown();

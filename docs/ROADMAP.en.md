@@ -59,7 +59,7 @@ INTRO.EXE stays local (`build/`). Mods replace files at runtime, never touching 
 
 - [x] Show hotspots while holding Space
 - [ ] Double-click an exit to change location instantly
-- [ ] Skip dialogue lines with a click; speed up Bud's walking
+- [x] Skip dialogue lines with a click; speed up Bud's walking
 - [x] Start on a saved game (`--charger N`): "Resume my game" and a Play button per save in the
       launcher; the engine loads the game through the game's own routine
 - [ ] Autosave; unlimited save slots with thumbnails

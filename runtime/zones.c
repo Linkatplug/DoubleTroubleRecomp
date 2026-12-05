@@ -25,7 +25,7 @@ static int add(Zone *z, int n, int max, int x, int y, int w, int h, int kind, in
 
 int zones_read(Zone *z, int max)
 {
-    if (!M) return 0;                                      /* mémoire du jeu pas encore allouée */
+    if (!M || !rt_cfg.in_game) return 0;                   /* mémoire pas allouée, ou intro en cours */
     int n = 0, scroll = (int)(int32_t)RD32(ADR_DEFILEMENT);
     if (scroll < 0 || scroll > 2000) scroll = 0;
 

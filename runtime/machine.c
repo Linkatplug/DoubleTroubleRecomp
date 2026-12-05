@@ -126,7 +126,7 @@ void rt_poll(void) {
         if (!next_game_us) next_game_us = now;
         guard = 0;
         while (now >= next_game_us && guard++ < 8) {
-            next_game_us += 1000000u / game_timer_hz;
+            next_game_us += 100000000u / (game_timer_hz * (uint32_t)game_speed_percent());   /* 100 % = 46 Hz */
             rt_callback(game_timer_fn);
         }
         if (guard >= 8) next_game_us = now;
@@ -144,6 +144,7 @@ void rt_poll(void) {
         next_frame_us = now + 14286;               /* ~70 Hz */
         host_pump();
         if (host_quit) rt_exit(0);
+        game_frame();                              /* clic qui passe une réplique (overrides.c) */
         audio_update();
         host_frame();
         if (pm_vec_off[9])                         /* gestionnaire clavier du jeu : IRQ1 ; sinon file BIOS (int 16h) */

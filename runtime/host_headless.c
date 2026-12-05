@@ -7,6 +7,8 @@
  *   --memoire F  écrit la mémoire du jeu (16 premiers Mo) dans F à la dernière image (recherche de variables)
  *   --rapport D  écrit un rapport de bug dans le dossier D à la dernière image (essai de report.c)
  *   --auto       active la sauvegarde automatique (SAVEGM.99 à chaque changement de lieu)
+ *   --set k=v    réglage de settings.ini pour l'essai (par défaut, l'hôte sans fenêtre a tout à 0)
+ *   --suivre A,B,...  affiche les dwords aux adresses A, B… (hexadécimal) à chaque changement, avec l'image
  *   --charger-a I,N  demande à l'image I le chargement de SAVEGM.NN, comme le menu F12 en cours de partie
  *   --menu-bmp P dessine les pages du menu (réglages, « Signaler un bug », rapport écrit) sur la dernière image,
  *                dans P_1.bmp, P_2.bmp, P_3.bmp (960×720), puis les onglets Jeu et Son dans P_4.bmp et P_5.bmp ;
@@ -31,6 +33,8 @@ static FILE *wav_out;
 static uint32_t wav_bytes;
 static const char *mem_out, *report_dir, *menu_prefix;
 static unsigned load_at;
+static uint32_t watch_addr[8], watch_val[8];
+static int nwatch;
 static int load_slot_at;
 
 int host_init(int argc, char **argv) {
@@ -42,8 +46,24 @@ int host_init(int argc, char **argv) {
         else if (!strcmp(argv[i], "--dossier")) outdir = argv[i + 1];
         else if (!strcmp(argv[i], "--memoire")) mem_out = argv[i + 1];
         else if (!strcmp(argv[i], "--rapport")) report_dir = argv[i + 1];
+        else if (!strcmp(argv[i], "--set")) {
+            char k[64];
+            const char *eq = strchr(argv[i + 1], '=');
+            if (eq && eq - argv[i + 1] < (int)sizeof k) {
+                memcpy(k, argv[i + 1], (size_t)(eq - argv[i + 1])); k[eq - argv[i + 1]] = 0;
+                if (!settings_override(k, eq + 1)) fprintf(stderr, "--set %s : réglage inconnu\n", argv[i + 1]);
+            }
+        }
         else if (!strcmp(argv[i], "--menu-bmp")) menu_prefix = argv[i + 1];
         else if (!strcmp(argv[i], "--charger-a")) sscanf(argv[i + 1], "%u,%d", &load_at, &load_slot_at);
+        else if (!strcmp(argv[i], "--suivre")) {
+            const char *p = argv[i + 1];
+            while (*p && nwatch < 8) {
+                watch_addr[nwatch] = (uint32_t)strtoul(p, (char **)&p, 16);
+                watch_val[nwatch++] = 0xdeadbeefu;
+                if (*p == ',') p++; else break;
+            }
+        }
         else if (!strcmp(argv[i], "--wav")) {
             static const uint8_t hdr[44] = {0};
             wav_out = fopen(argv[i + 1], "wb");
@@ -165,6 +185,13 @@ void host_frame(void) {
         char p[512];
         snprintf(p, sizeof p, "%s/img_%05u.bmp", outdir, frame);
         write_bmp(p);
+    }
+    for (i = 0; i < nwatch; i++) {
+        uint32_t v = RD32(watch_addr[i]);
+        if (v != watch_val[i]) {
+            fprintf(stderr, "[suivre] image %5u  %05x = %d\n", frame, watch_addr[i], (int)v);
+            watch_val[i] = v;
+        }
     }
     if (load_at && frame == load_at) {
         fprintf(stderr, "[essai] image %u, lieu %d : chargement de la partie %d demandé\n", frame, (int)RD32(0x4680cu), load_slot_at);

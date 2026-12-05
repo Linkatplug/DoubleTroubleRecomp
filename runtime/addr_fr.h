@@ -117,8 +117,11 @@
 #define ADR_BUD_Y                 0x43f10u     /* dword */
 #define ADR_PARTIE_73C            0x4b688u     /* dword */
 #define ADR_PARTIE_740            0x4b68cu     /* mot signé */
-#define ADR_SOURIS_X              0x46880u     /* mot : souris du jeu, 320×200 */
-#define ADR_SOURIS_Y              0x46882u
+/* Bud et la parole (0x17B80, 0x19056) */
+#define ADR_BUD_ETAT              0x4d7e4u     /* dword : 0 arrêt, 1..4 marche, 5 action, 6 parle */
+#define ADR_BUD_SCRIPT            0x4d7dcu     /* dword : 1 pendant un script CSDATA (scène) */
+#define ADR_PAROLE_DUREE          0x4ec98u     /* dword : > 0 tant qu'une bulle est affichée (prolongée tant que la voix joue) */
+#define ADR_PAROLE_QUI            0x4fbf0u     /* dword : qui parle (99 = Bud) */
 #define TUCKER_NOFILES_TAILLE     10           /* taille de NOFILES.DTA */
 #define TUCKER_PARTIE_AUTO        99           /* SAVEGM.99 : sauvegarde automatique (hors NOFILES.DTA, invisible du jeu) */
 #define TUCKER_PARTIE_RAPPORT     98           /* SAVEGM.98 : partie jointe aux rapports de bug */

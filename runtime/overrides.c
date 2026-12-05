@@ -262,7 +262,7 @@ int game_autosave_info(int *lieu) {
     return lieu_valide((uint32_t)*lieu);
 }
 
-int game_in_location(void) { return M && lieu_valide(RD32(ADR_LIEU)); }
+int game_in_location(void) { return M && rt_cfg.in_game && lieu_valide(RD32(ADR_LIEU)); }
 
 /* chargement en cours de partie : le jeu quitte le lieu courant comme par une sortie, et la partie est
  * chargée au passage (FN_CHANGE_LIEU) */
@@ -273,6 +273,41 @@ void game_request_load(int slot) {
 }
 
 void game_load_autosave(void) { game_request_load(TUCKER_PARTIE_AUTO); }
+
+/* ------------------------------------------------------------------ confort de jeu
+ * Marche accélérée (game.walk_speed) : tant que Bud marche à la demande du joueur (pas pendant une scène),
+ * le minuteur du jeu bat plus vite. Toute la logique avance donc au même rythme relatif ; la musique et les
+ * voix, mixées en temps réel, ne changent pas. */
+int game_speed_percent(void) {
+    static const int pct[3] = {100, 150, 200};
+    uint32_t etat;
+    if (!rt_cfg.in_game || settings.walk_speed <= 0) return 100;
+    etat = RD32(ADR_BUD_ETAT);
+    if (etat < 1 || etat > 4 || RD32(ADR_BUD_SCRIPT)) return 100;
+    return pct[settings.walk_speed > 2 ? 2 : settings.walk_speed];
+}
+
+/* Passer les dialogues (game.skip_speech) : dans le jeu d'origine, un clic pendant une réplique ne fait rien
+ * (le jeu ne lit même pas la souris). Ici, à chaque image, un nouveau clic gauche pendant une réplique coupe
+ * la voix, et la bulle disparaît au tick suivant. Le bouton reste caché au jeu jusqu'à ce qu'il soit relâché,
+ * pour que ce clic ne lance pas d'action une fois la réplique finie. */
+static int click_masked;
+
+void game_frame(void) {
+    static int prev;
+    int x, y, b, pressed;
+    host_mouse(&x, &y, &b);
+    pressed = (b & 1) && !(prev & 1);
+    prev = b;
+    if (click_masked && !(b & 3)) click_masked = 0;
+    if (!rt_cfg.in_game || !pressed || !settings.skip_speech || (int32_t)RD32(ADR_PAROLE_DUREE) <= 0) return;
+    audio_stop(AUDIO_SPEECH, 0);
+    WR32(ADR_VOIX_EN_COURS, 0);
+    if ((int32_t)RD32(ADR_PAROLE_DUREE) > 1) WR32(ADR_PAROLE_DUREE, 1);
+    click_masked = 1;
+}
+
+int game_mouse_buttons(int b) { return click_masked ? 0 : b; }
 
 void ORIG(FN_CHANGE_LIEU)(void);
 void FN_CHANGE_LIEU(void) {

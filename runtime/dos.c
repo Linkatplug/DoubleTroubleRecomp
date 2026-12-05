@@ -453,6 +453,7 @@ static int clampi(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v;
 void mouse_int33(void) {
     int x, y, b;
     host_mouse(&x, &y, &b);
+    b = game_mouse_buttons(b);
     x = clampi(x, mouse_minx, mouse_maxx);
     y = clampi(y, mouse_miny, mouse_maxy);
     switch (W(0)) {

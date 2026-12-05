@@ -62,7 +62,7 @@ jamais modifier les originaux.
 
 - [x] Afficher les zones cliquables en maintenant Espace
 - [ ] Double-clic sur une sortie pour changer de lieu instantanément
-- [ ] Passer les dialogues au clic ; accélérer les déplacements de Bud
+- [x] Passer les dialogues au clic ; accélérer les déplacements de Bud
 - [x] Démarrer sur une sauvegarde (`--charger N`) : « Reprendre ma partie » et bouton Jouer par
       sauvegarde dans le launcher ; le moteur charge la partie par la routine du jeu
 - [ ] Sauvegarde automatique ; emplacements illimités avec miniature
