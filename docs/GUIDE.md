@@ -285,9 +285,10 @@ créées **sur votre PC à partir de votre copie** : rien n'est téléchargé ni
 1. Installez [Upscayl](https://upscayl.org) ([pas à pas](TEXTURES.md#1-installer-upscayl)). Tant
    qu'il manque, le launcher affiche un encadré jaune « Upscayl n'est pas installé ».
 2. Dans le launcher, carte **Mods et décors HD**, section « Créer un pack HD avec Upscayl » :
-   choisissez un modèle, gardez **Décors** et **Personnages et objets** cochés, puis **Créer le pack**.
-   Les 122 décors sont agrandis ×4 en quelques minutes ; les personnages et objets (plusieurs
-   milliers d'images) prennent nettement plus longtemps. Le tout va dans `mods\hd_upscayl` (ou
+   choisissez un modèle, gardez **Décors, cinématiques et barre** coché, puis **Créer le pack**.
+   Les 148 images (122 décors, 24 images de cinématique, la barre d'actions) sont agrandies ×4 en
+   quelques minutes. **Personnages et objets** (expérimental, décoché par défaut) ajoute plusieurs
+   milliers d'images et prend nettement plus longtemps. Le tout va dans `mods\hd_upscayl` (ou
    `mods\hd_upscayl_<modèle>`), avec **un seul modèle pour tout le pack**.
    Pour un pack de décors déjà fait : bouton **+ sprites HD** sur sa ligne. Les 24 images fixes des
    cinématiques (pyramide, cartes, journaux…) sont faites avec les décors.

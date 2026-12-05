@@ -109,8 +109,8 @@ Upscayl won't work, but you can:
 
 1. Install Upscayl ([section 1](#1-install-upscayl)).
 2. Launcher → **Mods & HD backgrounds** card → "Create an HD pack with Upscayl".
-3. Pick a **model** (see the table). Leave **Backgrounds** ticked; also tick **Characters and
-   objects** for HD sprites (much longer, see [section I](#i-hd-characters-and-objects-sprites)). Then **Create pack**.
+3. Pick a **model** (see the table). Leave **Backgrounds, cutscenes and bar** ticked; **Characters and
+   objects** (experimental, unticked by default) adds the HD sprites (much longer, see [section I](#i-hd-characters-and-objects-sprites)). Then **Create pack**.
 4. Wait: a few seconds to a few minutes depending on the graphics card. The log (**Log** button, at
    the bottom) shows progress. **Close games and 3D applications meanwhile**: Upscayl puts a heavy
    load on the graphics card. The export goes easy on it (one picture at a time, small tiles, pauses)
@@ -389,7 +389,7 @@ backgrounds', because the object sheet has its own palette.
 | Black or flickering screens while the pack is being made, or a frozen PC | The graphics driver failed under Upscayl's load. Close games and 3D apps, update the driver, then resume with **Repair** (below); the export stops by itself after three failures in a row. On a modest PC, pick `upscayl-lite-4x`. |
 | Pictures are missing after a crash or an interrupted export | Failed pictures are removed from the pack (the game keeps the original). **Repair** button on the pack's line, or: `python tools\hd_export.py "C:\Games\TUCKER" mods\hd_upscayl\hd --reparer --upscayl <pack model>`. |
 | The pack is created but stays empty / Vulkan error in the log | Update your graphics driver; open Upscayl on its own to check that it works. On a laptop with two GPUs, pick the dedicated one in Upscayl's settings. |
-| The action bar or the cutscenes stay pixelated | The pack predates their addition (December 5, 2026): create it again with **Backgrounds** ticked (same model). Also check the **Action bar** box. |
+| The action bar or the cutscenes stay pixelated | The pack predates their addition (December 5, 2026): create it again with **Backgrounds, cutscenes and bar** ticked (same model). Also check the **Action bar** box. |
 | My image doesn't show in game | Exact name (`LOC01.png`, not `LOC01_upscayl…png`); `mods\<name>\hd\` folder; mod ticked; **HD pack** and **Backgrounds** ticked; a filter other than CRT; 16:10 image. |
 | The image is offset or "bleeds" around characters | The framing changed (crop, border, ratio). Start again from the export and keep the whole image. |
 | A vertical seam in the middle of a scrolling room | The `A`/`B`… pieces weren't processed the same way; redo them with the same tool and size. |

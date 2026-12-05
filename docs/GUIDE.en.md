@@ -279,9 +279,10 @@ The action bar (verbs and background) goes HD too; texts stay the game's own. Th
 1. Install [Upscayl](https://upscayl.org) ([step by step](TEXTURES.en.md#1-install-upscayl)). While
    it's missing, the launcher shows a yellow "Upscayl is not installed" box.
 2. In the launcher, **Mods & HD backgrounds** card, "Create an HD pack with Upscayl": pick a model,
-   keep **Backgrounds** and **Characters and objects** ticked, then **Create pack**. The 122
-   backgrounds are upscaled ×4 in a few minutes; the characters and objects (several thousand
-   images) take much longer. Everything goes into `mods\hd_upscayl` (or `mods\hd_upscayl_<model>`),
+   keep **Backgrounds, cutscenes and bar** ticked, then **Create pack**. The 148 images (122
+   backgrounds, 24 cutscene pictures, the action bar) are upscaled ×4 in a few minutes. **Characters
+   and objects** (experimental, unticked by default) adds several thousand images and takes much
+   longer. Everything goes into `mods\hd_upscayl` (or `mods\hd_upscayl_<model>`),
    with **one model for the whole pack**. For an existing background pack: **+ HD sprites** button
    on its line. The 24 still pictures of the cutscenes (pyramid, maps, newspapers…) are made with the
    backgrounds. **Close games and 3D applications while the pack is made**: Upscayl puts a heavy load

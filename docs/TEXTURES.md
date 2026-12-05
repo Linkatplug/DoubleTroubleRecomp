@@ -111,8 +111,8 @@ Upscayl ne marchera pas, mais vous pouvez :
 
 1. Installez Upscayl ([section 1](#1-installer-upscayl)).
 2. Launcher → carte **Mods et décors HD** → « Créer un pack HD avec Upscayl ».
-3. Choisissez un **modèle** (voir le tableau). Laissez **Décors** coché ; cochez aussi **Personnages et
-   objets** pour les sprites HD (beaucoup plus long, voir [section I](#i-personnages-et-objets-hd-sprites)). Puis **Créer le pack**.
+3. Choisissez un **modèle** (voir le tableau). Laissez **Décors, cinématiques et barre** coché ; **Personnages et
+   objets** (expérimental, décoché par défaut) ajoute les sprites HD (beaucoup plus long, voir [section I](#i-personnages-et-objets-hd-sprites)). Puis **Créer le pack**.
 4. Patientez : de quelques secondes à quelques minutes selon la carte graphique. Le journal
    (bouton **Journal**, en bas) montre l'avancement. **Fermez les jeux et applications 3D pendant ce
    temps** : Upscayl sollicite fortement la carte graphique. L'export la ménage (une image à la fois,
@@ -392,7 +392,7 @@ que ceux des décors, parce que la planche d'objets a sa propre palette.
 | Écrans noirs ou qui clignotent pendant la création du pack, voire PC figé | Le pilote de la carte graphique a décroché sous la charge d'Upscayl. Fermez les jeux et applis 3D, mettez à jour le pilote, puis reprenez avec **Réparer** (ci-dessous) ; l'export s'arrête de lui-même après trois échecs de suite. Sur un petit PC, choisissez `upscayl-lite-4x`. |
 | Des images manquent après un plantage ou un export interrompu | Les images ratées sont retirées du pack (le jeu garde l'original). Bouton **Réparer** sur la ligne du pack, ou : `python tools\hd_export.py "C:\Jeux\TUCKER" mods\hd_upscayl\hd --reparer --upscayl <modèle du pack>`. |
 | Le pack se crée mais reste vide / erreur Vulkan dans le journal | Mettez à jour le pilote de la carte graphique ; ouvrez Upscayl seul pour vérifier qu'il fonctionne. Sur un PC portable à deux cartes, choisissez la carte dédiée dans les réglages d'Upscayl. |
-| La barre d'actions ou les cinématiques restent pixelisées | Le pack date d'avant leur ajout (5 décembre 2026) : recréez-le avec **Décors** coché (même modèle). Vérifiez aussi la case **Barre d'actions**. |
+| La barre d'actions ou les cinématiques restent pixelisées | Le pack date d'avant leur ajout (5 décembre 2026) : recréez-le avec **Décors, cinématiques et barre** coché (même modèle). Vérifiez aussi la case **Barre d'actions**. |
 | Mon image n'apparaît pas en jeu | Nom exact (`LOC01.png`, pas `LOC01_upscayl…png`) ; dossier `mods\<nom>\hd\` ; mod coché ; **Pack HD** et **Décors** cochés ; filtre autre que CRT ; image en 16:10. |
 | L'image est décalée ou « bave » autour des personnages | Le cadrage a changé (recadrage, bordure, ratio). Repartez de l'export et gardez l'image entière. |
 | Une couture verticale au milieu d'une pièce qui défile | Les morceaux `A`/`B`… n'ont pas été traités pareil ; refaites-les avec le même outil et la même taille. |
