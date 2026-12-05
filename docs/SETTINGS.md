@@ -19,6 +19,7 @@ Le jeu (`build\tucker.exe`), son menu en jeu (touche **F12**) et le launcher lis
 - Quand le jeu enregistre, il ne réécrit que la valeur de ses propres clés. L'ordre, les commentaires et les clés qu'il ne connaît pas restent intacts. Le launcher peut donc ajouter les siennes sans qu'elles soient effacées.
 - Une clé absente ou invalide prend sa valeur par défaut. Une valeur numérique hors limites est ramenée dans les limites.
 - Le jeu enregistre à la fermeture du menu F12, après un passage en plein écran avec F11 et après F10 (pack HD activé / désactivé).
+- Le menu F12 a trois onglets, Son, Affichage et Jeu. On passe de l'un à l'autre avec Tab et Maj+Tab, Page préc. et Page suiv., les flèches depuis la rangée des onglets, ou la souris.
 
 Exemple :
 
@@ -48,6 +49,9 @@ sfx_volume=90
 enabled=1
 dir=
 disabled=
+
+[game]
+autosave=1
 
 [debug]
 crash_report=1
@@ -102,6 +106,17 @@ Les volumes sont des pourcentages de curseur. Le mixeur applique une courbe quad
 
 Les mods sont lus au démarrage : un changement de `[mods]` prend effet au lancement suivant. `hd_pack`, `hd_decors`, `hd_sprites` et `hd_panel`, eux, s'appliquent tout de suite depuis le menu F12 ; la touche F10 bascule `hd_pack` en cours de partie, avec un fondu. Le format des mods est décrit dans [MODS.md](MODS.md).
 
+### `[game]`
+
+| Clé | Valeurs | Défaut | Effet |
+|---|---|---|---|
+| `autosave` | `0` / `1` | `1` | Sauvegarde automatique à chaque changement de lieu, juste avant de quitter la pièce (menu F12, onglet Jeu : « Sauvegarde automatique ») |
+
+La sauvegarde automatique va dans `SAVEGM.99`, dans le dossier des sauvegardes. Elle est au format du jeu et passe par un fichier temporaire, pour qu'un plantage ne la laisse pas à moitié écrite. Elle n'est pas comptée dans `NOFILES.DTA` : le panneau Charger du jeu ne la montre pas, et elle ne remplace aucune partie du joueur. Pour la recharger :
+
+- en cours de partie : menu F12, onglet Jeu, « Charger la sauvegarde auto ». La ligne indique le lieu sauvegardé. Le jeu quitte le lieu courant comme par une sortie et reprend la partie sauvegardée ;
+- au lancement : `--charger 99`.
+
 ### `[debug]`
 
 | Clé | Valeurs | Défaut | Effet |
@@ -130,7 +145,7 @@ Contenu du dossier :
 | `rapport.txt` | Type, commentaire, date et version, puis :<br>- l'endroit : lieu, défilement, position de Bud, souris, zones cliquables du lieu ;<br>- les réglages d'affichage ;<br>- les mods actifs |
 | `jeu.bmp` | Image du jeu, 320 × 200, telle qu'avant l'ouverture du menu |
 | `ecran.bmp` | Capture de la fenêtre, décors et sprites HD compris. Réduite de moitié au-delà de 2560 pixels de large |
-| `SAVEGM.99` | La partie à cet instant, au format des sauvegardes du jeu. Pour retrouver le bug : la copier dans le dossier des sauvegardes, puis lancer avec `--charger 99` |
+| `SAVEGM.98` | La partie à cet instant, au format des sauvegardes du jeu. Pour retrouver le bug : la copier dans le dossier des sauvegardes, puis lancer avec `--charger 98` |
 | `settings.ini` | Réglages au moment du rapport |
 | `memoire.bin` | Variables du jeu (128 Ko), pour l'analyse |
 | `plantage.dmp` | Plantage seulement : minidump Windows |

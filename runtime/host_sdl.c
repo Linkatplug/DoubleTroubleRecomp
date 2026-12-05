@@ -582,7 +582,10 @@ static void menu_modal(void) {
                     break;
                 case SDL_SCANCODE_BACKSPACE: r |= menu_key(MK_ERASE); break;
                 case SDL_SCANCODE_UP: case SDL_SCANCODE_KP_8: r |= menu_key(MK_UP); break;
-                case SDL_SCANCODE_DOWN: case SDL_SCANCODE_KP_2: case SDL_SCANCODE_TAB: r |= menu_key(MK_DOWN); break;
+                case SDL_SCANCODE_DOWN: case SDL_SCANCODE_KP_2: r |= menu_key(MK_DOWN); break;
+                case SDL_SCANCODE_TAB: r |= menu_key(e.key.keysym.mod & KMOD_SHIFT ? MK_PREV_TAB : MK_NEXT_TAB); break;
+                case SDL_SCANCODE_PAGEUP: r |= menu_key(MK_PREV_TAB); break;
+                case SDL_SCANCODE_PAGEDOWN: r |= menu_key(MK_NEXT_TAB); break;
                 case SDL_SCANCODE_LEFT: case SDL_SCANCODE_KP_4: r |= menu_key(MK_LEFT); break;
                 case SDL_SCANCODE_RIGHT: case SDL_SCANCODE_KP_6: r |= menu_key(MK_RIGHT); break;
                 case SDL_SCANCODE_HOME: r |= menu_key(MK_HOME); break;
@@ -616,6 +619,7 @@ static void menu_modal(void) {
         }
         if (r & MENU_REPORT) { write_report(); dirty = 1; }
         if (r & MENU_OPEN_DIR) open_folder(menu_report_dir());
+        if (r & MENU_LOAD_AUTO) game_load_autosave();     /* au prochain tour du jeu, menu fermé */
         if (r & MENU_DISPLAY) apply_display();
         if (r & MENU_QUIT) host_quit = 1;
         if (r & MENU_CLOSE) open = 0;

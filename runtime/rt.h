@@ -34,6 +34,11 @@ typedef struct {
     int load_slot;          /* --charger N : partie à charger au démarrage (0 = aucune) */
 } RtConfig;
 extern RtConfig rt_cfg;
+/* sauvegarde automatique (overrides.c) */
+int game_in_location(void);                /* 1 si une partie est en cours dans un lieu */
+int game_autosave_info(int *lieu);         /* 1 si SAVEGM.99 existe et est valide ; *lieu : son lieu */
+void game_request_load(int slot);          /* charge SAVEGM.NN au prochain tour du jeu */
+void game_load_autosave(void);             /* game_request_load de la sauvegarde automatique */
 
 int load_le_image(const char *path, uint32_t *entry, uint32_t *stack);
 

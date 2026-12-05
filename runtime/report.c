@@ -107,12 +107,10 @@ static int write_screen_bmp(const char *dir, const uint8_t *rgb, int w, int h) {
     return fclose(f) == 0;
 }
 
-/* SAVEGM.99 : mêmes octets que la sauvegarde du jeu (routine 0x25424), à l'instant du rapport */
-static int write_save(const char *dir) {
-    uint8_t buf[TUCKER_PARTIE_TAILLE];
+/* mêmes octets que la sauvegarde du jeu (routine 0x25424) */
+void game_state_snapshot(uint8_t *buf) {
     uint32_t i, v;
-    FILE *f;
-    memset(buf, 0, sizeof buf);
+    memset(buf, 0, TUCKER_PARTIE_TAILLE);
     for (i = 0; i < 460; i++) {
         uint32_t base = i < 300 ? ADR_DRAPEAUX : i < 340 ? ADR_PARTIE_VARS2 : ADR_PARTIE_VARS3;
         v = RD32(base + 4 * i);
@@ -123,7 +121,16 @@ static int write_save(const char *dir) {
     v = RD32(ADR_BUD_Y); memcpy(buf + 0x738, &v, 4);
     v = RD32(ADR_PARTIE_73C); memcpy(buf + 0x73c, &v, 4);
     v = (uint32_t)(int32_t)(int16_t)RD16(ADR_PARTIE_740); memcpy(buf + 0x740, &v, 4);
-    f = open_in(dir, "SAVEGM.99", "wb");
+}
+
+/* SAVEGM.98 : la partie à l'instant du rapport */
+static int write_save(const char *dir) {
+    uint8_t buf[TUCKER_PARTIE_TAILLE];
+    char name[16];
+    FILE *f;
+    game_state_snapshot(buf);
+    snprintf(name, sizeof name, "SAVEGM.%02d", TUCKER_PARTIE_RAPPORT);
+    f = open_in(dir, name, "wb");
     if (!f) return 0;
     fwrite(buf, 1, sizeof buf, f);
     return fclose(f) == 0;
@@ -171,8 +178,8 @@ static void write_text(const char *dir, int type, const char *comment, const cha
     fprintf(f, "\nFichiers\n");
     fprintf(f, "  jeu.bmp      image du jeu (320 x 200)\n");
     if (shot) fprintf(f, "  ecran.bmp    capture de la fenêtre (décors et sprites HD compris)\n");
-    if (save) fprintf(f, "  SAVEGM.99    la partie à cet instant : la copier dans le dossier des sauvegardes,\n"
-                         "               puis lancer le jeu avec --charger 99\n");
+    if (save) fprintf(f, "  SAVEGM.%02d    la partie à cet instant : la copier dans le dossier des sauvegardes,\n"
+                         "               puis lancer le jeu avec --charger %d\n", TUCKER_PARTIE_RAPPORT, TUCKER_PARTIE_RAPPORT);
     fprintf(f, "  settings.ini réglages au moment du rapport\n");
     fprintf(f, "  memoire.bin  variables du jeu (pour l'analyse)\n");
     fclose(f);

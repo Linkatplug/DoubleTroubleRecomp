@@ -120,6 +120,8 @@
 #define ADR_SOURIS_X              0x46880u     /* mot : souris du jeu, 320×200 */
 #define ADR_SOURIS_Y              0x46882u
 #define TUCKER_NOFILES_TAILLE     10           /* taille de NOFILES.DTA */
+#define TUCKER_PARTIE_AUTO        99           /* SAVEGM.99 : sauvegarde automatique (hors NOFILES.DTA, invisible du jeu) */
+#define TUCKER_PARTIE_RAPPORT     98           /* SAVEGM.98 : partie jointe aux rapports de bug */
 
 /* ================================================================== INTRO.EXE */
 #define INTRO_FN_INT386X          I_000222a4   /* int386x, même bibliothèque Watcom que FN_INT386X */

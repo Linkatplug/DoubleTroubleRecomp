@@ -1,6 +1,6 @@
 /* Rapports de bug : un dossier par rapport, écrit sur ce PC (rien n'est envoyé).
  * Contenu : rapport.txt (type, commentaire, lieu, positions, zones, réglages, mods), jeu.bmp (image 320×200),
- * ecran.bmp (capture de la fenêtre, si l'hôte la fournit), SAVEGM.99 (partie à l'instant du rapport),
+ * ecran.bmp (capture de la fenêtre, si l'hôte la fournit), SAVEGM.98 (partie à l'instant du rapport),
  * settings.ini et memoire.bin (variables du jeu, pour l'analyse). Voir docs/SETTINGS.md. */
 #pragma once
 #include <stdint.h>
@@ -14,6 +14,9 @@ const char *report_root(void);
  * screen : capture de la fenêtre en RVB, lignes de bas en haut (comme glReadPixels), ou NULL ;
  * detail : texte ajouté au rapport (cause d'un plantage), ou NULL */
 const char *report_write(int type, const char *comment, const uint8_t *screen, int sw, int sh, const char *detail);
+
+/* la partie telle que la sauvegarde du jeu l'écrirait maintenant (TUCKER_PARTIE_TAILLE octets) */
+void game_state_snapshot(uint8_t *buf);
 
 /* plantages (crash.c) : l'hôte fenêtré appelle crash_install ; rt_fatal appelle crash_fatal (sans effet sinon) */
 void crash_install(void);

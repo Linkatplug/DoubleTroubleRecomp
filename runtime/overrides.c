@@ -8,6 +8,8 @@
 #include "recomp_tucker.h"
 #include "recomp_intro.h"
 #include "sprites.h"
+#include "menu.h"
+#include "report.h"
 
 /* int386x(eax = n° d'interruption, edx = REGS entrée, ebx = REGS sortie, ecx = SREGS) -> eax = sortie.eax
  * REGS : eax ebx ecx edx esi edi cflag (dwords) ; SREGS : es cs ss ds fs gs (mots).
@@ -224,17 +226,66 @@ static void nofiles_update(int slot) {
     else fprintf(stderr, "--charger : impossible d'écrire %s\n", path);
 }
 
+/* ------------------------------------------------------------------ sauvegarde automatique
+ * À chaque changement de lieu, juste avant de quitter la pièce, la partie est écrite dans SAVEGM.99 (même format
+ * que les sauvegardes du jeu, en passant par un fichier temporaire). Cet emplacement n'est pas compté dans
+ * NOFILES.DTA : le panneau du jeu ne le montre pas, on le recharge par le menu F12 ou --charger 99. */
+static int lieu_valide(uint32_t lieu) { return lieu >= 1 && lieu <= 98; }
+
+static void autosave_write(void) {
+    char name[16], path[600], tmp[620];
+    uint8_t buf[TUCKER_PARTIE_TAILLE];
+    FILE *f;
+    snprintf(name, sizeof name, "SAVEGM.%02d", TUCKER_PARTIE_AUTO);
+    if (!save_path(name, path, sizeof path)) return;
+    snprintf(tmp, sizeof tmp, "%s.tmp", path);
+    game_state_snapshot(buf);
+    if (!(f = fopen(tmp, "wb"))) return;
+    if (fwrite(buf, 1, sizeof buf, f) != sizeof buf) { fclose(f); remove(tmp); return; }
+    if (fclose(f) != 0) { remove(tmp); return; }
+    remove(path);                                          /* rename ne remplace pas un fichier sous Windows */
+    if (rename(tmp, path) != 0) remove(tmp);
+    if (rt_cfg.verbose) fprintf(stderr, "[auto] lieu %d sauvegardé\n", (int)RD32(ADR_LIEU));
+}
+
+int game_autosave_info(int *lieu) {
+    char name[16], path[600];
+    uint8_t buf[TUCKER_PARTIE_TAILLE];
+    FILE *f;
+    size_t got;
+    snprintf(name, sizeof name, "SAVEGM.%02d", TUCKER_PARTIE_AUTO);
+    if (!save_path(name, path, sizeof path) || !(f = fopen(path, "rb"))) return 0;
+    got = fread(buf, 1, sizeof buf, f);
+    fclose(f);
+    if (got != sizeof buf) return 0;
+    memcpy(lieu, buf + TUCKER_PARTIE_OFS_LIEU, 4);
+    return lieu_valide((uint32_t)*lieu);
+}
+
+int game_in_location(void) { return M && lieu_valide(RD32(ADR_LIEU)); }
+
+/* chargement en cours de partie : le jeu quitte le lieu courant comme par une sortie, et la partie est
+ * chargée au passage (FN_CHANGE_LIEU) */
+void game_request_load(int slot) {
+    if (!game_in_location()) return;
+    rt_cfg.load_slot = slot;
+    WR32(ADR_LIEU_DEMANDE, RD32(ADR_LIEU));
+}
+
+void game_load_autosave(void) { game_request_load(TUCKER_PARTIE_AUTO); }
+
 void ORIG(FN_CHANGE_LIEU)(void);
 void FN_CHANGE_LIEU(void) {
     int slot = rt_cfg.load_slot, lieu;
     rt_cfg.load_slot = 0;
+    if (!slot && settings.autosave && lieu_valide(RD32(ADR_LIEU))) autosave_write();
     if (slot && save_valid(slot, &lieu)) {
         uint32_t keep = R(0);
         if (rt_cfg.verbose) fprintf(stderr, "[charger] partie %d, lieu %d\n", slot, lieu);
         R(0) = (uint32_t)slot;
         PUSH32(0); FN_PARTIE_CHARGE();
         R(0) = keep;
-        nofiles_update(slot);
+        if (slot != TUCKER_PARTIE_AUTO && slot != TUCKER_PARTIE_RAPPORT) nofiles_update(slot);
     }
     ORIG(FN_CHANGE_LIEU)();
 }

@@ -33,6 +33,7 @@ void settings_defaults(void) {
     settings.wide_fill = 1;
     settings.hotspots = 1;
     settings.crash_report = 1;
+    settings.autosave = 1;
     settings.hd_pack = 1;
     settings.hd_decors = 1;
     settings.hd_sprites = 1;
@@ -62,6 +63,7 @@ static const struct {
     {"display", "vsync", &settings.vsync, 0, 1, NULL},
     {"display", "wide_fill", &settings.wide_fill, 0, 1, NULL},
     {"display", "hotspots", &settings.hotspots, 0, 1, NULL},
+    {"game", "autosave", &settings.autosave, 0, 1, NULL},
     {"debug", "crash_report", &settings.crash_report, 0, 1, NULL},
     {"display", "hd_pack", &settings.hd_pack, 0, 1, NULL},
     {"display", "hd_decors", &settings.hd_decors, 0, 1, NULL},
@@ -409,7 +411,7 @@ static int text(const MenuFont *f, int x, int y, const char *s, uint32_t rgb, in
 }
 
 /* ================================================================== modèle du menu */
-enum { IT_SLIDER, IT_SWITCH, IT_CHOICE, IT_BUTTONS };
+enum { IT_SLIDER, IT_SWITCH, IT_CHOICE, IT_BUTTONS, IT_ACTION };
 typedef struct { const char *label; int type; int *val; int lo, hi, step; const char *const *names; } Item;
 
 static const char *const filter_labels[FILTER_COUNT] = {"Net", "Lissé", "xBR", "CRT"};
@@ -437,6 +439,8 @@ static Item items[] = {
     {"     Décors HD", IT_SWITCH, &settings.hd_decors, 0, 1, 1, NULL},
     {"     Personnages et objets HD", IT_SWITCH, &settings.hd_sprites, 0, 1, 1, NULL},
     {"     Barre d'actions HD", IT_SWITCH, &settings.hd_panel, 0, 1, 1, NULL},
+    {"Sauvegarde automatique", IT_SWITCH, &settings.autosave, 0, 1, 1, NULL},
+    {"Charger la sauvegarde auto", IT_ACTION, NULL, 0, 0, 0, NULL},
     {NULL, IT_BUTTONS, NULL, 0, 1, 1, NULL},
 };
 #define N_ITEMS ((int)(sizeof items / sizeof items[0]))
@@ -444,6 +448,15 @@ static Item items[] = {
 #define ITEM_SCALE 5
 #define ITEM_HD 11
 #define ITEM_HD_LAST 14                  /* Décors, personnages et objets, barre d'actions : sous l'interrupteur du pack */
+#define FIRST_GAME 15
+#define ITEM_LOAD_AUTO 16
+
+/* onglets : chacun montre une suite d'éléments ; la rangée des boutons est commune */
+#define N_TABS 3
+#define SEL_TABS (-1)                    /* sel : la rangée des onglets */
+static const char *const tab_names[N_TABS] = {"Son", "Affichage", "Jeu"};
+static const int tab_first[N_TABS + 1] = {0, FIRST_DISPLAY, FIRST_GAME, N_ITEMS - 1};
+static int tab = 1;                      /* gardé d'une ouverture du menu à l'autre */
 
 static int sel, button, dragging = -1, last_mx = -1, last_my = -1;
 enum { PAGE_MAIN, PAGE_REPORT, PAGE_DONE };
@@ -458,7 +471,10 @@ static void report_draw(void);
 #define PANEL_X1 810
 #define PANEL_Y0 40
 #define PANEL_Y1 700
-#define ROW_H 30
+#define ROW_H 32
+#define TAB_Y0 126
+#define TAB_Y1 162
+#define ROWS_Y 184
 #define CTRL_X0 (PANEL_X0 + 330)
 #define CTRL_X1 (PANEL_X1 - 44)
 #define SLIDER_X1 (CTRL_X1 - 84)
@@ -467,10 +483,46 @@ static void report_draw(void);
 #define BTN_GAP 20
 #define N_BTN 3                          /* Reprendre, Signaler un bug, Quitter le jeu */
 
-static int row_y(int i) {
-    if (i < FIRST_DISPLAY) return 138 + i * ROW_H;
-    if (i < N_ITEMS - 1) return 286 + (i - FIRST_DISPLAY) * ROW_H;
-    return 624;
+static int row_y(int i) { return i == N_ITEMS - 1 ? 624 : ROWS_Y + (i - tab_first[tab]) * ROW_H; }
+
+static int visible(int i) { return i == N_ITEMS - 1 || (i >= tab_first[tab] && i < tab_first[tab + 1]); }
+
+static int tab_w(int t) { return text_width(&font_normal, tab_names[t]) + 44; }
+static int tab_x(int t) {
+    int x = PANEL_X0 + 44, i;
+    for (i = 0; i < t; i++) x += tab_w(i) + 12;
+    return x;
+}
+static int tab_hit(int x, int y) {
+    int t;
+    if (y < TAB_Y0 || y >= TAB_Y1) return -1;
+    for (t = 0; t < N_TABS; t++) if (x >= tab_x(t) && x < tab_x(t) + tab_w(t)) return t;
+    return -1;
+}
+
+/* rangée suivante dans l'ordre affiché : onglets, éléments de l'onglet, boutons */
+static int next_sel(int dir) {
+    int order[N_ITEMS + 2], n = 0, i, cur = 0;
+    order[n++] = SEL_TABS;
+    for (i = tab_first[tab]; i < tab_first[tab + 1]; i++) order[n++] = i;
+    order[n++] = N_ITEMS - 1;
+    for (i = 0; i < n; i++) if (order[i] == sel) cur = i;
+    return order[(cur + dir + n) % n];
+}
+
+/* changement d'onglet : un élément de l'ancien onglet laisse la place au premier du nouveau */
+static void set_tab(int t) {
+    tab = (t + N_TABS) % N_TABS;
+    if (sel >= 0 && sel != N_ITEMS - 1) sel = tab_first[tab];
+}
+
+/* « Charger la sauvegarde auto » : 1 si possible ; why : raison sinon, ou lieu de la sauvegarde */
+static int autosave_ready(char *why, size_t n) {
+    int lieu = 0;
+    if (!game_in_location()) { snprintf(why, n, "pas de partie en cours"); return 0; }
+    if (!game_autosave_info(&lieu)) { snprintf(why, n, "aucune pour l'instant"); return 0; }
+    snprintf(why, n, "lieu %d", lieu);
+    return 1;
 }
 
 static int button_x(int b) {
@@ -510,7 +562,7 @@ void menu_open(int screen_w, int screen_h, int usable_w, int usable_h) {
         if (res_w[i] == cur_w && res_h[i] == cur_h) res_index = i;
     }
     items[ITEM_SCALE].hi = n_res - 1;
-    sel = 0; button = 0; dragging = -1; last_mx = last_my = -1;
+    sel = tab_first[tab]; button = 0; dragging = -1; last_mx = last_my = -1;
     page = PAGE_MAIN;
 }
 
@@ -525,8 +577,12 @@ static int set_value(int i, int v) {
 }
 
 static int activate(void) {
-    Item *it = &items[sel];
+    Item *it;
+    char why[64];
+    if (sel == SEL_TABS) { sel = tab_first[tab]; return MENU_STAY; }
+    it = &items[sel];
     switch (it->type) {
+    case IT_ACTION: return autosave_ready(why, sizeof why) ? MENU_LOAD_AUTO | MENU_CLOSE : MENU_STAY;
     case IT_SWITCH: return set_value(sel, !*it->val);
     case IT_CHOICE: return set_value(sel, *it->val >= it->hi ? it->lo : *it->val + 1);
     case IT_BUTTONS:
@@ -537,19 +593,28 @@ static int activate(void) {
 }
 
 int menu_key(MenuKey k) {
-    Item *it = &items[sel];
+    Item *it = sel >= 0 ? &items[sel] : NULL;
     if (page != PAGE_MAIN) return report_key(k);
+    if (k == MK_PREV_TAB || k == MK_NEXT_TAB) { set_tab(tab + (k == MK_NEXT_TAB ? 1 : -1)); return MENU_STAY; }
+    if (!it) {                                             /* rangée des onglets */
+        if (k == MK_LEFT || k == MK_RIGHT) set_tab(tab + (k == MK_RIGHT ? 1 : -1));
+        else if (k == MK_UP || k == MK_DOWN) sel = next_sel(k == MK_DOWN ? 1 : -1);
+        else if (k == MK_OK) return activate();
+        else if (k == MK_BACK) return MENU_CLOSE;
+        return MENU_STAY;
+    }
     switch (k) {
-    case MK_UP: sel = (sel + N_ITEMS - 1) % N_ITEMS; return MENU_STAY;
-    case MK_DOWN: sel = (sel + 1) % N_ITEMS; return MENU_STAY;
+    case MK_UP: sel = next_sel(-1); return MENU_STAY;
+    case MK_DOWN: sel = next_sel(1); return MENU_STAY;
     case MK_LEFT: case MK_RIGHT: {
         int dir = k == MK_RIGHT ? 1 : -1;
+        if (it->type == IT_ACTION) return MENU_STAY;
         if (it->type == IT_BUTTONS) { button = clampi(button + dir, 0, N_BTN - 1); return MENU_STAY; }
         if (it->type == IT_SWITCH) return set_value(sel, dir > 0);
         return set_value(sel, *it->val + dir * it->step);
     }
-    case MK_HOME: return it->val ? set_value(sel, it->lo) : MENU_STAY;
-    case MK_END: return it->val ? set_value(sel, it->hi) : MENU_STAY;
+    case MK_HOME: return it->val && it->type != IT_BUTTONS ? set_value(sel, it->lo) : MENU_STAY;
+    case MK_END: return it->val && it->type != IT_BUTTONS ? set_value(sel, it->hi) : MENU_STAY;
     case MK_OK: return activate();
     case MK_BACK: return MENU_CLOSE;
     default: break;
@@ -573,6 +638,7 @@ static int hit(int x, int y, int *b) {
     if (x < PANEL_X0 + 20 || x >= PANEL_X1 - 20) return -1;
     for (i = 0; i < N_ITEMS; i++) {
         int y0 = row_y(i);
+        if (!visible(i)) continue;
         if (items[i].type == IT_BUTTONS) {
             int j;
             if (y < y0 || y >= y0 + BTN_H) continue;
@@ -588,6 +654,11 @@ int menu_mouse(int x, int y, int down, int up, int wheel) {
     int b, i, r = MENU_STAY, moved = x != last_mx || y != last_my;
     last_mx = x; last_my = y;
     if (page != PAGE_MAIN) return report_mouse(x, y, down, moved);
+    if (dragging < 0 && (i = tab_hit(x, y)) >= 0) {        /* onglets */
+        if (moved) sel = SEL_TABS;
+        if (down) { tab = i; sel = SEL_TABS; }
+        return MENU_STAY;
+    }
     if (dragging >= 0) {
         r |= set_value(dragging, slider_value(&items[dragging], x));
         if (up) dragging = -1;
@@ -613,6 +684,7 @@ int menu_mouse(int x, int y, int down, int up, int wheel) {
             if (x >= CTRL_X1 - 230) r |= set_value(i, *it->val + (x >= CTRL_X1 - 75 ? 1 : -1));
             break;
         case IT_BUTTONS: button = b; r |= activate(); break;
+        case IT_ACTION: r |= activate(); break;
         }
     }
     return r;
@@ -658,6 +730,20 @@ static void draw_choice(int y, const Item *it, int active, int dim) {
     }
 }
 
+static int wrap_text(int x, int y, int w, const char *s, uint32_t rgb);
+
+/* élément d'action : petit bouton « Charger » à droite, précédé de l'état (lieu, ou raison) */
+static void draw_action(int y, int ready, int active, const char *info) {
+    int cy = y + ROW_H / 2, x1 = CTRL_X1, w = text_width(&font_small, "Charger") + 32, x0 = x1 - w;
+    if (ready) {
+        if (active) round_rect(x0, cy - 14, x1, cy + 14, 14, C_ACCENT, 255);
+        else outline_rect(x0, cy - 14, x1, cy + 14, 14, 1.5f, C_BORDER, 255);
+        text(&font_small, x0 + 16, cy - font_small.height / 2, "Charger", active ? C_DARK : C_TEXT, 255);
+        x0 -= 14;
+    } else x0 = x1;
+    text(&font_small, x0 - text_width(&font_small, info), cy - font_small.height / 2, info, C_MUTED, 255);
+}
+
 void menu_draw(uint32_t *px) {
     int i;
     fb = px;
@@ -668,12 +754,22 @@ void menu_draw(uint32_t *px) {
     if (page != PAGE_MAIN) { report_draw(); return; }
     text(&font_title, PANEL_X0 + 44, PANEL_Y0 + 26, "Réglages", C_ACCENT, 255);
     round_rect(PANEL_X0 + 44, 114, PANEL_X1 - 44, 116, 1, C_BORDER, 255);
-    text(&font_small, PANEL_X0 + 44, 120, "SON", C_MUTED, 255);
-    text(&font_small, PANEL_X0 + 44, 266, "AFFICHAGE", C_MUTED, 255);
+    for (i = 0; i < N_TABS; i++) {
+        int x0 = tab_x(i), x1 = x0 + tab_w(i), on = i == tab;
+        if (on) round_rect(x0, TAB_Y0, x1, TAB_Y1, (TAB_Y1 - TAB_Y0) / 2.f, C_ACCENT, 255);
+        else outline_rect(x0, TAB_Y0, x1, TAB_Y1, (TAB_Y1 - TAB_Y0) / 2.f, 1.5f, C_BORDER, 255);
+        if (on && sel == SEL_TABS) outline_rect(x0 - 4, TAB_Y0 - 4, x1 + 4, TAB_Y1 + 4, (TAB_Y1 - TAB_Y0) / 2.f + 4, 2, C_TEXT, 255);
+        text(&font_normal, x0 + 22, (TAB_Y0 + TAB_Y1 - font_normal.height) / 2, tab_names[i], on ? C_DARK : C_TEXT, 255);
+    }
+    if (tab == 2)
+        wrap_text(PANEL_X0 + 44, row_y(tab_first[3] - 1) + ROW_H + 18, PANEL_X1 - PANEL_X0 - 88,
+                  "La sauvegarde automatique est écrite à chaque changement de lieu, dans un emplacement à part : "
+                  "elle ne remplace aucune de vos parties.", C_MUTED);
 
     for (i = 0; i < N_ITEMS; i++) {
         const Item *it = &items[i];
         int y = row_y(i), active = i == sel;
+        if (!visible(i)) continue;
         if (it->type == IT_BUTTONS) {
             static const char *lab[N_BTN] = {"Reprendre", "Signaler un bug", "Quitter le jeu"};
             int b;
@@ -693,6 +789,9 @@ void menu_draw(uint32_t *px) {
         {
             int dim = (i == ITEM_SCALE && settings.fullscreen) || (i >= ITEM_HD && i <= ITEM_HD_LAST && !menu_hd_available)
                       || (i > ITEM_HD && i <= ITEM_HD_LAST && !settings.hd_pack);
+            char why[64];
+            int ready = i == ITEM_LOAD_AUTO && autosave_ready(why, sizeof why);
+            if (i == ITEM_LOAD_AUTO) dim = !ready;
             int lw = text(&font_normal, PANEL_X0 + 44, y + (ROW_H - font_normal.height) / 2, it->label,
                           dim ? C_MUTED : C_TEXT, 255);
             if (i == ITEM_HD && !menu_hd_available)
@@ -701,11 +800,12 @@ void menu_draw(uint32_t *px) {
             case IT_SLIDER: draw_slider(y, it, active); break;
             case IT_SWITCH: draw_switch(y, *it->val, active); break;
             case IT_CHOICE: draw_choice(y, it, active, dim); break;
+            case IT_ACTION: draw_action(y, ready, active, why); break;
             }
         }
     }
     {
-        const char *hint = "Flèches : choisir et régler   ·   Entrée : valider   ·   Échap : reprendre";
+        const char *hint = "Tab : onglet   ·   Flèches : choisir, régler   ·   Entrée : valider   ·   Échap : reprendre";
         text(&font_small, (MENU_W - text_width(&font_small, hint)) / 2, PANEL_Y1 - 26, hint, C_MUTED, 255);
     }
 }
@@ -924,7 +1024,7 @@ static void report_draw(void) {
             y = wrap_text(fx0, y + 26, fx1 - fx0, done_dir, C_TEXT) + 22;
             text(&font_small, fx0, y, "CONTENU", C_MUTED, 255);
             y = wrap_text(fx0, y + 26, fx1 - fx0, "rapport.txt (type, commentaire, lieu, positions, zones, réglages), "
-                          "jeu.bmp et ecran.bmp (captures), SAVEGM.99 (la partie à cet instant), settings.ini, "
+                          "jeu.bmp et ecran.bmp (captures), SAVEGM.98 (la partie à cet instant), settings.ini, "
                           "memoire.bin (variables du jeu).", C_TEXT) + 22;
             wrap_text(fx0, y, fx1 - fx0, "Pour signaler le bug, joindre ce dossier (ou un zip du dossier) au message. "
                       "Rien n'a été envoyé.", C_MUTED);

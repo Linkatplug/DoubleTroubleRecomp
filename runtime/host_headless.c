@@ -6,8 +6,11 @@
  *   --clic I,X,Y clic gauche à l'image I en (X, Y) (coordonnées 320×200), répétable
  *   --memoire F  écrit la mémoire du jeu (16 premiers Mo) dans F à la dernière image (recherche de variables)
  *   --rapport D  écrit un rapport de bug dans le dossier D à la dernière image (essai de report.c)
+ *   --auto       active la sauvegarde automatique (SAVEGM.99 à chaque changement de lieu)
+ *   --charger-a I,N  demande à l'image I le chargement de SAVEGM.NN, comme le menu F12 en cours de partie
  *   --menu-bmp P dessine les pages du menu (réglages, « Signaler un bug », rapport écrit) sur la dernière image,
- *                dans P_1.bmp, P_2.bmp, P_3.bmp (960×720) ; avec --rapport, la page 3 écrit vraiment le rapport
+ *                dans P_1.bmp, P_2.bmp, P_3.bmp (960×720), puis les onglets Jeu et Son dans P_4.bmp et P_5.bmp ;
+ *                avec --rapport, la page 3 écrit vraiment le rapport
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -27,9 +30,12 @@ static int nclicks;
 static FILE *wav_out;
 static uint32_t wav_bytes;
 static const char *mem_out, *report_dir, *menu_prefix;
+static unsigned load_at;
+static int load_slot_at;
 
 int host_init(int argc, char **argv) {
     int i;
+    for (i = 1; i < argc; i++) if (!strcmp(argv[i], "--auto")) settings.autosave = 1;
     for (i = 1; i + 1 < argc; i++) {
         if (!strcmp(argv[i], "--images")) max_frames = (unsigned)atoi(argv[i + 1]);
         else if (!strcmp(argv[i], "--tous")) every = (unsigned)atoi(argv[i + 1]);
@@ -37,6 +43,7 @@ int host_init(int argc, char **argv) {
         else if (!strcmp(argv[i], "--memoire")) mem_out = argv[i + 1];
         else if (!strcmp(argv[i], "--rapport")) report_dir = argv[i + 1];
         else if (!strcmp(argv[i], "--menu-bmp")) menu_prefix = argv[i + 1];
+        else if (!strcmp(argv[i], "--charger-a")) sscanf(argv[i + 1], "%u,%d", &load_at, &load_slot_at);
         else if (!strcmp(argv[i], "--wav")) {
             static const uint8_t hdr[44] = {0};
             wav_out = fopen(argv[i + 1], "wb");
@@ -127,8 +134,11 @@ static void write_menu_bmp(const char *prefix, int n) {
 static void menu_pages(void) {
     int r;
     menu_open(1920, 1080, 1920, 1040);
-    write_menu_bmp(menu_prefix, 1);
-    menu_key(MK_UP); menu_key(MK_RIGHT);                   /* rangée des boutons, « Signaler un bug » */
+    write_menu_bmp(menu_prefix, 1);                      /* onglet Affichage */
+    menu_key(MK_NEXT_TAB); write_menu_bmp(menu_prefix, 4);  /* Jeu */
+    menu_key(MK_NEXT_TAB); write_menu_bmp(menu_prefix, 5);  /* Son */
+    menu_key(MK_NEXT_TAB);                                 /* retour à Affichage, sur son premier élément */
+    menu_key(MK_UP); menu_key(MK_UP); menu_key(MK_RIGHT);  /* onglets, boutons, « Signaler un bug » */
     menu_key(MK_OK);
     menu_key(MK_DOWN); menu_key(MK_OK);                    /* type « Graphismes HD », puis le commentaire */
     menu_text("Le singe disparait par moments");
@@ -156,7 +166,12 @@ void host_frame(void) {
         snprintf(p, sizeof p, "%s/img_%05u.bmp", outdir, frame);
         write_bmp(p);
     }
+    if (load_at && frame == load_at) {
+        fprintf(stderr, "[essai] image %u, lieu %d : chargement de la partie %d demandé\n", frame, (int)RD32(0x4680cu), load_slot_at);
+        game_request_load(load_slot_at);
+    }
     if (frame >= max_frames) {
+        fprintf(stderr, "[essai] fin, image %u, lieu %d\n", frame, (int)RD32(0x4680cu));
         if (mem_out) {
             FILE *f = fopen(mem_out, "wb");
             if (f) { fwrite(M, 1, 16u << 20, f); fclose(f); }
