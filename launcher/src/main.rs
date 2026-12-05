@@ -503,36 +503,44 @@ fn play_button(ui: &mut egui::Ui, label: &str, enabled: bool) -> egui::Response 
 
 const COFFEE_URL: &str = "https://buymeacoffee.com/linkatplug";
 
-/// signature discrète en bas de la fenêtre : petite tasse dessinée (pas d'image embarquée) et « By LinkAtPlug »,
-/// le tout cliquable vers la page Buy Me a Coffee ; s'éclaire au survol
+/// signature en bas de la fenêtre : tasse dessinée (pas d'image embarquée) et « By LinkAtPlug », en jaune comme
+/// les boutons, le tout cliquable vers la page Buy Me a Coffee ; soulignée au survol
 fn coffee_link(ui: &mut egui::Ui, en: bool) {
-    let text = egui::WidgetText::from(RichText::new("By LinkAtPlug").small());
-    let galley = text.into_galley(ui, Some(egui::TextWrapMode::Extend), f32::INFINITY, egui::TextStyle::Small);
-    let icon = 14.0;
-    let size = egui::vec2(icon + 5.0 + galley.size().x, icon.max(galley.size().y));
+    let text = egui::WidgetText::from(RichText::new("By LinkAtPlug").color(ACCENT));
+    let galley = text.into_galley(ui, Some(egui::TextWrapMode::Extend), f32::INFINITY, egui::TextStyle::Body);
+    let icon = 20.0;
+    let k = icon / 14.0; // tasse dessinée sur une grille de 14 px, agrandie
+    let size = egui::vec2(icon + 6.0 + galley.size().x, icon.max(galley.size().y));
     let (rect, resp) = ui.allocate_exact_size(size, egui::Sense::click());
     let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand).on_hover_text(if en {
         "Support the project: buy me a coffee (buymeacoffee.com/linkatplug)"
     } else {
         "Soutenir le projet : offrez-moi un café (buymeacoffee.com/linkatplug)"
     });
-    let col = if resp.hovered() { ACCENT } else { ui.visuals().weak_text_color() };
+    let col = ACCENT;
     let p = ui.painter();
     // tasse : corps, anse, soucoupe et deux volutes de vapeur
     let o = egui::pos2(rect.left(), rect.center().y - icon / 2.0);
-    let stroke = Stroke::new(1.3, col);
+    let at = |x: f32, y: f32| o + egui::vec2(x * k, y * k);
+    let stroke = Stroke::new(1.6, col);
     p.rect_stroke(
-        Rect::from_min_size(o + egui::vec2(1.0, 5.0), egui::vec2(8.5, 7.0)),
-        CornerRadius { nw: 0, ne: 0, sw: 3, se: 3 },
+        Rect::from_min_max(at(1.0, 5.0), at(9.5, 12.0)),
+        CornerRadius { nw: 0, ne: 0, sw: 4, se: 4 },
         stroke,
         egui::StrokeKind::Middle,
     );
-    p.circle_stroke(o + egui::vec2(10.5, 8.0), 2.0, stroke);
-    p.line_segment([o + egui::vec2(0.0, 13.5), o + egui::vec2(11.5, 13.5)], stroke);
+    p.circle_stroke(at(10.5, 8.0), 2.0 * k, stroke);
+    p.line_segment([at(0.0, 13.5), at(11.5, 13.5)], stroke);
     for x in [3.5, 7.0] {
-        p.line_segment([o + egui::vec2(x, 3.5), o + egui::vec2(x + 1.0, 1.0)], Stroke::new(1.0, col));
+        p.line_segment([at(x, 3.5), at(x + 1.0, 1.0)], Stroke::new(1.3, col));
     }
-    p.galley(egui::pos2(rect.left() + icon + 5.0, rect.center().y - galley.size().y / 2.0), galley, col);
+    let tp = egui::pos2(rect.left() + icon + 6.0, rect.center().y - galley.size().y / 2.0);
+    let tw = galley.size().x;
+    let th = galley.size().y;
+    p.galley(tp, galley, col);
+    if resp.hovered() {
+        p.line_segment([tp + egui::vec2(0.0, th), tp + egui::vec2(tw, th)], Stroke::new(1.0, col));
+    }
     if resp.clicked() {
         ui.ctx().open_url(egui::OpenUrl::new_tab(COFFEE_URL));
     }
