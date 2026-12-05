@@ -53,7 +53,22 @@ build/tucker.exe
   reste disponible sous le nom `F_xxxxxxxx_orig`. Le son, les appels système, puis l'affichage et
   les mods passent par ce mécanisme.
 
-## Compiler
+## Launcher (le plus simple)
+
+Le launcher graphique fait tout à votre place : choisir le jeu (dossier, lecteur ou image `.iso`
+montée automatiquement), vérifier les prérequis, installer `capstone` ou télécharger SDL2 en un
+clic, générer et compiler, puis lancer le jeu avec ses options (son, plein écran, intro, taille).
+Il est en français et en anglais.
+
+```bat
+cd launcher
+cargo build --release
+target\release\DoubleTroubleLauncher.exe
+```
+
+Les réglages sont enregistrés dans `%APPDATA%\DoubleTroubleRecomp\launcher.ini`.
+
+## Compiler à la main
 
 ### Prérequis
 
@@ -109,6 +124,7 @@ tools/
   le.py              lecteur du format LE (DOS/4GW)
   recomp.py          traducteur x86 → C
 runtime/             runtime C (CPU, DOS, matériel, son, hôtes, remplacements)
+launcher/            launcher graphique (Rust, egui)
 docs/                feuille de route, notes techniques
 ```
 

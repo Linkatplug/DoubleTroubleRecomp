@@ -51,7 +51,22 @@ build/tucker.exe
   of functions replaced by hand-written C (`overrides.c`). The original function remains available
   as `F_xxxxxxxx_orig`. Sound, system calls, and later rendering and mods all go through this.
 
-## Building
+## Launcher (easiest)
+
+The graphical launcher does everything for you: pick the game (folder, drive, or `.iso` image,
+mounted automatically), check the requirements, install `capstone` or download SDL2 in one click,
+generate and build, then start the game with its options (sound, fullscreen, intro, scale). It is
+available in French and English.
+
+```bat
+cd launcher
+cargo build --release
+target\release\DoubleTroubleLauncher.exe
+```
+
+Settings are saved to `%APPDATA%\DoubleTroubleRecomp\launcher.ini`.
+
+## Building by hand
 
 ### Requirements
 
@@ -107,6 +122,7 @@ tools/
   le.py              LE format reader (DOS/4GW)
   recomp.py          x86 → C translator
 runtime/             C runtime (CPU, DOS, hardware, sound, hosts, overrides)
+launcher/            graphical launcher (Rust, egui)
 docs/                roadmap, technical notes
 ```
 

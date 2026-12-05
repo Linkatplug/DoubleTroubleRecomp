@@ -1,0 +1,18 @@
+[package]
+name = "dtr-launcher"
+version = "0.1.0"
+edition = "2021"
+description = "Launcher de DoubleTroubleRecomp : choix du jeu, vérifications, compilation, lancement"
+publish = false
+
+[[bin]]
+name = "DoubleTroubleLauncher"
+path = "src/main.rs"
+
+[dependencies]
+eframe = { version = "0.38", default-features = false, features = ["glow", "default_fonts", "clipboard", "links"] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+strip = true

@@ -39,6 +39,9 @@ SAVEGM.*
 # Dépendances tierces téléchargées (SDL2, etc.)
 third_party/
 
+# Rust (launcher)
+launcher/target/
+
 # Python
 __pycache__/
 *.py[cod]
