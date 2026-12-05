@@ -445,6 +445,8 @@ partie à cet instant et vos réglages (rien n'est envoyé). S'il plante, il éc
 
 Dans le launcher, la carte **Rapports de bug** (sous Sauvegardes) liste les derniers rapports :
 
+<p align="center"><img src="images/launcher-fr-carte-rapports.jpg" alt="Carte Rapports de bug" width="720"></p>
+
 - **Rejouer** relance le jeu sur la partie du rapport, au moment du bug ;
 - **Zip** prépare un zip à joindre à votre message ;
 - **Ouvrir** montre le dossier ;

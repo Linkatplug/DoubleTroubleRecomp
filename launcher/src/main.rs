@@ -1960,8 +1960,8 @@ impl App {
         card(ui, |ui| {
             title(ui, tr("Rapports de bug", "Bug reports"));
             ui.label(RichText::new(tr(
-                "En jeu : F12 → Signaler un bug. Rien n'est envoyé : joignez le dossier (ou son zip) à votre message.",
-                "In game: F12 → Report a bug. Nothing is sent: attach the folder (or its zip) to your message.",
+                "En jeu : F12, puis « Signaler un bug ». Rien n'est envoyé : joignez le dossier (ou son zip) à votre message.",
+                "In game: F12, then “Report a bug”. Nothing is sent: attach the folder (or its zip) to your message.",
             )).weak());
             ui.checkbox(&mut self.gs.crash_report, tr("Rapport automatique si le jeu plante", "Automatic report if the game crashes"))
                 .on_hover_text(tr(

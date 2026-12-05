@@ -432,6 +432,8 @@ writes a report by itself (**Rapport automatique si le jeu plante** box).
 
 In the launcher, the **Bug reports** card (under Saved games) lists the latest reports:
 
+<p align="center"><img src="images/launcher-en-carte-rapports.jpg" alt="Bug reports card" width="720"></p>
+
 - **Replay** starts the game again on the report's save, at the moment of the bug;
 - **Zip** makes a zip to attach to your message;
 - **Open** shows the folder;
