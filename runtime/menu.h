@@ -1,6 +1,7 @@
-/* Menu de réglages en surimpression (volumes, affichage) et fichier de réglages.
+/* Réglages (fichier settings.ini partagé avec le launcher) et menu en surimpression (F12).
  * Indépendant de SDL : l'hôte fournit les touches et la souris, le menu dessine dans un tampon ARGB
- * de MENU_W × MENU_H pixels (4:3), que l'hôte affiche par-dessus l'image du jeu. */
+ * de MENU_W × MENU_H pixels (4:3), que l'hôte affiche par-dessus l'image du jeu.
+ * Clés et valeurs du fichier : docs/SETTINGS.md. */
 #pragma once
 #include <stdint.h>
 
@@ -8,20 +9,27 @@
 #define MENU_H 720
 
 enum { VOL_GENERAL, VOL_MUSIQUE, VOL_VOIX, VOL_BRUITAGES, VOL_COUNT };
+enum { FILTER_NEAREST, FILTER_SMOOTH, FILTER_XBR, FILTER_CRT, FILTER_COUNT };
 
 typedef struct {
     int vol[VOL_COUNT];     /* 0..100 % (courbe perceptive appliquée au mixeur) */
-    int plein_ecran;        /* 0/1 */
-    int echelle;            /* taille de la fenêtre : 320 × echelle */
-    int lissage;            /* 0 = pixels nets, 1 = filtrage bilinéaire */
-    int format_43;          /* 1 = 320×200 étiré en 4:3 comme sur un écran VGA, 0 = pixels carrés */
+    int fullscreen;         /* 0/1 */
+    int window_scale;       /* fenêtre de 320 × window_scale pixels de large */
+    int filter;             /* FILTER_* */
+    int aspect_43;          /* 1 = 320×200 étiré en 4:3 comme sur un écran VGA, 0 = pixels carrés */
+    int vsync;              /* 0/1 */
 } Settings;
 
 extern Settings settings;
+extern const char *const filter_names[FILTER_COUNT];   /* valeurs de la clé filter */
 
 void settings_defaults(void);
+const char *settings_default_path(void);      /* %APPDATA%\DoubleTroubleRecomp\settings.ini, ~/.config/... */
 int settings_load(const char *path);          /* 1 si lu */
-int settings_save(const char *path);
+int settings_save(const char *path);          /* réécrit les valeurs en gardant le reste du fichier */
+/* réglage imposé pour cette session (ligne de commande) : n'est pas écrit dans le fichier,
+ * sauf si le joueur le change ensuite dans le menu. 0 si clé ou valeur inconnue. */
+int settings_override(const char *key, const char *value);
 void settings_apply_audio(void);              /* settings.vol → audio_volume / audio_master */
 
 typedef enum { MK_UP, MK_DOWN, MK_LEFT, MK_RIGHT, MK_OK, MK_BACK, MK_HOME, MK_END } MenuKey;
@@ -29,9 +37,9 @@ typedef enum { MK_UP, MK_DOWN, MK_LEFT, MK_RIGHT, MK_OK, MK_BACK, MK_HOME, MK_EN
 /* ce que l'hôte doit faire après un événement */
 enum { MENU_STAY = 0, MENU_CLOSE = 1, MENU_QUIT = 2, MENU_DISPLAY = 4 /* affichage à réappliquer */ };
 
-void menu_open(int max_echelle);
+void menu_open(int max_scale);
 int menu_key(MenuKey k);
 /* souris en pixels du tampon du menu ; down/up : bouton gauche enfoncé / relâché pendant cet événement */
 int menu_mouse(int x, int y, int down, int up, int wheel);
-void menu_draw(uint32_t *px);                 /* MENU_W × MENU_H, ARGB non prémultiplié */
+void menu_draw(uint32_t *px);                 /* MENU_W × MENU_H, ARGB non prémultiplié, fond transparent */
 void menu_draw_toast(uint32_t *px, const char *text);   /* bulle discrète en bas à droite, fond transparent */

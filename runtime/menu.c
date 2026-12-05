@@ -1,4 +1,4 @@
-/* Menu de réglages : modèle (Settings), fichier reglages.ini, navigation et dessin logiciel.
+/* Menu de réglages : modèle (Settings), fichier settings.ini, navigation et dessin logiciel.
  * Aucun appel à SDL ici : ce fichier servira tel quel au portage web. */
 #include <math.h>
 #include <stdio.h>
@@ -16,46 +16,116 @@
 #endif
 
 Settings settings;
+const char *const filter_names[FILTER_COUNT] = {"nearest", "smooth", "xbr", "crt"};
 
 /* ================================================================== réglages */
 void settings_defaults(void) {
     int i;
     for (i = 0; i < VOL_COUNT; i++) settings.vol[i] = 100;
-    settings.plein_ecran = 0;
-    settings.echelle = 3;
-    settings.lissage = 0;
-    settings.format_43 = 1;
+    settings.fullscreen = 0;
+    settings.window_scale = 3;
+    settings.filter = FILTER_NEAREST;
+    settings.aspect_43 = 1;
+    settings.vsync = 0;
 }
 
 static int clampi(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v; }
 
-static const struct { const char *key; int *val; int lo, hi; } ini_keys[] = {
-    {"volume_general", &settings.vol[VOL_GENERAL], 0, 100},
-    {"volume_musique", &settings.vol[VOL_MUSIQUE], 0, 100},
-    {"volume_voix", &settings.vol[VOL_VOIX], 0, 100},
-    {"volume_bruitages", &settings.vol[VOL_BRUITAGES], 0, 100},
-    {"plein_ecran", &settings.plein_ecran, 0, 1},
-    {"echelle", &settings.echelle, 1, 16},
-    {"lissage", &settings.lissage, 0, 1},
-    {"format_43", &settings.format_43, 0, 1},
+/* une entrée par clé du fichier ; names : valeurs textuelles (sinon entier) */
+static const struct {
+    const char *section, *key;
+    int *val;
+    int lo, hi;
+    const char *const *names;
+} keys[] = {
+    {"display", "fullscreen", &settings.fullscreen, 0, 1, NULL},
+    {"display", "window_scale", &settings.window_scale, 1, 16, NULL},
+    {"display", "filter", &settings.filter, 0, FILTER_COUNT - 1, filter_names},
+    {"display", "aspect_43", &settings.aspect_43, 0, 1, NULL},
+    {"display", "vsync", &settings.vsync, 0, 1, NULL},
+    {"audio", "master_volume", &settings.vol[VOL_GENERAL], 0, 100, NULL},
+    {"audio", "music_volume", &settings.vol[VOL_MUSIQUE], 0, 100, NULL},
+    {"audio", "voice_volume", &settings.vol[VOL_VOIX], 0, 100, NULL},
+    {"audio", "sfx_volume", &settings.vol[VOL_BRUITAGES], 0, 100, NULL},
 };
-#define N_INI (sizeof ini_keys / sizeof ini_keys[0])
+#define N_KEYS ((int)(sizeof keys / sizeof keys[0]))
+
+static int file_val[N_KEYS], override_val[N_KEYS], overridden[N_KEYS];
+
+static char *trim(char *s) {
+    char *e;
+    while (*s == ' ' || *s == '\t') s++;
+    e = s + strlen(s);
+    while (e > s && (e[-1] == ' ' || e[-1] == '\t' || e[-1] == '\r' || e[-1] == '\n')) *--e = 0;
+    return s;
+}
+
+static int find_key(const char *k) {
+    int i;
+    for (i = 0; i < N_KEYS; i++) if (!strcmp(k, keys[i].key)) return i;
+    return -1;
+}
+
+/* valeur textuelle → entier borné ; -1 si invalide */
+static int parse_value(int i, const char *v, int *out) {
+    char *end;
+    long n;
+    if (keys[i].names) {
+        int j;
+        for (j = 0; j <= keys[i].hi; j++) if (!strcmp(v, keys[i].names[j])) { *out = j; return 1; }
+        return 0;
+    }
+    if (!strcmp(v, "true") || !strcmp(v, "on")) { *out = keys[i].hi > 0; return 1; }
+    if (!strcmp(v, "false") || !strcmp(v, "off")) { *out = 0; return 1; }
+    n = strtol(v, &end, 10);
+    if (end == v) return 0;
+    *out = clampi((int)n, keys[i].lo, keys[i].hi);
+    return 1;
+}
+
+static void format_value(int i, int v, char *out, size_t n) {
+    if (keys[i].names) snprintf(out, n, "%s", keys[i].names[clampi(v, keys[i].lo, keys[i].hi)]);
+    else snprintf(out, n, "%d", v);
+}
+
+const char *settings_default_path(void) {
+    static char path[600];
+    const char *base;
+#ifdef _WIN32
+    base = getenv("APPDATA");
+    if (base && *base) { snprintf(path, sizeof path, "%s\\DoubleTroubleRecomp\\settings.ini", base); return path; }
+#else
+    base = getenv("XDG_CONFIG_HOME");
+    if (base && *base) { snprintf(path, sizeof path, "%s/DoubleTroubleRecomp/settings.ini", base); return path; }
+    base = getenv("HOME");
+    if (base && *base) { snprintf(path, sizeof path, "%s/.config/DoubleTroubleRecomp/settings.ini", base); return path; }
+#endif
+    return "settings.ini";
+}
 
 int settings_load(const char *path) {
-    char line[256];
+    char line[512];
+    int i;
     FILE *f = fopen(path, "r");
+    for (i = 0; i < N_KEYS; i++) file_val[i] = *keys[i].val;
     if (!f) return 0;
     while (fgets(line, sizeof line, f)) {
-        char *eq = strchr(line, '='), *k = line, *e;
-        size_t i;
-        if (!eq || line[0] == '#' || line[0] == ';') continue;
+        char *eq = strchr(line, '='), *k = trim(line);
+        int v;
+        if (!eq || *k == '#' || *k == ';' || *k == '[') continue;
         *eq = 0;
-        while (*k == ' ' || *k == '\t') k++;
-        for (e = eq; e > k && (e[-1] == ' ' || e[-1] == '\t'); e--) e[-1] = 0;
-        for (i = 0; i < N_INI; i++)
-            if (!strcmp(k, ini_keys[i].key)) *ini_keys[i].val = clampi(atoi(eq + 1), ini_keys[i].lo, ini_keys[i].hi);
+        i = find_key(trim(k));
+        if (i >= 0 && parse_value(i, trim(eq + 1), &v)) *keys[i].val = file_val[i] = v;
     }
     fclose(f);
+    return 1;
+}
+
+int settings_override(const char *key, const char *value) {
+    int i = find_key(key), v;
+    if (i < 0 || !parse_value(i, value, &v)) return 0;
+    *keys[i].val = override_val[i] = v;
+    overridden[i] = 1;
     return 1;
 }
 
@@ -70,13 +140,76 @@ static void make_parent_dir(const char *path) {
     MKDIR(dir);
 }
 
+/* Réécrit le fichier en conservant commentaires, ordre et clés inconnues (ajoutées par le launcher) :
+ * seules les valeurs des clés connues changent ; les clés absentes sont ajoutées à leur section. */
+#define MAX_LINES 400
 int settings_save(const char *path) {
-    size_t i;
-    FILE *f = fopen(path, "w");
+    static char lines[MAX_LINES][512];
+    int n = 0, i, j, written[N_KEYS] = {0};
+    char cur_section[64] = "";
+    FILE *f = fopen(path, "r");
+    if (f) {
+        while (n < MAX_LINES && fgets(lines[n], sizeof lines[n], f)) {
+            char *e = lines[n] + strlen(lines[n]);
+            while (e > lines[n] && (e[-1] == '\n' || e[-1] == '\r')) *--e = 0;
+            n++;
+        }
+        fclose(f);
+    } else {
+        snprintf(lines[n++], sizeof lines[0], "# DoubleTroubleRecomp : réglages partagés par le jeu (menu F12) et le launcher.");
+        snprintf(lines[n++], sizeof lines[0], "# Clés et valeurs : docs/SETTINGS.md");
+    }
+    /* valeur à écrire : celle du joueur, sauf réglage imposé en ligne de commande et inchangé depuis */
+#define OUT_VAL(i) (overridden[i] && *keys[i].val == override_val[i] ? file_val[i] : *keys[i].val)
+    for (i = 0; i < n; i++) {
+        char tmp[512], *k, *eq;
+        snprintf(tmp, sizeof tmp, "%s", lines[i]);
+        k = trim(tmp);
+        if (*k == '[') { char *e = strchr(k, ']'); if (e) *e = 0; snprintf(cur_section, sizeof cur_section, "%s", k + 1); continue; }
+        if (*k == '#' || *k == ';' || !(eq = strchr(k, '='))) continue;
+        *eq = 0;
+        j = find_key(trim(k));
+        if (j >= 0) {
+            char v[64];
+            format_value(j, OUT_VAL(j), v, sizeof v);
+            snprintf(lines[i], sizeof lines[0], "%s=%s", keys[j].key, v);
+            written[j] = 1;
+        }
+    }
+    /* clés manquantes : à la fin de leur section, ou dans une nouvelle section en fin de fichier */
+    for (j = 0; j < N_KEYS; j++) {
+        int at = -1, in = 0;
+        char v[64];
+        if (written[j]) continue;
+        for (i = 0; i < n; i++) {
+            char tmp[512], *k;
+            snprintf(tmp, sizeof tmp, "%s", lines[i]);
+            k = trim(tmp);
+            if (*k == '[') {
+                char *e = strchr(k, ']');
+                if (e) *e = 0;
+                in = !strcmp(k + 1, keys[j].section);
+                if (in) at = i + 1;
+            } else if (in && *k) at = i + 1;
+        }
+        if (at < 0) {
+            if (n + 2 > MAX_LINES) break;
+            lines[n++][0] = 0;
+            snprintf(lines[n++], sizeof lines[0], "[%s]", keys[j].section);
+            at = n;
+        }
+        if (n + 1 > MAX_LINES) break;
+        memmove(lines[at + 1], lines[at], (size_t)(n - at) * sizeof lines[0]);
+        format_value(j, OUT_VAL(j), v, sizeof v);
+        snprintf(lines[at], sizeof lines[0], "%s=%s", keys[j].key, v);
+        n++;
+        written[j] = 1;
+    }
+#undef OUT_VAL
+    f = fopen(path, "w");
     if (!f) { make_parent_dir(path); f = fopen(path, "w"); }
     if (!f) return 0;
-    fprintf(f, "# Réglages de tucker-recomp (menu F12). Volumes en %%, booléens 0/1.\n");
-    for (i = 0; i < N_INI; i++) fprintf(f, "%s=%d\n", ini_keys[i].key, *ini_keys[i].val);
+    for (i = 0; i < n; i++) fprintf(f, "%s\n", lines[i]);
     fclose(f);
     return 1;
 }
@@ -221,21 +354,25 @@ static int text(const MenuFont *f, int x, int y, const char *s, uint32_t rgb, in
 
 /* ================================================================== modèle du menu */
 enum { IT_SLIDER, IT_SWITCH, IT_CHOICE, IT_BUTTONS };
-typedef struct { const char *label; int type; int *val; int lo, hi, step; } Item;
+typedef struct { const char *label; int type; int *val; int lo, hi, step; const char *const *names; } Item;
+
+static const char *const filter_labels[FILTER_COUNT] = {"Net", "Lissé", "xBR", "CRT"};
 
 static Item items[] = {
-    {"Volume général", IT_SLIDER, &settings.vol[VOL_GENERAL], 0, 100, 5},
-    {"Musique", IT_SLIDER, &settings.vol[VOL_MUSIQUE], 0, 100, 5},
-    {"Voix", IT_SLIDER, &settings.vol[VOL_VOIX], 0, 100, 5},
-    {"Bruitages", IT_SLIDER, &settings.vol[VOL_BRUITAGES], 0, 100, 5},
-    {"Plein écran", IT_SWITCH, &settings.plein_ecran, 0, 1, 1},
-    {"Taille de la fenêtre", IT_CHOICE, &settings.echelle, 1, 16, 1},
-    {"Image lissée", IT_SWITCH, &settings.lissage, 0, 1, 1},
-    {"Format d'origine 4:3", IT_SWITCH, &settings.format_43, 0, 1, 1},
-    {NULL, IT_BUTTONS, NULL, 0, 1, 1},
+    {"Volume général", IT_SLIDER, &settings.vol[VOL_GENERAL], 0, 100, 5, NULL},
+    {"Musique", IT_SLIDER, &settings.vol[VOL_MUSIQUE], 0, 100, 5, NULL},
+    {"Voix", IT_SLIDER, &settings.vol[VOL_VOIX], 0, 100, 5, NULL},
+    {"Bruitages", IT_SLIDER, &settings.vol[VOL_BRUITAGES], 0, 100, 5, NULL},
+    {"Plein écran", IT_SWITCH, &settings.fullscreen, 0, 1, 1, NULL},
+    {"Taille de la fenêtre", IT_CHOICE, &settings.window_scale, 1, 16, 1, NULL},
+    {"Filtre d'image", IT_CHOICE, &settings.filter, 0, FILTER_COUNT - 1, 1, filter_labels},
+    {"Format d'origine 4:3", IT_SWITCH, &settings.aspect_43, 0, 1, 1, NULL},
+    {"Synchro verticale", IT_SWITCH, &settings.vsync, 0, 1, 1, NULL},
+    {NULL, IT_BUTTONS, NULL, 0, 1, 1, NULL},
 };
 #define N_ITEMS ((int)(sizeof items / sizeof items[0]))
 #define FIRST_DISPLAY 4
+#define ITEM_SCALE 5
 
 static int sel, button, dragging = -1, max_scale = 4, last_mx = -1, last_my = -1;
 
@@ -244,7 +381,7 @@ static int sel, button, dragging = -1, max_scale = 4, last_mx = -1, last_my = -1
 #define PANEL_X1 810
 #define PANEL_Y0 40
 #define PANEL_Y1 680
-#define ROW_H 44
+#define ROW_H 40
 #define CTRL_X0 (PANEL_X0 + 330)
 #define CTRL_X1 (PANEL_X1 - 44)
 #define SLIDER_X1 (CTRL_X1 - 84)
@@ -253,9 +390,9 @@ static int sel, button, dragging = -1, max_scale = 4, last_mx = -1, last_my = -1
 #define BTN_GAP 24
 
 static int row_y(int i) {
-    if (i < FIRST_DISPLAY) return 158 + i * ROW_H;
-    if (i < N_ITEMS - 1) return 374 + (i - FIRST_DISPLAY) * ROW_H;
-    return 576;
+    if (i < FIRST_DISPLAY) return 154 + i * ROW_H;
+    if (i < N_ITEMS - 1) return 352 + (i - FIRST_DISPLAY) * ROW_H;
+    return 570;
 }
 
 static int button_x(int b) {
@@ -263,10 +400,10 @@ static int button_x(int b) {
     return x0 + b * (BTN_W + BTN_GAP);
 }
 
-void menu_open(int max_echelle) {
-    max_scale = max_echelle < 1 ? 1 : max_echelle;
-    items[5].hi = max_scale;
-    settings.echelle = clampi(settings.echelle, 1, max_scale);
+void menu_open(int max) {
+    max_scale = max < 1 ? 1 : max;
+    items[ITEM_SCALE].hi = max_scale;
+    settings.window_scale = clampi(settings.window_scale, 1, max_scale);
     sel = 0; button = 0; dragging = -1; last_mx = last_my = -1;
 }
 
@@ -394,26 +531,28 @@ static void draw_choice(int y, const Item *it, int active, int dim) {
     char buf[24];
     uint32_t col = dim ? C_MUTED : C_TEXT;
     int ty = cy - font_normal.height / 2;
-    snprintf(buf, sizeof buf, "×%d", v);
+    if (it->names) snprintf(buf, sizeof buf, "%s", it->names[v]);
+    else snprintf(buf, sizeof buf, "×%d", v);
     chevron(CTRL_X1 - 142, cy, 14, -1, v > it->lo ? (active ? C_ACCENT : C_MUTED) : C_TRACK, 255);
     text(&font_normal, CTRL_X1 - 75 - text_width(&font_normal, buf) / 2, ty, buf, col, 255);
     chevron(CTRL_X1 - 8, cy, 14, 1, v < it->hi ? (active ? C_ACCENT : C_MUTED) : C_TRACK, 255);
-    snprintf(buf, sizeof buf, "%d×%d", 320 * v, (settings.format_43 ? 240 : 200) * v);
-    text(&font_small, CTRL_X1 - 150 - 18 - text_width(&font_small, buf), cy - font_small.height / 2, buf, C_MUTED, 255);
+    if (!it->names) {
+        snprintf(buf, sizeof buf, "%d×%d", 320 * v, (settings.aspect_43 ? 240 : 200) * v);
+        text(&font_small, CTRL_X1 - 150 - 18 - text_width(&font_small, buf), cy - font_small.height / 2, buf, C_MUTED, 255);
+    }
 }
 
 void menu_draw(uint32_t *px) {
-    int i, n;
+    int i;
     fb = px;
-    n = MENU_W * MENU_H;
-    for (i = 0; i < n; i++) px[i] = 0x8c060312u;               /* voile sombre sur le jeu */
+    memset(px, 0, (size_t)MENU_W * MENU_H * 4);                  /* le voile sombre est posé par l'hôte */
     round_rect(PANEL_X0 + 6, PANEL_Y0 + 10, PANEL_X1 + 6, PANEL_Y1 + 10, 22, 0, 90);   /* ombre */
     round_rect(PANEL_X0, PANEL_Y0, PANEL_X1, PANEL_Y1, 22, C_PANEL, 245);
     outline_rect(PANEL_X0, PANEL_Y0, PANEL_X1, PANEL_Y1, 22, 2, C_BORDER, 255);
     text(&font_title, PANEL_X0 + 44, PANEL_Y0 + 26, "Réglages", C_ACCENT, 255);
     round_rect(PANEL_X0 + 44, 114, PANEL_X1 - 44, 116, 1, C_BORDER, 255);
     text(&font_small, PANEL_X0 + 44, 128, "SON", C_MUTED, 255);
-    text(&font_small, PANEL_X0 + 44, 344, "AFFICHAGE", C_MUTED, 255);
+    text(&font_small, PANEL_X0 + 44, 326, "AFFICHAGE", C_MUTED, 255);
 
     for (i = 0; i < N_ITEMS; i++) {
         const Item *it = &items[i];
@@ -435,7 +574,7 @@ void menu_draw(uint32_t *px) {
             round_rect(PANEL_X0 + 20, y + 10, PANEL_X0 + 24, y + ROW_H - 10, 2, C_ACCENT, 255);
         }
         {
-            int dim = i == 5 && settings.plein_ecran;
+            int dim = i == ITEM_SCALE && settings.fullscreen;
             text(&font_normal, PANEL_X0 + 44, y + (ROW_H - font_normal.height) / 2, it->label,
                  dim ? C_MUTED : C_TEXT, 255);
             switch (it->type) {
