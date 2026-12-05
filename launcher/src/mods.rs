@@ -182,6 +182,61 @@ pub fn upscayl_models(bin: &Path) -> Vec<String> {
 
 pub const DEFAULT_MODEL: &str = "digital-art-4x";
 
+/// dossier des décors d'origine exportés en PNG : commence par « _ », donc ignoré par le jeu
+pub const EXPORT_DIR: &str = "_decors_originaux";
+
+/// nom de dossier d'un mod tiré du nom affiché : lettres, chiffres, « - » et « _ »
+pub fn id_from_name(name: &str) -> String {
+    let mut id = String::new();
+    for c in name.trim().chars() {
+        let c = match c {
+            'à' | 'â' | 'ä' => 'a',
+            'é' | 'è' | 'ê' | 'ë' => 'e',
+            'î' | 'ï' => 'i',
+            'ô' | 'ö' => 'o',
+            'ù' | 'û' | 'ü' => 'u',
+            'ç' => 'c',
+            c => c,
+        };
+        if c.is_ascii_alphanumeric() || c == '-' || c == '_' {
+            id.push(c.to_ascii_lowercase());
+        } else if !id.ends_with('_') {
+            id.push('_');
+        }
+    }
+    id.trim_matches('_').to_string()
+}
+
+/// crée mods/<id>/hd/ et son mod.ini ; renvoie le dossier hd
+pub fn create_mod(mods_dir: &Path, name: &str) -> Result<PathBuf, String> {
+    let id = id_from_name(name);
+    if id.is_empty() {
+        return Err("nom vide / empty name".into());
+    }
+    let dir = mods_dir.join(&id);
+    if dir.exists() {
+        return Err(format!("mods\\{id} existe déjà / already exists"));
+    }
+    let hd = dir.join("hd");
+    std::fs::create_dir_all(&hd).map_err(|e| e.to_string())?;
+    std::fs::write(
+        dir.join("mod.ini"),
+        format!("[mod]\nname={}\nauthor=\ndescription=Décors HD : déposez les PNG dans hd\\ (même nom que le PCX, ratio 16:10)\n", name.trim()),
+    )
+    .map_err(|e| e.to_string())?;
+    Ok(hd)
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn ids() {
+        assert_eq!(super::id_from_name("  Décors à la main! "), "decors_a_la_main");
+        assert_eq!(super::id_from_name("_x"), "x");
+        assert_eq!(super::id_from_name("***"), "");
+    }
+}
+
 /// dossier du mod créé pour un modèle : hd_upscayl pour le modèle par défaut, hd_upscayl_<modèle> sinon
 pub fn pack_id(model: &str) -> String {
     if model == DEFAULT_MODEL { "hd_upscayl".into() } else { format!("hd_upscayl_{model}") }

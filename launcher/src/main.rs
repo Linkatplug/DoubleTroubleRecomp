@@ -574,6 +574,10 @@ struct App {
     upscayl: Option<PathBuf>,
     upscayl_models: Vec<String>,
     upscayl_model: String,
+    new_mod_name: String,
+    mod_msg: Option<(bool, String)>,
+    /// dossier à ouvrir quand la tâche en cours réussit
+    open_after: Option<PathBuf>,
     art: Art,
     tx: Sender<Msg>,
     rx: Receiver<Msg>,
@@ -623,6 +627,9 @@ impl App {
             upscayl: None,
             upscayl_models: Vec::new(),
             upscayl_model: mods::DEFAULT_MODEL.to_string(),
+            new_mod_name: String::new(),
+            mod_msg: None,
+            open_after: None,
             art: Art::default(),
             tx,
             rx,
@@ -774,6 +781,8 @@ impl App {
         let mut open_dir = false;
         let mut refresh = false;
         let mut create = false;
+        let mut export = false;
+        let mut new_mod = false;
         card(ui, |ui| {
             title(ui, tr("Mods et décors HD", "Mods & HD backgrounds"));
             ui.add_enabled_ui(!running, |ui| {
@@ -850,6 +859,33 @@ impl App {
                         ui.hyperlink_to("Upscayl", "https://upscayl.org");
                     });
                 }
+                ui.separator();
+                ui.label(RichText::new(tr("Faire son propre pack HD", "Make your own HD pack")).strong());
+                if ui
+                    .add_enabled(can_create, egui::Button::new(tr("Exporter les décors d'origine", "Export original backgrounds")))
+                    .clicked()
+                {
+                    export = true;
+                }
+                ui.label(RichText::new(format!(
+                    "{} mods\\{}",
+                    tr("PNG 320×200 à agrandir avec l'outil de votre choix. Dossier :", "320×200 PNGs to upscale with any tool. Folder:"),
+                    mods::EXPORT_DIR
+                )).weak().small());
+                ui.horizontal(|ui| {
+                    ui.add(egui::TextEdit::singleline(&mut self.new_mod_name).hint_text(tr("Nom du mod", "Mod name")).desired_width(200.0));
+                    let ok = !mods::id_from_name(&self.new_mod_name).is_empty();
+                    if ui.add_enabled(ok, egui::Button::new(tr("Nouveau mod", "New mod"))).clicked() {
+                        new_mod = true;
+                    }
+                });
+                ui.label(RichText::new(tr(
+                    "Crée mods\\<nom>\\hd : déposez-y les PNG agrandis sous le même nom (LOC01.png), image entière, ratio 16:10 (1280×800 par exemple).",
+                    "Creates mods\\<name>\\hd: drop the upscaled PNGs there with the same name (LOC01.png), whole image, 16:10 (e.g. 1280×800).",
+                )).weak().small());
+                if let Some((good, m)) = &self.mod_msg {
+                    ui.label(RichText::new(m).color(if *good { OK } else { BAD }));
+                }
             });
             if running {
                 ui.label(RichText::new(tr("En jeu : « Décors HD » se change aussi avec F12.", "In game: toggle « HD backgrounds » with F12.")).weak());
@@ -866,6 +902,36 @@ impl App {
         if create {
             self.create_hd_pack();
         }
+        if export {
+            self.export_originals();
+        }
+        if new_mod {
+            self.new_mod();
+        }
+    }
+
+    /// décors d'origine en PNG 320×200 dans mods/_decors_originaux (ignoré par le jeu), puis ouvre le dossier
+    fn export_originals(&mut self) {
+        let (Some(game), Some(mdir)) = (self.checks.game_dir.clone(), self.mods_dir()) else { return };
+        let out = mdir.join(mods::EXPORT_DIR);
+        let cmd = format!("python -I tools\\hd_export.py \"{}\" \"{}\"", game.display(), out.display());
+        self.open_after = Some(out);
+        self.mod_msg = None;
+        self.start_task("hd-export", vec![cmd]);
+    }
+
+    fn new_mod(&mut self) {
+        let Some(mdir) = self.mods_dir() else { return };
+        let en = self.cfg.lang == Lang::En;
+        self.mod_msg = Some(match mods::create_mod(&mdir, &self.new_mod_name) {
+            Ok(hd) => {
+                saves::open_folder(&hd);
+                self.new_mod_name.clear();
+                self.reload_mods();
+                (true, if en { format!("Created: {}", hd.display()) } else { format!("Créé : {}", hd.display()) })
+            }
+            Err(e) => (false, e),
+        });
     }
 
     fn saves_dir(&self) -> Option<PathBuf> {
@@ -1235,6 +1301,9 @@ impl App {
                 Msg::TaskDone { ok } => {
                     self.last_ok = Some(ok);
                     self.busy = Busy::No;
+                    if let Some(d) = self.open_after.take().filter(|_| ok) {
+                        saves::open_folder(&d);
+                    }
                     self.reload_mods();
                     self.recheck();
                 }
