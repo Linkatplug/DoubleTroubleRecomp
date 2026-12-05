@@ -2,8 +2,8 @@
 
 🇫🇷 [Français](TEXTURES.md) · 🇺🇸 **English**
 
-This tutorial shows how to replace the game's backgrounds (320×200) with your own high-definition
-images: automatically with Upscayl, or by hand with the tool of your choice (another AI, a painting
+This tutorial shows how to replace the game's backgrounds (320×200), and its characters and objects
+too ([section I](#i-hd-characters-and-objects-sprites)), with your own high-definition images: automatically with Upscayl, or by hand with the tool of your choice (another AI, a painting
 program, room-by-room retouching). The images are made **on your PC, from your own copy of the
 game**: the project downloads and distributes nothing.
 
@@ -17,6 +17,7 @@ game**: the project downloads and distributes nothing.
 | To pick Upscayl's settings myself | [B. Export](#b-export-the-original-backgrounds), then [C. Upscayl by hand](#c-upscale-with-upscayl-by-hand) | 15 min |
 | To use another AI (chaiNNer, waifu2x, Topaz…) | [B](#b-export-the-original-backgrounds), then [D. Another tool](#d-upscale-with-another-tool) | varies |
 | To redraw or fix some rooms | [E. Retouch by hand](#e-retouch-by-hand) | your own pace |
+| Bud, the characters and the objects in HD too | [I. HD characters and objects](#i-hd-characters-and-objects-sprites) | long |
 
 Contents:
 
@@ -30,6 +31,7 @@ Contents:
 - [F. Put the images in a mod](#f-put-the-images-in-a-mod)
 - [G. Check in game](#g-check-in-game)
 - [H. Combine several packs](#h-combine-several-packs)
+- [I. HD characters and objects (sprites)](#i-hd-characters-and-objects-sprites)
 - [The rules, in one table](#the-rules-in-one-table)
 - [Troubleshooting](#troubleshooting)
 - [Sharing your pack?](#sharing-your-pack)
@@ -41,7 +43,7 @@ Contents:
 | Element | In HD? |
 |---|---|
 | **Room backgrounds** (`LOC01` to `LOC82`, 122 images) | ✅ yes, this is what the tutorial covers |
-| Characters (Bud, Fester…), animated objects, cursor, inventory | 🚧 in development: they stay 320×200, drawn on top of the HD background |
+| Characters (Bud, Fester…), animated objects, cursor, inventory | ✅ yes: [section I](#i-hd-characters-and-objects-sprites) |
 | Text, speech bubbles, action panel | ❌ no (they stay the game's own) |
 
 How it works, in one sentence: the game still runs at 320×200; on every frame, the engine finds the
@@ -105,12 +107,14 @@ Upscayl won't work, but you can:
 
 1. Install Upscayl ([section 1](#1-install-upscayl)).
 2. Launcher → **Mods & HD backgrounds** card → "Create an HD pack with Upscayl".
-3. Pick a **model** (see the table), then **Create pack**.
+3. Pick a **model** (see the table). Leave **Backgrounds** ticked; also tick **Characters and
+   objects** for HD sprites (much longer, see [section I](#i-hd-characters-and-objects-sprites)). Then **Create pack**.
 4. Wait: a few seconds to a few minutes depending on the graphics card. The log (**Log** button, at
    the bottom) shows progress.
 5. The pack appears in the mod list: `hd_upscayl` for the default model, `hd_upscayl_<model>` for the
    others.
-6. Make sure **Enable mods** and **HD backgrounds** are ticked, then **PLAY**.
+6. Make sure **Enable mods**, **HD pack** and **Backgrounds** (and **Characters and objects**) are
+   ticked, then **PLAY**.
 
 <p align="center"><img src="images/launcher-en-carte-mods.jpg" alt="Launcher's Mods & HD backgrounds card" width="900"></p>
 
@@ -280,12 +284,13 @@ without deleting it).
 
 ## G. Check in game
 
-1. Launcher: **Refresh**, then check that your mod is ticked, along with **Enable mods** and **HD
-   backgrounds**.
+1. Launcher: **Refresh**, then check that your mod is ticked, along with **Enable mods**, **HD
+   pack** and **Backgrounds**.
 2. **Welcome to Barryville** card (the preview): it shows a room with your pack, using the same
    filters as the game.
-3. **PLAY**. In game, **F12** opens the settings: "HD backgrounds" turns the pack on or off, to
-   compare with the original in the same room.
+3. **PLAY**. In game, **F12** opens the settings: "Pack HD (mods)" turns the whole pack on or off,
+   "Décors HD" (backgrounds) and "Personnages et objets HD" (characters and objects) only part of it:
+   handy to compare with the original in the same room.
 4. To see what the engine found, tick **Verbose log** before playing, then open the **Log**: a line
    like `[mods] 0 fichier(s) remplacé(s), 122 image(s) HD` sums up what was loaded.
 
@@ -301,6 +306,52 @@ The **CRT** filter always shows the original image (it simulates a 1996 screen):
 - Example: a full pack `10_hd_upscayl` + your retouches `20_my_retouches` (a few rooms only). The
   retouched rooms come from `20_…`, all the others from `10_…`.
 - To compare two full packs, tick only one at a time.
+
+## I. HD characters and objects (sprites)
+
+The pack can also contain **Bud, the other characters, the objects and the cursor** in HD. The engine
+recognises them when the game draws them, and gives them the game's colours on every frame: fades,
+night, each room's own palette.
+
+**With the launcher:**
+
+- **New pack**: next to the model, leave **Backgrounds** and **Characters and objects** ticked, then
+  **Create pack**.
+- **Existing background pack**: on its line, click **+ HD sprites** (or **Complete the HD sprites** if
+  some are missing). The launcher reuses **that pack's model**.
+- It takes **much longer** than the backgrounds: several thousand images (about 55 million pixels);
+  the time depends mostly on the graphics card. The game stays playable
+  meanwhile with what is already done: a sprite without an HD image stays the game's own.
+
+> ⚠️ **One model per pack.** Two Upscayl models don't upscale colours the same way: an object upscaled
+> with `digital-art-4x` on top of an `ultramix-balanced-4x` background would show, with a rectangle
+> around it. The launcher always puts backgrounds and sprites of the same model in the same mod; by
+> hand, do the same.
+
+**From the command line** (needs `numpy`: `pip install numpy`):
+
+```powershell
+python tools\hd_export.py GAME_PATH mods\hd_upscayl\hd --sans-decors --planches --sprites --upscayl digital-art-4x
+```
+
+- `--planches` (sheets): the PCX sheets (Bud, room objects, inventory icons, cursor);
+- `--sprites`: the `.SPR` files (character animations). To try a single room first:
+  `--sprites A01_*`;
+- `--sans-decors` (no backgrounds): does not redo the backgrounds.
+
+**Where the images go, and what you can retouch:**
+
+| Folder | Contents | Retouching by hand |
+|---|---|---|
+| `hd\SHEETS\BUD_1.png`… | sheets cut up by the game, same framing as the 320×200 sheet (1280×800 at ×4) | yes, like a background: same size, and keep the transparency (alpha channel) |
+| `hd\SPRITES\A01_04.png`… | frames of a `.SPR` file, laid out the way the engine expects | only without moving or resizing anything; an image of the wrong size is ignored ("à réexporter", re-export, in the log) |
+
+**Turn off HD sprites but keep HD backgrounds**: launcher, **Characters and objects** box under
+**HD pack**; or in game, **F12** → "Personnages et objets HD" (HD characters and objects).
+
+Known limits: the bedroom's ceiling lamp keeps a faint rectangle (the original background has a hole
+there, which the game fills); the outlines of some objects are slightly less fine than the
+backgrounds', because the object sheet has its own palette.
 
 ---
 
@@ -324,12 +375,13 @@ The **CRT** filter always shows the original image (it simulates a 1996 screen):
 |---|---|
 | The launcher says "Upscayl is not installed" but it is | Click **Refresh**. Otherwise Upscayl is in a non-standard place: `UPSCAYL_BIN` variable ([section 1](#1-install-upscayl)). |
 | The pack is created but stays empty / Vulkan error in the log | Update your graphics driver; open Upscayl on its own to check that it works. On a laptop with two GPUs, pick the dedicated one in Upscayl's settings. |
-| My image doesn't show in game | Exact name (`LOC01.png`, not `LOC01_upscayl…png`); `mods\<name>\hd\` folder; mod ticked; **HD backgrounds** ticked; a filter other than CRT; 16:10 image. |
+| My image doesn't show in game | Exact name (`LOC01.png`, not `LOC01_upscayl…png`); `mods\<name>\hd\` folder; mod ticked; **HD pack** and **Backgrounds** ticked; a filter other than CRT; 16:10 image. |
 | The image is offset or "bleeds" around characters | The framing changed (crop, border, ratio). Start again from the export and keep the whole image. |
 | A vertical seam in the middle of a scrolling room | The `A`/`B`… pieces weren't processed the same way; redo them with the same tool and size. |
-| Some areas stay pixelated | Normal: the game draws there (animated object, character). HD sprites are in development. |
+| Characters and objects stay pixelated | The pack doesn't have HD sprites (yet): **+ HD sprites** button on its line ([section I](#i-hd-characters-and-objects-sprites)); check **Characters and objects**. Text and the action panel always stay the game's own. |
+| A rectangle or a different tint around an object | Backgrounds and sprites made with two different models: redo the sprites with the backgrounds' model, in the same mod. |
 | Rooms load slowly, the game uses a lot of memory | Images beyond 2560×1600 cost memory with no visible gain: stay at ×4 (1280×800) or ×8. |
-| I want the original back | Untick **HD backgrounds** (or F12 in game); or rename the mod folder with a leading `_`. |
+| I want the original back | Untick **HD pack** (or F12 in game); or rename the mod folder with a leading `_`. |
 
 For everything else: [complete guide, Troubleshooting](GUIDE.en.md#13-troubleshooting) and [mod
 technical details](MODS.en.md).

@@ -39,6 +39,8 @@ filter=xbr
 aspect_43=1
 vsync=0
 hd_pack=1
+hd_decors=1
+hd_sprites=1
 
 [audio]
 master_volume=100
@@ -63,7 +65,9 @@ disabled=
 | `filter` | `nearest`, `smooth`, `xbr`, `crt` | `nearest` | Picture filter (see below) |
 | `aspect_43` | `0` / `1` | `1` | `1`: 320×200 picture stretched to 4:3, as on a VGA monitor. `0`: square pixels (16:10) |
 | `vsync` | `0` / `1` | `0` | Vertical sync |
-| `hd_pack` | `0` / `1` | `1` | HD backgrounds provided by mods (see [MODS.en.md](MODS.en.md)). No effect if no mod provides HD images, nor with the `crt` filter |
+| `hd_pack` | `0` / `1` | `1` | HD pack provided by mods (see [MODS.en.md](MODS.en.md)): master switch for the next two keys. No effect if no mod provides HD images, nor with the `crt` filter |
+| `hd_decors` | `0` / `1` | `1` | The pack's HD backgrounds |
+| `hd_sprites` | `0` / `1` | `1` | The pack's HD characters, objects and cursor (sprites) |
 
 Filters:
 
@@ -96,8 +100,8 @@ the ear.
 | `dir` | path | empty | Mods folder. Empty: `mods` next to the executable, otherwise `mods` in the parent folder (the case of `build\tucker.exe`), otherwise `mods` in the current folder |
 | `disabled` | comma-separated names | empty | Mods (folder names) to ignore, for example `disabled=hd_upscayl,voix_fr` |
 
-Mods are read at startup: a change to `[mods]` takes effect on the next launch. `hd_pack`, however,
-applies immediately from the F12 menu. The mod format is described in [MODS.en.md](MODS.en.md).
+Mods are read at startup: a change to `[mods]` takes effect on the next launch. `hd_pack`, `hd_decors` and
+`hd_sprites`, however, apply immediately from the F12 menu. The mod format is described in [MODS.en.md](MODS.en.md).
 
 ## Command line
 

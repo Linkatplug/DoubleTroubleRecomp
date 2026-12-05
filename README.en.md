@@ -132,7 +132,7 @@ build\tucker.exe --son
 | `--echelle N` | window scale (default 3: 960×720) |
 | `--plein` | starts fullscreen |
 | `--filtre NAME` | `nearest`, `smooth`, `xbr` or `crt` |
-| `--sans-mods`, `--sans-hd` | no mods, no HD backgrounds |
+| `--sans-mods`, `--sans-hd` | no mods, no HD pack |
 | `-v` | verbose log |
 
 **F11** or **Alt+Enter**: toggle fullscreen. **F12**: settings menu. All options and settings

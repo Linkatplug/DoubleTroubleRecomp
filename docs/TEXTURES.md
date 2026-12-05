@@ -2,8 +2,8 @@
 
 🇫🇷 **Français** · 🇺🇸 [English](TEXTURES.en.md)
 
-Ce tutoriel explique comment remplacer les décors du jeu (320×200) par vos propres images haute
-définition : automatiquement avec Upscayl, ou à la main avec l'outil de votre choix (autre IA,
+Ce tutoriel explique comment remplacer les décors du jeu (320×200), et aussi ses personnages et objets
+([section I](#i-personnages-et-objets-hd-sprites)), par vos propres images haute définition : automatiquement avec Upscayl, ou à la main avec l'outil de votre choix (autre IA,
 logiciel de dessin, retouche pièce par pièce). Les images sont créées **sur votre PC, à partir de
 votre copie du jeu** : rien n'est téléchargé ni distribué par le projet.
 
@@ -17,6 +17,7 @@ votre copie du jeu** : rien n'est téléchargé ni distribué par le projet.
 | Choisir moi-même l'outil ou les réglages d'Upscayl | [B. Exporter](#b-exporter-les-décors-dorigine) puis [C. Upscayl à la main](#c-agrandir-avec-upscayl-à-la-main) | 15 min |
 | Utiliser une autre IA (chaiNNer, waifu2x, Topaz…) | [B](#b-exporter-les-décors-dorigine) puis [D. Autre outil](#d-agrandir-avec-un-autre-outil) | variable |
 | Redessiner ou corriger certaines pièces | [E. Retoucher à la main](#e-retoucher-à-la-main) | à votre rythme |
+| Bud, les personnages et les objets en HD aussi | [I. Personnages et objets HD](#i-personnages-et-objets-hd-sprites) | long |
 
 Sommaire :
 
@@ -30,6 +31,7 @@ Sommaire :
 - [F. Ranger les images dans un mod](#f-ranger-les-images-dans-un-mod)
 - [G. Vérifier en jeu](#g-vérifier-en-jeu)
 - [H. Combiner plusieurs packs](#h-combiner-plusieurs-packs)
+- [I. Personnages et objets HD (sprites)](#i-personnages-et-objets-hd-sprites)
 - [Les règles, en un tableau](#les-règles-en-un-tableau)
 - [Dépannage](#dépannage)
 - [Partager son pack ?](#partager-son-pack-)
@@ -41,7 +43,7 @@ Sommaire :
 | Élément | En HD ? |
 |---|---|
 | **Décors des pièces** (`LOC01` à `LOC82`, 122 images) | ✅ oui, c'est l'objet de ce tutoriel |
-| Personnages (Bud, Fester…), objets animés, curseur, inventaire | 🚧 en cours de développement : ils restent en 320×200, posés par-dessus le décor HD |
+| Personnages (Bud, Fester…), objets animés, curseur, inventaire | ✅ oui : [section I](#i-personnages-et-objets-hd-sprites) |
 | Textes, bulles de dialogue, panneau d'actions | ❌ non (restent ceux du jeu) |
 
 Comment ça marche, en une phrase : le jeu tourne toujours en 320×200 ; à chaque image, le moteur
@@ -107,12 +109,14 @@ Upscayl ne marchera pas, mais vous pouvez :
 
 1. Installez Upscayl ([section 1](#1-installer-upscayl)).
 2. Launcher → carte **Mods et décors HD** → « Créer un pack HD avec Upscayl ».
-3. Choisissez un **modèle** (voir le tableau), puis **Créer le pack**.
+3. Choisissez un **modèle** (voir le tableau). Laissez **Décors** coché ; cochez aussi **Personnages et
+   objets** pour les sprites HD (beaucoup plus long, voir [section I](#i-personnages-et-objets-hd-sprites)). Puis **Créer le pack**.
 4. Patientez : de quelques secondes à quelques minutes selon la carte graphique. Le journal
    (bouton **Journal**, en bas) montre l'avancement.
 5. Le pack apparaît dans la liste des mods : `hd_upscayl` pour le modèle par défaut,
    `hd_upscayl_<modèle>` pour les autres.
-6. Vérifiez que **Activer les mods** et **Décors HD** sont cochés, puis **JOUER**.
+6. Vérifiez que **Activer les mods**, **Pack HD** et **Décors** (et **Personnages et objets**) sont
+   cochés, puis **JOUER**.
 
 <p align="center"><img src="images/launcher-fr-carte-mods.jpg" alt="Carte Mods et décors HD du launcher" width="900"></p>
 
@@ -282,12 +286,13 @@ pack de côté sans le supprimer).
 
 ## G. Vérifier en jeu
 
-1. Launcher : **Actualiser**, puis vérifiez que votre mod est coché, ainsi que **Activer les mods**
-   et **Décors HD**.
+1. Launcher : **Actualiser**, puis vérifiez que votre mod est coché, ainsi que **Activer les mods**,
+   **Pack HD** et **Décors**.
 2. Carte **Bienvenue à Barryville** (l'aperçu) : elle affiche une pièce avec votre pack, avec les
    mêmes filtres que le jeu.
-3. **JOUER**. En jeu, **F12** ouvre les réglages : « Décors HD » active ou coupe le pack, pour
-   comparer avec l'original sur la même pièce.
+3. **JOUER**. En jeu, **F12** ouvre les réglages : « Pack HD (mods) » active ou coupe tout le pack,
+   « Décors HD » et « Personnages et objets HD » une partie seulement : pratique pour comparer avec
+   l'original sur la même pièce.
 4. Pour voir ce que le moteur a trouvé, cochez **Journal détaillé** avant de jouer, puis ouvrez le
    **Journal** : une ligne du type `[mods] 0 fichier(s) remplacé(s), 122 image(s) HD` résume le
    chargement.
@@ -304,6 +309,52 @@ Le filtre **CRT** affiche toujours l'image d'origine (il simule un écran de 199
 - Exemple : un pack complet `10_hd_upscayl` + vos retouches `20_mes_retouches` (quelques pièces
   seulement). Les pièces retouchées viennent de `20_…`, toutes les autres de `10_…`.
 - Pour comparer deux packs complets, n'en cochez qu'un à la fois.
+
+## I. Personnages et objets HD (sprites)
+
+Le pack peut aussi contenir **Bud, les autres personnages, les objets et le curseur** en HD. Le moteur
+les reconnaît au moment où le jeu les dessine, et leur donne à chaque image les couleurs du jeu :
+fondus, nuit, palette propre à chaque pièce.
+
+**Avec le launcher :**
+
+- **Nouveau pack** : à côté du modèle, laissez cochés **Décors** et **Personnages et objets**, puis
+  **Créer le pack**.
+- **Pack de décors déjà fait** : sur sa ligne, cliquez **+ sprites HD** (ou **Compléter les sprites
+  HD** s'il en manque). Le launcher reprend **le modèle de ce pack**.
+- C'est **bien plus long** que les décors : plusieurs milliers d'images (environ 55 millions de
+  pixels), la durée dépend surtout de la carte graphique. Le jeu reste
+  jouable pendant ce temps avec ce qui est déjà fait : un sprite sans image HD reste celui du jeu.
+
+> ⚠️ **Un seul modèle par pack.** Deux modèles Upscayl n'agrandissent pas les couleurs de la même
+> façon : un objet agrandi avec `digital-art-4x` posé sur un décor `ultramix-balanced-4x` se verrait,
+> avec un rectangle autour. Le launcher met toujours décors et sprites du même modèle dans le même
+> mod ; à la main, faites pareil.
+
+**En ligne de commande** (il faut `numpy` : `pip install numpy`) :
+
+```powershell
+python tools\hd_export.py CHEMIN_DU_JEU mods\hd_upscayl\hd --sans-decors --planches --sprites --upscayl digital-art-4x
+```
+
+- `--planches` : les planches PCX (Bud, objets des pièces, icônes d'inventaire, curseur) ;
+- `--sprites` : les fichiers `.SPR` (animations des personnages). Pour essayer sur une seule pièce
+  d'abord : `--sprites A01_*` ;
+- `--sans-decors` : ne refait pas les décors.
+
+**Où vont les images, et ce qu'on peut retoucher :**
+
+| Dossier | Contenu | Retouche à la main |
+|---|---|---|
+| `hd\SHEETS\BUD_1.png`… | planches découpées par le jeu, même cadrage que la planche 320×200 (1280×800 en ×4) | oui, comme un décor : même taille, et garder la transparence (canal alpha) |
+| `hd\SPRITES\A01_04.png`… | images d'un fichier `.SPR`, rangées selon une mise en page propre au moteur | seulement sans rien déplacer ni redimensionner ; une image de mauvaise taille est ignorée (« à réexporter » dans le journal) |
+
+**Couper les sprites HD sans couper les décors** : launcher, case **Personnages et objets** sous
+**Pack HD** ; ou en jeu, **F12** → « Personnages et objets HD ».
+
+Limites connues : la lampe du plafond de la chambre garde un léger rectangle (le décor d'origine a
+un trou à cet endroit, que le jeu remplit) ; les contours de certains objets sont un peu moins fins
+que ceux des décors, parce que la planche d'objets a sa propre palette.
 
 ---
 
@@ -327,12 +378,13 @@ Le filtre **CRT** affiche toujours l'image d'origine (il simule un écran de 199
 |---|---|
 | Le launcher affiche « Upscayl n'est pas installé » alors qu'il l'est | Cliquez **Actualiser**. Sinon Upscayl est à un emplacement non standard : variable `UPSCAYL_BIN` ([section 1](#1-installer-upscayl)). |
 | Le pack se crée mais reste vide / erreur Vulkan dans le journal | Mettez à jour le pilote de la carte graphique ; ouvrez Upscayl seul pour vérifier qu'il fonctionne. Sur un PC portable à deux cartes, choisissez la carte dédiée dans les réglages d'Upscayl. |
-| Mon image n'apparaît pas en jeu | Nom exact (`LOC01.png`, pas `LOC01_upscayl…png`) ; dossier `mods\<nom>\hd\` ; mod coché ; **Décors HD** coché ; filtre autre que CRT ; image en 16:10. |
+| Mon image n'apparaît pas en jeu | Nom exact (`LOC01.png`, pas `LOC01_upscayl…png`) ; dossier `mods\<nom>\hd\` ; mod coché ; **Pack HD** et **Décors** cochés ; filtre autre que CRT ; image en 16:10. |
 | L'image est décalée ou « bave » autour des personnages | Le cadrage a changé (recadrage, bordure, ratio). Repartez de l'export et gardez l'image entière. |
 | Une couture verticale au milieu d'une pièce qui défile | Les morceaux `A`/`B`… n'ont pas été traités pareil ; refaites-les avec le même outil et la même taille. |
-| Quelques zones restent pixelisées | Normal : là, c'est le jeu qui dessine (objet animé, personnage). Les sprites HD sont en cours de développement. |
+| Personnages et objets restent pixelisés | Le pack n'a pas (encore) les sprites HD : bouton **+ sprites HD** sur sa ligne ([section I](#i-personnages-et-objets-hd-sprites)) ; vérifiez **Personnages et objets**. Textes et panneau d'actions restent toujours ceux du jeu. |
+| Un rectangle ou une teinte différente autour d'un objet | Décors et sprites faits avec deux modèles différents : refaites les sprites avec le modèle des décors, dans le même mod. |
 | Le chargement des pièces est lent, le jeu prend beaucoup de mémoire | Les images au-delà de 2560×1600 coûtent de la mémoire sans gain visible : restez en ×4 (1280×800) ou ×8. |
-| Je veux revenir à l'original | Décochez **Décors HD** (ou F12 en jeu) ; ou renommez le dossier du mod avec un `_` devant. |
+| Je veux revenir à l'original | Décochez **Pack HD** (ou F12 en jeu) ; ou renommez le dossier du mod avec un `_` devant. |
 
 Pour tout le reste : [guide complet, section Dépannage](GUIDE.md#13-dépannage) et [détails
 techniques des mods](MODS.md).

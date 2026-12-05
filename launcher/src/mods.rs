@@ -1,7 +1,7 @@
 //! Mods et pack HD, côté launcher : voir docs/MODS.md.
 //! - un mod = un sous-dossier de mods/ (ignoré s'il commence par « _ » ou « . ») ;
 //! - mod.ini [mod] name / author / description, lu seulement par le launcher ;
-//! - hd/*.png : décors HD ; files/** : fichiers remplacés.
+//! - hd/*.png : décors HD ; hd/SHEETS/*.png, hd/SPRITES/*.png : sprites HD ; files/** : fichiers remplacés.
 //! Les mods s'appliquent dans l'ordre alphabétique : pour un même fichier, le dernier l'emporte.
 
 use std::path::{Path, PathBuf};
@@ -13,6 +13,12 @@ pub struct Mod {
     pub author: String,
     pub description: String,
     pub hd_images: usize,
+    /// planches et fichiers SPR en HD (hd/SHEETS, hd/SPRITES)
+    pub hd_sprites: usize,
+    /// tous les fichiers SPR du jeu ont leur planche HD (au moins une page par fichier)
+    pub hd_sprites_complete: bool,
+    /// modèle Upscayl du pack (mod.ini model=, sinon déduit du nom hd_upscayl[_modèle])
+    pub model: Option<String>,
     pub files: usize,
 }
 
@@ -46,8 +52,8 @@ fn count_png(d: &Path) -> usize {
         .unwrap_or(0)
 }
 
-fn read_ini(path: &Path) -> (String, String, String) {
-    let (mut name, mut author, mut desc) = (String::new(), String::new(), String::new());
+fn read_ini(path: &Path) -> (String, String, String, String) {
+    let (mut name, mut author, mut desc, mut model) = (String::new(), String::new(), String::new(), String::new());
     if let Ok(text) = std::fs::read_to_string(path) {
         let mut in_mod = false;
         for line in text.lines() {
@@ -64,12 +70,21 @@ fn read_ini(path: &Path) -> (String, String, String) {
                     "name" => name = v.trim().to_string(),
                     "author" => author = v.trim().to_string(),
                     "description" => desc = v.trim().to_string(),
+                    "model" => model = v.trim().to_string(),
                     _ => {}
                 }
             }
         }
     }
-    (name, author, desc)
+    (name, author, desc, model)
+}
+
+/// modèle d'un pack créé par le launcher, d'après son nom de dossier
+fn model_from_id(id: &str) -> Option<String> {
+    if id == "hd_upscayl" {
+        return Some(DEFAULT_MODEL.into());
+    }
+    id.strip_prefix("hd_upscayl_").filter(|m| !m.is_empty()).map(str::to_string)
 }
 
 pub fn list(mods_dir: &Path) -> Vec<Mod> {
@@ -83,12 +98,16 @@ pub fn list(mods_dir: &Path) -> Vec<Mod> {
                         return None;
                     }
                     let path = e.path();
-                    let (name, author, description) = read_ini(&path.join("mod.ini"));
+                    let (name, author, description, model) = read_ini(&path.join("mod.ini"));
                     Some(Mod {
                         name: if name.is_empty() { id.clone() } else { name },
                         author,
                         description,
                         hd_images: count_png(&path.join("hd")),
+                        hd_sprites: count_png(&path.join("hd").join("SHEETS")) + count_png(&path.join("hd").join("SPRITES")),
+                        hd_sprites_complete: count_png(&path.join("hd").join("SHEETS")) > 0
+                            && count_png(&path.join("hd").join("SPRITES")) >= SPR_FILES,
+                        model: if model.is_empty() { model_from_id(&id) } else { Some(model) },
                         files: count_files(&path.join("files")),
                         id,
                         path,
@@ -186,6 +205,9 @@ pub fn upscayl_models(bin: &Path) -> Vec<String> {
 
 pub const DEFAULT_MODEL: &str = "digital-art-4x";
 
+/// nombre de fichiers SPRITES\*.SPR du jeu (version française)
+pub const SPR_FILES: usize = 654;
+
 /// dossier des décors d'origine exportés en PNG : commence par « _ », donc ignoré par le jeu
 pub const EXPORT_DIR: &str = "_decors_originaux";
 
@@ -256,8 +278,8 @@ pub fn write_mod_ini(mod_dir: &Path, model: &str) {
     let _ = std::fs::write(
         p,
         format!(
-            "[mod]\nname=Décors HD (Upscayl, {model})\nauthor=créé par le launcher\n\
-             description=Décors du jeu agrandis ×4 avec Upscayl (Real-ESRGAN, modèle {model})\n"
+            "[mod]\nname=Pack HD (Upscayl, {model})\nauthor=créé par le launcher\nmodel={model}\n\
+             description=Images du jeu agrandies ×4 avec Upscayl (Real-ESRGAN, modèle {model})\n"
         ),
     );
 }

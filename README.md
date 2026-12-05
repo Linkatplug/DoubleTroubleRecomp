@@ -136,7 +136,7 @@ build\tucker.exe --son
 | `--echelle N` | taille de la fenêtre (défaut 3 : 960×720) |
 | `--plein` | démarre en plein écran |
 | `--filtre NOM` | `nearest`, `smooth`, `xbr` ou `crt` |
-| `--sans-mods`, `--sans-hd` | sans mods, sans décors HD |
+| `--sans-mods`, `--sans-hd` | sans mods, sans pack HD |
 | `-v` | journal détaillé |
 
 **F11** ou **Alt+Entrée** : plein écran. **F12** : menu des réglages. Toutes les options et

@@ -21,6 +21,8 @@ mods/
       LOC01.png            HD background for LOC01.PCX
       LOC03A.png           room in several pieces: one PNG per piece
       LOC03B.png
+      SHEETS/BUD_1.png     HD sprite sheet (characters, objects, cursor)
+      SPRITES/A01_04.png   HD sprites of an SPR file
   voix_fr/
     files/
       SPEECH/SAM0001.WAV   replaces the game file with the same path
@@ -29,7 +31,7 @@ mods/
 - `files/`: each file replaces the game file with the same relative path. Case does not matter. Any
   file the game opens for reading can be replaced: images, sounds, texts, etc.
 - `hd/`: HD images of the backgrounds (see below). The name is that of the original PCX, with the
-  `.png` extension.
+  `.png` extension. `hd/SHEETS/` and `hd/SPRITES/`: HD sprites (see "HD sprites").
 - Mods are applied in alphabetical order of their folder name. For the same file, **the last one
   wins**. Prefix them, for example `10_`, `20_`, to set the order.
 - A folder whose name starts with `_` or `.` is ignored, which lets you set a mod aside.
@@ -58,8 +60,9 @@ description=Backgrounds upscaled ×4 with Real-ESRGAN
 ## HD pack
 
 The HD pack replaces the game's **backgrounds** on screen with high-definition images, at any
-resolution. The game keeps running at 320×200: characters, animated objects, cursor, action panel and
-texts remain the game's own and are laid over the HD background.
+resolution, and, if the pack provides them, the **sprites**: characters, animated objects, cursor (see
+"HD sprites"). The game keeps running at 320×200: the action panel, the texts and whatever the pack
+does not provide remain the game's own and are laid on top.
 
 ### How it works
 
@@ -74,8 +77,10 @@ texts remain the game's own and are laid over the HD background.
 
 The engine needs no knowledge of the game, and an incomplete pack works: a background without a PNG
 stays at 320×200. The `nearest`, `smooth` and `xbr` filters apply to the game layer. The `crt` filter
-shows the original picture, without the HD pack. The "Décors HD (mods)" (HD backgrounds) option of the
-F12 menu (key `hd_pack`) turns the pack on or off during play.
+shows the original picture, without the HD pack. In the F12 menu, "Pack HD (mods)" (key `hd_pack`) turns
+the whole pack on or off during play; below it, "Décors HD" (HD backgrounds, `hd_decors`) and
+"Personnages et objets HD" (HD characters and objects, `hd_sprites`) turn off only part of it, for
+example to keep the HD backgrounds with the original sprites.
 
 ### Rules for the images
 
@@ -88,7 +93,7 @@ F12 menu (key `hd_pack`) turns the pack on or off during play.
   replaced PCX: a mod that redraws a background must also provide its HD PNG, or be used without the HD
   pack.
 - The areas where the game draws animated objects with their own background (clock, lamp…) stay in low
-  resolution: the game draws there itself.
+  resolution without HD sprites: the game draws there itself.
 
 ### Creating a pack with Upscayl
 
@@ -117,11 +122,63 @@ This command exports the backgrounds as 320×200 PNGs. Upscale them with the too
 `--echelle 2` or `--echelle 4` (scale) directly produces a Scale2x upscale, without blur, to try a pack
 right away. `--motif` (pattern) selects the files (default `LOC*`).
 
+## HD sprites
+
+Sprites (characters, objects, cursor) are drawn by the game from two kinds of images, which the engine
+recognises at drawing time:
+
+- the **PCX sheets** cut up by the game (`BUD_1.PCX` to `BUD_6.PCX` for Bud, `SCROBJ*.PCX` for the
+  room objects, `POINTER.PCX` for the cursor…): HD image `hd/SHEETS/NAME.png`, same framing as the
+  320×200 sheet (1280×800 for ×4);
+- the **SPR files** (animations of the other characters, `A01_04.SPR`…): their frames are laid out in a
+  sheet whose layout is set by the engine, `hd/SPRITES/NAME.png` (and `NAME_P1.png`, `NAME_P2.png`… if
+  it spills over a 1024×1024 page). Only `hd_export.py` knows how to produce this layout.
+
+### How it works
+
+1. Each sprite drawn by the game is recorded with its sheet and its original rectangle.
+2. On each frame, the engine looks, pixel by pixel, for the last sprite still visible: whatever was
+   drawn on top afterwards (foreground, another sprite, text) stays the game's.
+3. The HD sprite is drawn over the HD background in place of the original sprite. Its colours follow
+   the game's palette at that moment: the object sheets serve every room of a part, each with its own
+   palette, and fades change the palette. The difference between the export palette and the game
+   palette is corrected per original index, and smoothed over the HD image.
+4. An object drawn with its own background (opaque rectangle) gives back to the HD background the part
+   of that background that has the colour of the original background.
+5. HD images are read and compressed (DXT5) by a loading thread: a sprite that appears is drawn in low
+   resolution while it loads (a few tens of milliseconds), without stutter. The least recently seen
+   sheets are freed beyond 48 MB of textures.
+
+A sprite without an HD image stays as the game drew it. An HD image whose size does not match the
+export (other layout) is ignored, with an "à réexporter" (re-export) message in the log.
+
+### Creating the HD sprites
+
+```
+python tools/hd_export.py ..\extracted\iso\TUCKER mods\hd_upscayl\hd --sans-decors --planches --sprites --upscayl
+```
+
+- `--planches [PATTERN]` (sheets) exports the PCX sheets into `SHEETS/`. Default pattern:
+  `BUD_*,BUDL00_*,PEG_*,MAC_*,SCROBJ*,PANOBJS*,POINTER,CHARSET*,CHAR2,CLIO*,COGS*`.
+- `--sprites [PATTERN]` exports the SPR files into `SPRITES/` (all by default).
+- `--sans-decors` (no backgrounds) does not export the backgrounds (already done).
+- Transparent pixels are exported with the colour of their neighbours, so that upscaling does not
+  create a dark fringe; the alpha channel keeps the transparency.
+- Requires `numpy` (`pip install numpy`).
+- **Use the same Upscayl model as for the backgrounds**, in the same mod: two different models do not
+  upscale colours the same way, and the objects' background would show as a rectangle over the
+  background.
+- The object sheets have their own palette, different from the rooms': upscaling is done with this
+  palette, then corrected in game. The result is faithful for the colours, a little less so for the
+  outlines of objects whose palette differs a lot.
+
 ## For the launcher
 
 - Listing the mods: subfolders of `mods/` whose name starts with neither `_` nor `.`, with `mod.ini` for
   the displayed name. A mod has HD backgrounds if it contains `hd/*.png`.
 - Enabling or disabling a mod: write the list into `[mods] disabled` in `settings.ini`. The list is
   taken into account on the next launch.
-- HD pack on/off: `[display] hd_pack` key, also adjustable in game (F12).
+- HD pack on/off: `[display] hd_pack` key, also adjustable in game (F12). Sub-settings: `hd_decors`
+  (HD backgrounds) and `hd_sprites` (HD characters and objects), no effect if `hd_pack=0`.
+- A mod has HD sprites if it contains `hd/SHEETS/*.png` or `hd/SPRITES/*.png`.
 - Options for a single session: `--mods FOLDER`, `--sans-mods`, `--sans-hd`.

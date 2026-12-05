@@ -612,6 +612,9 @@ struct App {
     upscayl_models: Vec<String>,
     upscayl_model: String,
     new_mod_name: String,
+    /// contenu du pack HD à créer
+    pack_decors: bool,
+    pack_sprites: bool,
     mod_msg: Option<(bool, String)>,
     /// dossier à ouvrir quand la tâche en cours réussit
     open_after: Option<PathBuf>,
@@ -676,6 +679,8 @@ impl App {
             upscayl_models: Vec::new(),
             upscayl_model: mods::DEFAULT_MODEL.to_string(),
             new_mod_name: String::new(),
+            pack_decors: true,
+            pack_sprites: true,
             mod_msg: None,
             open_after: None,
             art: Art::default(),
@@ -750,9 +755,9 @@ impl App {
         self.art.hd_key.clear();
     }
 
-    /// décors HD à charger : mods actifs et décors HD activés
+    /// décors HD à charger : mods actifs, pack HD et décors HD activés
     fn hd_active(&self) -> bool {
-        self.gs.mods_enabled && self.gs.hd_pack
+        self.gs.mods_enabled && self.gs.hd_pack && self.gs.hd_decors
     }
 
     /// visibles en jeu : le filtre CRT affiche toujours les décors d'origine
@@ -799,17 +804,27 @@ impl App {
             .collect();
     }
 
-    fn create_hd_pack(&mut self) {
+    /// crée ou complète un pack Upscayl : décors et/ou sprites (planches PCX + fichiers SPR), avec un seul
+    /// modèle pour tout le pack (deux modèles n'agrandissent pas les couleurs pareil : voir docs/MODS.md)
+    fn create_hd_pack(&mut self, target: Option<PathBuf>, model: String, decors: bool, sprites: bool) {
         let (Some(game), Some(mdir)) = (self.checks.game_dir.clone(), self.mods_dir()) else { return };
-        let id = mods::pack_id(&self.upscayl_model);
-        let target = mdir.join(&id);
-        mods::write_mod_ini(&target, &self.upscayl_model);
+        if !decors && !sprites {
+            return;
+        }
+        let target = target.unwrap_or_else(|| mdir.join(mods::pack_id(&model)));
+        mods::write_mod_ini(&target, &model);
         let mut cmd = format!(
-            "python -I tools\\hd_export.py \"{}\" \"{}\" --upscayl {}",
+            "python -I tools\\hd_export.py \"{}\" \"{}\"",
             game.display(),
-            target.join("hd").display(),
-            self.upscayl_model
+            target.join("hd").display()
         );
+        if !decors {
+            cmd.push_str(" --sans-decors");
+        }
+        if sprites {
+            cmd.push_str(" --planches --sprites");
+        }
+        cmd.push_str(&format!(" --upscayl {model}"));
         if let Some(bin) = &self.upscayl {
             cmd.push_str(&format!(" --upscayl-bin \"{}\"", bin.display()));
         }
@@ -825,6 +840,7 @@ impl App {
         let mut open_dir = false;
         let mut refresh = false;
         let mut create = false;
+        let mut add_sprites: Option<(PathBuf, String)> = None;
         let mut export = false;
         let mut new_mod = false;
         card(ui, |ui| {
@@ -833,7 +849,14 @@ impl App {
                 ui.horizontal_wrapped(|ui| {
                     ui.checkbox(&mut self.gs.mods_enabled, tr("Activer les mods", "Enable mods"));
                     ui.add_enabled_ui(self.gs.mods_enabled, |ui| {
-                        ui.checkbox(&mut self.gs.hd_pack, tr("Décors HD", "HD backgrounds"));
+                        ui.checkbox(&mut self.gs.hd_pack, tr("Pack HD", "HD pack"));
+                    });
+                });
+                ui.horizontal_wrapped(|ui| {
+                    ui.add_space(24.0);
+                    ui.add_enabled_ui(self.gs.mods_enabled && self.gs.hd_pack, |ui| {
+                        ui.checkbox(&mut self.gs.hd_decors, tr("Décors", "Backgrounds"));
+                        ui.checkbox(&mut self.gs.hd_sprites, tr("Personnages et objets", "Characters and objects"));
                     });
                 });
                 if self.gs.filter == 3 && self.gs.hd_pack {
@@ -855,6 +878,29 @@ impl App {
                             }
                             if m.hd_images > 0 {
                                 ui.label(RichText::new(format!("HD · {} {}", m.hd_images, tr("décors", "backgrounds"))).color(ACCENT).small());
+                            }
+                            if m.hd_sprites > 0 {
+                                ui.label(RichText::new(format!("{} {}", m.hd_sprites, tr("sprites", "sprites"))).color(ACCENT).small());
+                            }
+                            // pack de décors sans sprites (ou incomplet) : les créer avec le même modèle
+                            if let (Some(model), true, true) = (&m.model, m.hd_images > 0 && !m.hd_sprites_complete, self.upscayl.is_some()) {
+                                let label = match (m.hd_sprites, en) {
+                                    (0, false) => "+ sprites HD",
+                                    (0, true) => "+ HD sprites",
+                                    (_, false) => "Compléter les sprites HD",
+                                    (_, true) => "Complete the HD sprites",
+                                };
+                                if ui
+                                    .add_enabled(can_create, egui::Button::new(label).small())
+                                    .on_hover_text(if en {
+                                        format!("Creates the characters, objects and cursor in HD with the same model as the backgrounds ({model}). Takes a while.")
+                                    } else {
+                                        format!("Crée les personnages, objets et curseur en HD avec le même modèle que les décors ({model}). Prend du temps.")
+                                    })
+                                    .clicked()
+                                {
+                                    add_sprites = Some((m.path.clone(), model.clone()));
+                                }
                             }
                             if m.files > 0 {
                                 ui.label(RichText::new(format!("{} {}", m.files, tr("fichiers", "files"))).color(OK).small());
@@ -888,13 +934,19 @@ impl App {
                                     ui.selectable_value(&mut self.upscayl_model, m.clone(), m);
                                 }
                             });
-                        if ui.add_enabled(can_create, egui::Button::new(tr("Créer le pack", "Create pack"))).clicked() {
+                        ui.checkbox(&mut self.pack_decors, tr("Décors", "Backgrounds"));
+                        ui.checkbox(&mut self.pack_sprites, tr("Personnages et objets", "Characters and objects"));
+                        let some = self.pack_decors || self.pack_sprites;
+                        if ui.add_enabled(can_create && some, egui::Button::new(tr("Créer le pack", "Create pack"))).clicked() {
                             create = true;
                         }
                     });
                     ui.label(RichText::new(format!(
                         "{} mods\\{}",
-                        tr("122 décors agrandis ×4, quelques secondes à quelques minutes. Dossier :", "122 backgrounds upscaled ×4, seconds to minutes. Folder:"),
+                        tr(
+                            "Tout le pack avec le même modèle. Décors : 122 images, quelques minutes ; personnages et objets : plusieurs milliers d'images, nettement plus long. Dossier :",
+                            "The whole pack with one model. Backgrounds: 122 images, a few minutes; characters and objects: thousands of images, much longer. Folder:"
+                        ),
                         mods::pack_id(&self.upscayl_model)
                     )).weak().small());
                 } else {
@@ -949,7 +1001,7 @@ impl App {
                 }
             });
             if running {
-                ui.label(RichText::new(tr("En jeu : « Décors HD » se change aussi avec F12.", "In game: toggle « HD backgrounds » with F12.")).weak());
+                ui.label(RichText::new(tr("En jeu : le pack HD se règle aussi avec F12.", "In game: the HD pack can also be set with F12.")).weak());
             }
         });
         if open_dir {
@@ -961,7 +1013,10 @@ impl App {
             self.reload_mods();
         }
         if create {
-            self.create_hd_pack();
+            self.create_hd_pack(None, self.upscayl_model.clone(), self.pack_decors, self.pack_sprites);
+        }
+        if let Some((path, model)) = add_sprites {
+            self.create_hd_pack(Some(path), model, false, true);
         }
         if export {
             self.export_originals();

@@ -58,7 +58,7 @@ défaut sauf mention contraire.
 | **Python 3.12** | Lance le traducteur x86 → C (`tools/recomp.py`). | [python.org/downloads](https://www.python.org/downloads/) |
 | **Rust** | Pour compiler le launcher. | [rustup.rs](https://rustup.rs/) (`rustup-init.exe`) |
 | **Git** *(facultatif)* | Pour récupérer le projet et le mettre à jour. | [git-scm.com](https://git-scm.com/download/win) |
-| **Upscayl** *(facultatif)* | Pour créer le pack HD des décors en un clic. Pas fourni avec le projet : installez-le si vous voulez le pack HD ([détails](TEXTURES.md#1-installer-upscayl)). | [upscayl.org](https://upscayl.org) |
+| **Upscayl** *(facultatif)* | Pour créer le pack HD (décors, personnages et objets) en un clic. Pas fourni avec le projet : installez-le si vous voulez le pack HD ([détails](TEXTURES.md#1-installer-upscayl)). | [upscayl.org](https://upscayl.org) |
 
 Points d'attention :
 
@@ -220,7 +220,7 @@ Options principales (liste complète dans [SETTINGS.md](SETTINGS.md)) :
 | `--charger N` | démarre sur la sauvegarde `SAVEGM.N` (selon la version du moteur, voir section 11) |
 | `--plein`, `--fenetre`, `--echelle N` | plein écran, fenêtre, taille ×N |
 | `--filtre nearest\|smooth\|xbr\|crt` | filtre d'image |
-| `--sans-mods`, `--sans-hd` | sans mods, sans décors HD |
+| `--sans-mods`, `--sans-hd` | sans mods, sans pack HD |
 | `-v` | journal détaillé |
 
 Les options d'affichage ne valent que pour la session ; les réglages durables sont dans
@@ -230,7 +230,7 @@ Les options d'affichage ne valent que pour la session ; les réglages durables s
 
 | Touche | Effet |
 |---|---|
-| **F12** | menu des réglages : volumes, plein écran, taille, filtre, 4:3, synchro, décors HD, « Quitter le jeu » |
+| **F12** | menu des réglages : volumes, plein écran, taille, filtre, 4:3, synchro, pack HD (décors, personnages et objets), « Quitter le jeu » |
 | **Échap** | ferme le menu F12 (sinon, touche du jeu d'origine) |
 | **F11** ou **Alt+Entrée** | plein écran / fenêtre |
 | Souris | comme dans le jeu d'origine : verbes en bas, clic pour agir |
@@ -263,8 +263,9 @@ Le jeu calcule toujours son image en 320×200, puis la carte graphique l'agrandi
 > 🎨 **Tutoriel complet : [Textures HD](TEXTURES.md)** : installer Upscayl, exporter les décors,
 > les agrandir avec l'outil de votre choix, les retoucher à la main, dépannage.
 
-Le pack HD remplace à l'écran les décors des pièces (320×200) par des images haute définition. Les
-personnages, objets, textes et le curseur restent ceux du jeu, posés par-dessus. Les images sont
+Le pack HD remplace à l'écran les décors des pièces (320×200) par des images haute définition, et, si
+le pack les contient, Bud, les personnages, les objets et le curseur ([sprites HD](TEXTURES.md#i-personnages-et-objets-hd-sprites)).
+Les textes et le panneau d'actions restent ceux du jeu. Les images sont
 créées **sur votre PC à partir de votre copie** : rien n'est téléchargé ni distribué.
 
 <p align="center"><img src="images/launcher-fr-carte-mods.jpg" alt="Carte Mods et décors HD" width="900"></p>
@@ -274,9 +275,13 @@ créées **sur votre PC à partir de votre copie** : rien n'est téléchargé ni
 1. Installez [Upscayl](https://upscayl.org) ([pas à pas](TEXTURES.md#1-installer-upscayl)). Tant
    qu'il manque, le launcher affiche un encadré jaune « Upscayl n'est pas installé ».
 2. Dans le launcher, carte **Mods et décors HD**, section « Créer un pack HD avec Upscayl » :
-   choisissez un modèle, puis **Créer le pack**. Les 122 décors sont agrandis ×4 en quelques
-   minutes, dans `mods\hd_upscayl` (ou `mods\hd_upscayl_<modèle>`).
-3. Vérifiez que **Activer les mods** et **Décors HD** sont cochés, puis jouez.
+   choisissez un modèle, gardez **Décors** et **Personnages et objets** cochés, puis **Créer le pack**.
+   Les 122 décors sont agrandis ×4 en quelques minutes ; les personnages et objets (plusieurs
+   milliers d'images) prennent nettement plus longtemps. Le tout va dans `mods\hd_upscayl` (ou
+   `mods\hd_upscayl_<modèle>`), avec **un seul modèle pour tout le pack**.
+   Pour un pack de décors déjà fait : bouton **+ sprites HD** sur sa ligne.
+3. Vérifiez que **Activer les mods**, **Pack HD**, **Décors** et **Personnages et objets** sont
+   cochés, puis jouez. Chaque case se coupe à part, aussi en jeu avec F12.
 
 Les modèles donnent des rendus différents ; vous pouvez en créer plusieurs et basculer avec les
 cases de chaque mod :
@@ -318,7 +323,7 @@ Un mod est un dossier dans `mods\` à la racine du projet :
 mods\
   mon_mod\
     mod.ini        nom, auteur, description (affichés par le launcher)
-    hd\            décors HD (LOC01.png…)
+    hd\            décors HD (LOC01.png…), sprites HD (SHEETS\, SPRITES\)
     files\         fichiers du jeu remplacés (même nom et même chemin que sur le CD)
 ```
 
@@ -326,7 +331,7 @@ mods\
   Préfixez par `10_`, `20_` pour fixer l'ordre.
 - Un dossier qui commence par `_` ou `.` est ignoré.
 - Dans le launcher, chaque mod a sa case ; **Activer les mods** les coupe tous. Les changements de
-  mods prennent effet au lancement suivant ; « Décors HD » se change aussi en jeu avec F12.
+  mods prennent effet au lancement suivant ; le pack HD se règle aussi en jeu avec F12.
 
 `mod.ini` :
 
@@ -401,7 +406,7 @@ Feuille de route : [ROADMAP.md](ROADMAP.md).
 | **Pas de son** | Cochez **Son** dans le launcher (option `--son`) et vérifiez les volumes (F12). |
 | **Écran noir ou le jeu ne s'ouvre pas** | Mettez à jour le pilote graphique (OpenGL 3.3 requis). Cochez **Journal détaillé** et relancez : le journal du launcher montre la cause. |
 | **« jeu terminé, code 0 »** | C'est une sortie normale (vous avez quitté le jeu). |
-| **Pas de décors HD** | Vérifiez **Activer les mods**, **Décors HD** et la case du mod ; le filtre **CRT** affiche toujours les décors d'origine. |
+| **Pas de décors HD** | Vérifiez **Activer les mods**, **Pack HD**, **Décors** et la case du mod ; le filtre **CRT** affiche toujours les décors d'origine. |
 | **Image trop petite / trop grande** | Taille de la fenêtre dans le launcher ou F12, ou plein écran (F11). |
 | **Réglages bizarres** | Supprimez `%APPDATA%\DoubleTroubleRecomp\settings.ini` : le jeu repart des valeurs par défaut. |
 

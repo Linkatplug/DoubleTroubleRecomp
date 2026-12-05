@@ -58,7 +58,7 @@ otherwise.
 | **Python 3.12** | Runs the x86 → C translator (`tools/recomp.py`). | [python.org/downloads](https://www.python.org/downloads/) |
 | **Rust** | Builds the launcher. | [rustup.rs](https://rustup.rs/) (`rustup-init.exe`) |
 | **Git** *(optional)* | To get the project and update it. | [git-scm.com](https://git-scm.com/download/win) |
-| **Upscayl** *(optional)* | To create the HD background pack in one click. Not bundled with the project: install it if you want the HD pack ([details](TEXTURES.en.md#1-install-upscayl)). | [upscayl.org](https://upscayl.org) |
+| **Upscayl** *(optional)* | To create the HD pack (backgrounds, characters and objects) in one click. Not bundled with the project: install it if you want the HD pack ([details](TEXTURES.en.md#1-install-upscayl)). | [upscayl.org](https://upscayl.org) |
 
 Watch out for:
 
@@ -215,7 +215,7 @@ Main options (the option names are French; full list in [SETTINGS.en.md](SETTING
 | `--charger N` | starts on save `SAVEGM.N` (depending on the engine version, see section 11) |
 | `--plein`, `--fenetre`, `--echelle N` | full screen, window, ×N size |
 | `--filtre nearest\|smooth\|xbr\|crt` | picture filter |
-| `--sans-mods`, `--sans-hd` | no mods, no HD backgrounds |
+| `--sans-mods`, `--sans-hd` | no mods, no HD pack |
 | `-v` | verbose log |
 
 Display options only apply to the session; lasting settings live in `settings.ini`.
@@ -224,7 +224,7 @@ Display options only apply to the session; lasting settings live in `settings.in
 
 | Key | Effect |
 |---|---|
-| **F12** | settings menu: volumes, full screen, size, filter, 4:3, sync, HD backgrounds, quit the game |
+| **F12** | settings menu: volumes, full screen, size, filter, 4:3, sync, HD pack (backgrounds, characters and objects), quit the game |
 | **Esc** | closes the F12 menu (otherwise, the original game's key) |
 | **F11** or **Alt+Enter** | full screen / window |
 | Mouse | as in the original game: verbs at the bottom, click to act |
@@ -257,8 +257,9 @@ The game always draws its picture at 320×200; the graphics card then scales it 
 > 🎨 **Full tutorial: [HD textures](TEXTURES.en.md)**: install Upscayl, export the backgrounds,
 > upscale them with the tool of your choice, retouch them by hand, troubleshooting.
 
-The HD pack replaces the room backgrounds (320×200) on screen with high-definition pictures.
-Characters, objects, texts and the cursor stay the game's own, drawn on top. The pictures are made
+The HD pack replaces the room backgrounds (320×200) on screen with high-definition pictures, and, if
+the pack has them, Bud, the characters, the objects and the cursor ([HD sprites](TEXTURES.en.md#i-hd-characters-and-objects-sprites)).
+Texts and the action panel stay the game's own. The pictures are made
 **on your PC from your copy**: nothing is downloaded or distributed.
 
 <p align="center"><img src="images/launcher-en-carte-mods.jpg" alt="Mods & HD backgrounds card" width="900"></p>
@@ -268,9 +269,13 @@ Characters, objects, texts and the cursor stay the game's own, drawn on top. The
 1. Install [Upscayl](https://upscayl.org) ([step by step](TEXTURES.en.md#1-install-upscayl)). While
    it's missing, the launcher shows a yellow "Upscayl is not installed" box.
 2. In the launcher, **Mods & HD backgrounds** card, "Create an HD pack with Upscayl": pick a model,
-   then **Create pack**. The 122 backgrounds are upscaled ×4 in a few minutes, into
-   `mods\hd_upscayl` (or `mods\hd_upscayl_<model>`).
-3. Make sure **Enable mods** and **HD backgrounds** are ticked, then play.
+   keep **Backgrounds** and **Characters and objects** ticked, then **Create pack**. The 122
+   backgrounds are upscaled ×4 in a few minutes; the characters and objects (several thousand
+   images) take much longer. Everything goes into `mods\hd_upscayl` (or `mods\hd_upscayl_<model>`),
+   with **one model for the whole pack**. For an existing background pack: **+ HD sprites** button
+   on its line.
+3. Make sure **Enable mods**, **HD pack**, **Backgrounds** and **Characters and objects** are ticked,
+   then play. Each box can be turned off separately, in game too with F12.
 
 Models give different looks; you can create several and switch with each mod's checkbox:
 
@@ -311,7 +316,7 @@ A mod is a folder in `mods\` at the project root:
 mods\
   my_mod\
     mod.ini        name, author, description (shown by the launcher)
-    hd\            HD backgrounds (LOC01.png…)
+    hd\            HD backgrounds (LOC01.png…), HD sprites (SHEETS\, SPRITES\)
     files\         replaced game files (same name and path as on the CD)
 ```
 
@@ -319,7 +324,7 @@ mods\
   to set the order.
 - A folder whose name starts with `_` or `.` is ignored.
 - In the launcher, each mod has its checkbox; **Enable mods** turns them all off. Mod changes take
-  effect at the next launch; "HD backgrounds" can also be toggled in game with F12.
+  effect at the next launch; the HD pack can also be set in game with F12.
 
 `mod.ini`:
 
@@ -390,7 +395,7 @@ Roadmap: [ROADMAP.en.md](ROADMAP.en.md).
 | **No sound** | Tick **Sound** in the launcher (`--son` option) and check the volumes (F12). |
 | **Black screen or the game does not open** | Update the graphics driver (OpenGL 3.3 required). Tick **Verbose log** and relaunch: the launcher log shows the cause. |
 | **"game exited, code 0"** | That is a normal exit (you quit the game). |
-| **No HD backgrounds** | Check **Enable mods**, **HD backgrounds** and the mod's checkbox; the **CRT** filter always shows the original backgrounds. |
+| **No HD backgrounds** | Check **Enable mods**, **HD pack**, **Backgrounds** and the mod's checkbox; the **CRT** filter always shows the original backgrounds. |
 | **Picture too small / too big** | Window size in the launcher or F12, or full screen (F11). |
 | **Odd settings** | Delete `%APPDATA%\DoubleTroubleRecomp\settings.ini`: the game starts again from the defaults. |
 

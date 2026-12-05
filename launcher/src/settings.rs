@@ -14,7 +14,10 @@ pub struct GameSettings {
     pub filter: usize,
     pub aspect_43: bool,
     pub vsync: bool,
+    /// interrupteur général du pack HD ; hd_decors / hd_sprites en coupent une partie
     pub hd_pack: bool,
+    pub hd_decors: bool,
+    pub hd_sprites: bool,
     pub vol: [u32; 4],
     pub mods_enabled: bool,
     /// dossier des mods ; vide = détection automatique par le jeu
@@ -33,6 +36,8 @@ impl Default for GameSettings {
             aspect_43: true,
             vsync: false,
             hd_pack: true,
+            hd_decors: true,
+            hd_sprites: true,
             vol: [100; 4],
             mods_enabled: true,
             mods_dir: String::new(),
@@ -98,6 +103,8 @@ impl GameSettings {
                 ("display", "aspect_43") => s.aspect_43 = parse_bool(v).unwrap_or(s.aspect_43),
                 ("display", "vsync") => s.vsync = parse_bool(v).unwrap_or(s.vsync),
                 ("display", "hd_pack") => s.hd_pack = parse_bool(v).unwrap_or(s.hd_pack),
+                ("display", "hd_decors") => s.hd_decors = parse_bool(v).unwrap_or(s.hd_decors),
+                ("display", "hd_sprites") => s.hd_sprites = parse_bool(v).unwrap_or(s.hd_sprites),
                 ("mods", "enabled") => s.mods_enabled = parse_bool(v).unwrap_or(s.mods_enabled),
                 ("mods", "dir") => s.mods_dir = v.to_string(),
                 ("mods", "disabled") => {
@@ -123,6 +130,8 @@ impl GameSettings {
             ("display", "aspect_43", b(self.aspect_43)),
             ("display", "vsync", b(self.vsync)),
             ("display", "hd_pack", b(self.hd_pack)),
+            ("display", "hd_decors", b(self.hd_decors)),
+            ("display", "hd_sprites", b(self.hd_sprites)),
         ];
         for (i, k) in VOLUMES.iter().enumerate() {
             e.push(("audio", k, self.vol[i].to_string()));
