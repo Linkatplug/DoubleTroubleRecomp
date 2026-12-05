@@ -16,6 +16,19 @@ fn mci(cmd: &str) -> u32 {
     unsafe { mciSendStringW(w.as_ptr(), std::ptr::null_mut(), 0, 0) }
 }
 
+/// réponse texte d'une commande MCI (status…)
+fn mci_query(cmd: &str) -> String {
+    let w: Vec<u16> = cmd.encode_utf16().chain(std::iter::once(0)).collect();
+    let mut buf = [0u16; 64];
+    // SAFETY : chaîne terminée par 0, tampon de 64 caractères annoncé tel quel
+    let r = unsafe { mciSendStringW(w.as_ptr(), buf.as_mut_ptr(), buf.len() as u32, 0) };
+    if r != 0 {
+        return String::new();
+    }
+    let n = buf.iter().position(|&c| c == 0).unwrap_or(buf.len());
+    String::from_utf16_lossy(&buf[..n])
+}
+
 const ALIAS: &str = "dtr_music";
 
 /// (étiquette, nom de fichier, contenu) : 0 = VF, 1 = VUS
@@ -30,11 +43,13 @@ pub struct Player {
     /// volume en %, 0 à 100
     pub volume: u32,
     open: bool,
+    /// dernière vérification de fin de morceau
+    checked: Option<std::time::Instant>,
 }
 
 impl Player {
     pub fn new(track: usize, volume: u32) -> Self {
-        Self { track: track.min(TRACKS.len() - 1), playing: false, volume: volume.min(100), open: false }
+        Self { track: track.min(TRACKS.len() - 1), playing: false, volume: volume.min(100), open: false, checked: None }
     }
 
     /// MCI compte de 0 à 1000
@@ -70,11 +85,31 @@ impl Player {
         self.open
     }
 
-    /// lecture en boucle, reprise là où la pause l'a laissée
+    /// lecture, reprise là où la pause l'a laissée ; à la fin du morceau, `tick` passe à l'autre version
     pub fn play(&mut self) {
         if self.ensure_open() {
-            self.playing = mci(&format!("play {ALIAS} repeat")) == 0;
+            self.playing = mci(&format!("play {ALIAS}")) == 0;
         }
+    }
+
+    /// à appeler à chaque image : une fois par seconde, regarde si le morceau est fini et enchaîne alors
+    /// sur l'autre version (VF, VUS, VF…). Renvoie vrai si le morceau a changé.
+    pub fn tick(&mut self) -> bool {
+        if !self.playing || !self.open {
+            return false;
+        }
+        let now = std::time::Instant::now();
+        if self.checked.is_some_and(|t| now.duration_since(t).as_millis() < 1000) {
+            return false;
+        }
+        self.checked = Some(now);
+        if mci_query(&format!("status {ALIAS} mode")) != "stopped" {
+            return false;
+        }
+        self.close();
+        self.track = (self.track + 1) % TRACKS.len();
+        self.play();
+        true
     }
 
     pub fn pause(&mut self) {

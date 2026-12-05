@@ -66,6 +66,8 @@ struct Config {
     music_mute: bool,
     /// volume de la musique, en %
     music_volume: u32,
+    /// taille de l'interface en % ; 0 = automatique (suit la taille de la fenêtre)
+    ui_scale: u32,
 }
 
 impl Default for Config {
@@ -86,6 +88,7 @@ impl Default for Config {
             preview_compare: false,
             music_mute: false,
             music_volume: 75,
+            ui_scale: 0,
         }
     }
 }
@@ -117,6 +120,7 @@ impl Config {
                 "preview_zoom" => c.preview_zoom = b,
                 "preview_compare" => c.preview_compare = b,
                 "music_mute" => c.music_mute = b,
+                "ui_scale" => c.ui_scale = v.parse::<u32>().unwrap_or(0).min(300),
                 "music_volume" => c.music_volume = v.parse::<u32>().unwrap_or(75).min(100),
                 _ => {}
             }
@@ -132,7 +136,7 @@ impl Config {
         let b = |x: bool| if x { "1" } else { "0" };
         let text = format!(
             "lang={}\ngame_path={}\ninstall_dir={}\nsound={}\nskip_intro={}\nresume={}\nresume_slot={}\nverbose={}\n\
-             window_width={}\nwindow_height={}\nmaximized={}\npreview_zoom={}\npreview_compare={}\nmusic_mute={}\nmusic_volume={}\n",
+             window_width={}\nwindow_height={}\nmaximized={}\npreview_zoom={}\npreview_compare={}\nmusic_mute={}\nmusic_volume={}\nui_scale={}\n",
             if self.lang == Lang::En { "en" } else { "fr" },
             self.game_path,
             self.install_dir,
@@ -147,7 +151,8 @@ impl Config {
             b(self.preview_zoom),
             b(self.preview_compare),
             b(self.music_mute),
-            self.music_volume
+            self.music_volume,
+            self.ui_scale
         );
         let _ = std::fs::write(f, text);
     }
@@ -706,6 +711,79 @@ pub fn stamp(t: std::time::SystemTime, file: bool) -> String {
     }
 }
 
+/// avancement d'une tâche, lu dans le journal : « > commande » à chaque étape, puis hd_export.py écrit
+/// « Upscayl (modèle) : N image(s) SOURCE -> DESTINATION » et « i/N » toutes les 25 images ; entre deux,
+/// on compte les images déjà écrites dans DESTINATION depuis le début du lot
+struct Progress {
+    step: usize,
+    steps: usize,
+    total: usize,
+    done: usize,
+    dst: Option<PathBuf>,
+    since: std::time::SystemTime,
+    started: std::time::Instant,
+    scanned: Option<std::time::Instant>,
+}
+
+impl Progress {
+    fn new(steps: usize) -> Self {
+        Self {
+            step: 0,
+            steps,
+            total: 0,
+            done: 0,
+            dst: None,
+            since: std::time::SystemTime::now(),
+            started: std::time::Instant::now(),
+            scanned: None,
+        }
+    }
+
+    fn line(&mut self, s: &str) {
+        let t = s.trim();
+        if s.starts_with("> ") {
+            self.step += 1;
+            self.total = 0;
+            self.done = 0;
+            self.dst = None;
+        } else if let Some(rest) = t.strip_prefix("Upscayl (") {
+            // « modèle) : N image(s) SRC -> DST »
+            let n = rest.split_once(") : ").and_then(|(_, r)| r.split_whitespace().next()).and_then(|n| n.parse().ok());
+            if let Some(n) = n {
+                self.total = n;
+                self.done = 0;
+                self.dst = rest.rsplit_once(" -> ").map(|(_, d)| PathBuf::from(d.trim()));
+                self.since = std::time::SystemTime::now() - std::time::Duration::from_secs(2);
+                self.started = std::time::Instant::now();
+            }
+        } else if let Some((a, b)) = t.split_once('/') {
+            if let (Ok(a), Ok(b)) = (a.parse::<usize>(), b.parse::<usize>()) {
+                if b == self.total {
+                    self.done = self.done.max(a);
+                }
+            }
+        }
+    }
+
+    /// une fois par seconde : images écrites depuis le début du lot
+    fn scan(&mut self) {
+        let Some(dst) = &self.dst else { return };
+        if self.scanned.is_some_and(|t| t.elapsed().as_millis() < 1000) {
+            return;
+        }
+        self.scanned = Some(std::time::Instant::now());
+        let n = std::fs::read_dir(dst)
+            .map(|rd| {
+                rd.flatten()
+                    .filter(|e| e.path().extension().is_some_and(|x| x.eq_ignore_ascii_case("png")))
+                    .filter(|e| e.metadata().and_then(|m| m.modified()).is_ok_and(|t| t >= self.since))
+                    .count()
+            })
+            .unwrap_or(0);
+        self.done = self.done.max(n);
+    }
+}
+
 struct App {
     root: Option<PathBuf>,
     cfg: Config,
@@ -748,6 +826,7 @@ struct App {
     /// musique du launcher ; `music_resume` : elle jouait quand le jeu a été lancé, elle reprend à sa fermeture
     player: music::Player,
     music_resume: bool,
+    progress: Option<Progress>,
     tx: Sender<Msg>,
     rx: Receiver<Msg>,
     ctx: egui::Context,
@@ -794,6 +873,16 @@ fn flag_button(ui: &mut egui::Ui, which: usize, selected: bool, tip: &str) -> eg
         egui::StrokeKind::Middle,
     );
     resp
+}
+
+/// tailles d'interface proposées, en % (0 = automatique)
+const UI_SCALES: [u32; 9] = [0, 80, 90, 100, 110, 125, 150, 175, 200];
+
+/// taille automatique : l'interface est dessinée pour une fenêtre d'environ 1350×720 points ; plus grande
+/// (plein écran en 1080p, 1440p…), tout grandit dans la même proportion au lieu de s'étaler en petit
+fn auto_zoom(w: f32, h: f32) -> f32 {
+    let z = (w / 1350.0).min(h / 720.0).clamp(1.0, 2.0);
+    (z * 20.0).round() / 20.0
 }
 
 /// parties d'un pack HD : (libellé, motif de hd_export.py --motif, nom court pour mod.ini, libellé anglais).
@@ -890,6 +979,7 @@ impl App {
             art: Art::default(),
             player,
             music_resume: false,
+            progress: None,
             tx,
             rx,
             ctx: cc.egui_ctx.clone(),
@@ -907,6 +997,23 @@ impl App {
         app.reload_mods();
         app.recheck();
         app
+    }
+
+    /// zoom de l'interface : réglé (Interface en haut à droite) ou automatique selon la taille de la fenêtre,
+    /// mesurée en points Windows (sans le zoom), pour ne pas dépendre du zoom lui-même
+    fn apply_zoom(&mut self, ctx: &egui::Context) {
+        let z = ctx.zoom_factor();
+        let target = if self.cfg.ui_scale == 0 {
+            match ctx.input(|i| i.viewport().inner_rect) {
+                Some(r) => auto_zoom(r.width() * z, r.height() * z),
+                None => z,
+            }
+        } else {
+            self.cfg.ui_scale as f32 / 100.0
+        };
+        if (target - z).abs() > 0.01 {
+            ctx.set_zoom_factor(target);
+        }
     }
 
     fn t(&self, fr: &'static str, en: &'static str) -> &'static str {
@@ -1250,6 +1357,10 @@ impl App {
                             stop = true;
                         }
                     });
+                    if matches!(self.busy, Busy::Task("hd")) {
+                        let w = ui.available_width();
+                        self.progress_bar(ui, w);
+                    }
                     let folder = if self.pack_same_model { mods::pack_id(&self.upscayl_model) } else { mods::MIXED_PACK.to_string() };
                     ui.label(RichText::new(format!(
                         "{} mods\\{folder}",
@@ -1755,6 +1866,7 @@ impl App {
         self.show_log = true;
         let ui = self.ui_handle();
         TASK_STOP.store(false, Ordering::SeqCst);
+        self.progress = Some(Progress::new(steps.len()));
         thread::spawn(move || {
             let ok = steps.iter().all(|s| !TASK_STOP.load(Ordering::SeqCst) && run_streamed(&ui, &root, s));
             let stopped = TASK_STOP.load(Ordering::SeqCst);
@@ -1894,6 +2006,9 @@ impl App {
         while let Ok(m) = self.rx.try_recv() {
             match m {
                 Msg::Log(s) => {
+                    if let Some(p) = &mut self.progress {
+                        p.line(&s);
+                    }
                     self.log.push(s);
                     if self.log.len() > MAX_LOG {
                         self.log.drain(..self.log.len() - MAX_LOG);
@@ -1917,6 +2032,7 @@ impl App {
                     self.recheck();
                 }
                 Msg::TaskDone { ok } => {
+                    self.progress = None;
                     self.last_ok = Some(ok);
                     self.busy = Busy::No;
                     if let Some(d) = self.open_after.take().filter(|_| ok) {
@@ -2052,6 +2168,22 @@ impl App {
             paint_flag(ui.painter(), r, if self.cfg.lang == Lang::En { 1 } else { 0 });
             ui.label(RichText::new("Language").strong());
         });
+        // taille de l'interface
+        let en = self.cfg.lang == Lang::En;
+        let sr = lr.translate(egui::vec2(0.0, 34.0));
+        ui.scope_builder(egui::UiBuilder::new().max_rect(sr).layout(egui::Layout::right_to_left(egui::Align::Center)), |ui| {
+            let name = |v: u32| if v == 0 { "Auto".to_string() } else { format!("{v} %") };
+            egui::ComboBox::from_id_salt("ui_scale").width(110.0).selected_text(name(self.cfg.ui_scale)).show_ui(ui, |ui| {
+                for v in UI_SCALES {
+                    ui.selectable_value(&mut self.cfg.ui_scale, v, name(v));
+                }
+            });
+            ui.label(RichText::new("Interface").strong()).on_hover_text(if en {
+                "Size of the launcher's text and buttons. Auto: follows the window size."
+            } else {
+                "Taille des textes et des boutons du launcher. Auto : suit la taille de la fenêtre."
+            });
+        });
         // changer de langue change aussi de version de la musique
         if self.cfg.lang != lang_before {
             self.player.set_track(if self.cfg.lang == Lang::En { 1 } else { 0 });
@@ -2059,7 +2191,25 @@ impl App {
     }
 
     fn status_bar(&mut self, ui: &mut egui::Ui) {
-        ui.horizontal(|ui| {
+        // lecteur de musique : centré dans la barre s'il y a la place entre les deux groupes, sinon sur sa
+        // propre ligne au-dessus (largeurs mesurées à l'image précédente)
+        let id_w = ui.scope_id().with("music_controls_w");
+        let id_fit = ui.scope_id().with("music_controls_fit");
+        let w = ui.ctx().data(|d| d.get_temp::<f32>(id_w)).unwrap_or(280.0);
+        let fits = ui.ctx().data(|d| d.get_temp::<bool>(id_fit)).unwrap_or(true);
+        let mut used = w;
+        if !fits {
+            ui.horizontal(|ui| {
+                ui.add_space(((ui.available_width() - w) / 2.0).max(0.0));
+                let x0 = ui.cursor().left();
+                self.music_controls(ui);
+                used = ui.min_rect().right() - x0;
+            });
+            ui.add_space(2.0);
+        }
+        let mut left_end = 0.0;
+        let mut right_start = 0.0;
+        let row = ui.horizontal(|ui| {
             let c = self.checks.clone();
             dot(ui, c.game_dir.is_some());
             ui.label(if c.game_dir.is_some() { self.t("Jeu trouvé", "Game found") } else { self.t("Jeu introuvable", "Game not found") });
@@ -2073,40 +2223,79 @@ impl App {
                 ui.label(RichText::new("•").weak());
                 ui.spinner();
                 ui.label(RichText::new(self.task_label(name)).color(ACCENT));
+                self.progress_bar(ui, 200.0);
                 if ui.small_button(self.t("Arrêter", "Stop")).on_hover_text(self.t("Arrête la tâche en cours", "Stops the running task")).clicked() {
                     self.stop_task();
                 }
             }
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                let log_label = if self.show_log { self.t("Masquer le journal", "Hide log") } else { self.t("Journal", "Log") };
-                if ui.button(log_label).clicked() {
-                    self.show_log = !self.show_log;
-                }
-                let open = self.config_open.unwrap_or(true);
-                let cfg_label = if open { self.t("Replier la configuration", "Collapse setup") } else { self.t("Configurer", "Setup") };
-                if ui.button(cfg_label).clicked() {
-                    self.config_open = Some(!open);
-                }
-                ui.add_space(10.0);
-                coffee_link(ui, self.cfg.lang == Lang::En);
-            });
+            left_end = ui.min_rect().right();
+            right_start = ui
+                .with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    let log_label = if self.show_log { self.t("Masquer le journal", "Hide log") } else { self.t("Journal", "Log") };
+                    if ui.button(log_label).clicked() {
+                        self.show_log = !self.show_log;
+                    }
+                    let open = self.config_open.unwrap_or(true);
+                    let cfg_label = if open { self.t("Replier la configuration", "Collapse setup") } else { self.t("Configurer", "Setup") };
+                    if ui.button(cfg_label).clicked() {
+                        self.config_open = Some(!open);
+                    }
+                    ui.add_space(10.0);
+                    coffee_link(ui, self.cfg.lang == Lang::En);
+                    ui.min_rect().left()
+                })
+                .inner;
         });
-        // lecteur de musique, centré dans la barre (largeur mesurée à l'image précédente)
-        let full = ui.max_rect();
-        let id = ui.scope_id().with("music_controls_w");
-        let w = ui.ctx().data(|d| d.get_temp::<f32>(id)).unwrap_or(280.0);
-        let r = Rect::from_center_size(full.center(), egui::vec2(w, full.height()));
-        let used = ui
-            .scope_builder(egui::UiBuilder::new().max_rect(r).layout(egui::Layout::left_to_right(egui::Align::Center)), |ui| {
-                self.music_controls(ui)
-            })
-            .response
-            .rect
-            .width();
-        if (used - w).abs() > 0.5 {
-            ui.ctx().data_mut(|d| d.insert_temp(id, used));
+        let gap = right_start - left_end;
+        if fits {
+            let full = row.response.rect;
+            let lo = left_end + 12.0 + w / 2.0;
+            let hi = right_start - 12.0 - w / 2.0;
+            let cx = if lo <= hi { full.center().x.clamp(lo, hi) } else { full.center().x };
+            let r = Rect::from_center_size(egui::pos2(cx, full.center().y), egui::vec2(w, full.height()));
+            used = ui
+                .scope_builder(egui::UiBuilder::new().max_rect(r).layout(egui::Layout::left_to_right(egui::Align::Center)), |ui| {
+                    self.music_controls(ui)
+                })
+                .response
+                .rect
+                .width();
+        }
+        // un peu de marge pour ne pas basculer d'une image à l'autre
+        let new_fits = if fits { gap >= used + 24.0 } else { gap >= used + 60.0 };
+        if (used - w).abs() > 0.5 || new_fits != fits {
+            ui.ctx().data_mut(|d| {
+                d.insert_temp(id_w, used);
+                d.insert_temp(id_fit, new_fits);
+            });
             ui.ctx().request_repaint();
         }
+    }
+
+    /// avancement de la tâche en cours (création du pack HD) : barre quand le nombre d'images est connu
+    fn progress_bar(&self, ui: &mut egui::Ui, width: f32) {
+        let Some(p) = &self.progress else { return };
+        let en = self.cfg.lang == Lang::En;
+        let step = if p.steps > 1 { format!("{} {}/{} · ", if en { "step" } else { "étape" }, p.step.max(1), p.steps) } else { String::new() };
+        if p.total == 0 {
+            ui.label(RichText::new(format!("{step}{}", if en { "preparing…" } else { "préparation…" })).weak());
+            return;
+        }
+        let done = p.done.min(p.total);
+        let mut text = format!("{step}{done} / {}", p.total);
+        if done >= 3 && done < p.total {
+            let left = p.started.elapsed().as_secs_f64() / done as f64 * (p.total - done) as f64;
+            let m = (left / 60.0).round() as u64;
+            text += &match (m, en) {
+                (0, false) => " · moins d'une minute".to_string(),
+                (0, true) => " · under a minute".to_string(),
+                (m, false) if m < 60 => format!(" · encore ≈ {m} min"),
+                (m, true) if m < 60 => format!(" · ≈ {m} min left"),
+                (m, false) => format!(" · encore ≈ {} h {:02}", m / 60, m % 60),
+                (m, true) => format!(" · ≈ {} h {:02} left", m / 60, m % 60),
+            };
+        }
+        ui.add(egui::ProgressBar::new(done as f32 / p.total as f32).desired_width(width).text(text));
     }
 
     /// lecture/pause (dessiné : ▶ n'existe pas dans la police), VF / VUS, muet au prochain démarrage
@@ -2485,6 +2674,15 @@ fn dunce(p: &Path) -> String {
 impl eframe::App for App {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         self.pump();
+        self.apply_zoom(ui.ctx());
+        if let Some(p) = &mut self.progress {
+            p.scan();
+        }
+        // fin du morceau : enchaîne sur l'autre version
+        self.player.tick();
+        if self.player.playing {
+            ui.ctx().request_repaint_after(std::time::Duration::from_millis(1000));
+        }
         // tâche en cours : 5 images/s pour le journal ; partie lancée : 1 par seconde suffit
         if self.busy != Busy::No {
             ui.ctx().request_repaint_after(std::time::Duration::from_millis(200));
@@ -2540,8 +2738,10 @@ impl eframe::App for App {
                 self.cfg.maximized = m;
             }
             if let (Some(r), Some(false)) = (rect, maxi) {
-                self.cfg.win_w = r.width().round() as u32;
-                self.cfg.win_h = r.height().round() as u32;
+                // en points Windows : la fenêtre en points egui rétrécit quand le zoom grandit
+                let z = self.ctx.zoom_factor();
+                self.cfg.win_w = (r.width() * z).round() as u32;
+                self.cfg.win_h = (r.height() * z).round() as u32;
             }
         }
         if self.cfg != self.saved {
