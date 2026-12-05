@@ -59,6 +59,10 @@ struct Config {
     win_w: u32,
     win_h: u32,
     maximized: bool,
+    /// coin haut gauche de la fenêtre, en pixels d'écran (le repère sûr avec plusieurs écrans d'échelles
+    /// différentes) ; None = position par défaut
+    win_x: Option<i32>,
+    win_y: Option<i32>,
     /// aperçu : zoom ×4 (sinon image entière), comparaison avec l'original
     preview_zoom: bool,
     preview_compare: bool,
@@ -84,6 +88,8 @@ impl Default for Config {
             win_w: 0,
             win_h: 0,
             maximized: false,
+            win_x: None,
+            win_y: None,
             preview_zoom: true,
             preview_compare: false,
             music_mute: false,
@@ -117,6 +123,8 @@ impl Config {
                 "window_width" => c.win_w = v.parse().unwrap_or(0),
                 "window_height" => c.win_h = v.parse().unwrap_or(0),
                 "maximized" => c.maximized = b,
+                "window_x" => c.win_x = v.parse().ok(),
+                "window_y" => c.win_y = v.parse().ok(),
                 "preview_zoom" => c.preview_zoom = b,
                 "preview_compare" => c.preview_compare = b,
                 "music_mute" => c.music_mute = b,
@@ -136,7 +144,7 @@ impl Config {
         let b = |x: bool| if x { "1" } else { "0" };
         let text = format!(
             "lang={}\ngame_path={}\ninstall_dir={}\nsound={}\nskip_intro={}\nresume={}\nresume_slot={}\nverbose={}\n\
-             window_width={}\nwindow_height={}\nmaximized={}\npreview_zoom={}\npreview_compare={}\nmusic_mute={}\nmusic_volume={}\nui_scale={}\n",
+             window_width={}\nwindow_height={}\nmaximized={}\nwindow_x={}\nwindow_y={}\npreview_zoom={}\npreview_compare={}\nmusic_mute={}\nmusic_volume={}\nui_scale={}\n",
             if self.lang == Lang::En { "en" } else { "fr" },
             self.game_path,
             self.install_dir,
@@ -148,6 +156,8 @@ impl Config {
             self.win_w,
             self.win_h,
             b(self.maximized),
+            self.win_x.map(|v| v.to_string()).unwrap_or_default(),
+            self.win_y.map(|v| v.to_string()).unwrap_or_default(),
             b(self.preview_zoom),
             b(self.preview_compare),
             b(self.music_mute),
@@ -830,6 +840,8 @@ struct App {
     /// taille de la fenêtre (points egui) au moment où le zoom automatique a été changé : tant qu'elle n'a
     /// pas bougé, on ne recalcule pas (egui la remet à jour une image plus tard, sinon le zoom oscille)
     zoom_wait: Option<(i32, i32)>,
+    /// position à rétablir au premier affichage (pixels d'écran), corrigée si Windows l'a placée ailleurs
+    pos_fix: Option<(i32, i32)>,
     tx: Sender<Msg>,
     rx: Receiver<Msg>,
     ctx: egui::Context,
@@ -876,6 +888,25 @@ fn flag_button(ui: &mut egui::Ui, which: usize, selected: bool, tip: &str) -> eg
         egui::StrokeKind::Middle,
     );
     resp
+}
+
+#[repr(C)]
+struct Point {
+    x: i32,
+    y: i32,
+}
+
+#[link(name = "user32")]
+extern "system" {
+    fn MonitorFromPoint(pt: Point, flags: u32) -> isize;
+    fn GetDpiForSystem() -> u32;
+}
+
+/// position enregistrée encore visible : la barre de titre tombe sur un écran branché (sinon, écran
+/// débranché ou changé : position par défaut plutôt qu'une fenêtre hors de vue)
+fn on_screen(x: i32, y: i32) -> bool {
+    // SAFETY : appel Win32 sans pointeur ; 0 = MONITOR_DEFAULTTONULL
+    unsafe { MonitorFromPoint(Point { x: x + 60, y: y + 12 }, 0) != 0 }
 }
 
 /// tailles d'interface proposées, en % (0 = automatique)
@@ -984,10 +1015,16 @@ impl App {
             music_resume: false,
             progress: None,
             zoom_wait: None,
+            pos_fix: None,
             tx,
             rx,
             ctx: cc.egui_ctx.clone(),
         };
+        if let (Some(x), Some(y)) = (app.cfg.win_x, app.cfg.win_y) {
+            if !app.cfg.maximized && on_screen(x, y) {
+                app.pos_fix = Some((x, y));
+            }
+        }
         if app.cfg.game_path.is_empty() {
             // première fois : propose le dossier extrait à côté du projet, s'il existe
             if let Some(r) = &app.root {
@@ -2697,6 +2734,18 @@ impl eframe::App for App {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         self.pump();
         self.apply_zoom(ui.ctx());
+        // position rétablie : la création de la fenêtre convertit avec l'échelle d'un seul écran, on corrige
+        // une fois au premier affichage si elle est tombée à côté
+        if let Some((x, y)) = self.pos_fix {
+            let (outer, ppp) = ui.ctx().input(|i| (i.viewport().outer_rect, i.pixels_per_point()));
+            if let Some(o) = outer {
+                self.pos_fix = None;
+                let (cx, cy) = ((o.min.x * ppp).round() as i32, (o.min.y * ppp).round() as i32);
+                if (cx - x).abs() > 2 || (cy - y).abs() > 2 {
+                    ui.ctx().send_viewport_cmd(egui::ViewportCommand::OuterPosition(egui::pos2(x as f32 / ppp, y as f32 / ppp)));
+                }
+            }
+        }
         if let Some(p) = &mut self.progress {
             p.scan();
         }
@@ -2753,8 +2802,9 @@ impl eframe::App for App {
             self.gs_saved = self.gs.clone();
         }
         // taille de la fenêtre : retenue quand on ne la redimensionne plus (bouton de souris relâché)
-        let (rect, maxi, mini, down) =
-            self.ctx.input(|i| (i.viewport().inner_rect, i.viewport().maximized, i.viewport().minimized, i.pointer.any_down()));
+        let (rect, outer, ppp, maxi, mini, down) = self.ctx.input(|i| {
+            (i.viewport().inner_rect, i.viewport().outer_rect, i.pixels_per_point(), i.viewport().maximized, i.viewport().minimized, i.pointer.any_down())
+        });
         if !down && mini != Some(true) {
             if let Some(m) = maxi {
                 self.cfg.maximized = m;
@@ -2764,6 +2814,12 @@ impl eframe::App for App {
                 let z = self.ctx.zoom_factor();
                 self.cfg.win_w = (r.width() * z).round() as u32;
                 self.cfg.win_h = (r.height() * z).round() as u32;
+            }
+            // position : seulement fenêtre normale (agrandie, Windows la place lui-même), et pas avant
+            // d'avoir rétabli celle enregistrée
+            if let (Some(o), Some(false), None) = (outer, maxi, self.pos_fix) {
+                self.cfg.win_x = Some((o.min.x * ppp).round() as i32);
+                self.cfg.win_y = Some((o.min.y * ppp).round() as i32);
             }
         }
         if self.cfg != self.saved {
@@ -2789,8 +2845,17 @@ fn main() -> eframe::Result {
     } else {
         [1000.0, 840.0]
     };
+    let mut viewport = egui::ViewportBuilder::default();
+    if let (Some(x), Some(y)) = (cfg.win_x, cfg.win_y) {
+        if on_screen(x, y) {
+            // à peu près juste dès l'ouverture (échelle de l'écran principal) ; App corrige au besoin
+            // SAFETY : appel Win32 sans argument
+            let k = unsafe { GetDpiForSystem() }.max(96) as f32 / 96.0;
+            viewport = viewport.with_position([x as f32 / k, y as f32 / k]);
+        }
+    }
     let options = eframe::NativeOptions {
-        viewport: egui::ViewportBuilder::default()
+        viewport: viewport
             .with_title("DoubleTroubleRecomp")
             .with_inner_size(size)
             .with_maximized(cfg.maximized)
