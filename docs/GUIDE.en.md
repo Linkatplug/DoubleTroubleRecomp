@@ -215,7 +215,7 @@ Main options (the option names are French; full list in [SETTINGS.en.md](SETTING
 | `--saves FOLDER` | saved games folder (default: `saves`) |
 | `--son` | enables sound |
 | `--sans-intro` / `--intro` | skips the intro / plays only the intro |
-| `--charger N` | starts on save `SAVEGM.N` (depending on the engine version, see section 11) |
+| `--charger N` | starts directly on save `SAVEGM.N`, without the intro (recent engine, see section 11) |
 | `--plein`, `--fenetre`, `--echelle N` | full screen, window, ×N size |
 | `--filtre nearest\|smooth\|xbr\|crt` | picture filter |
 | `--sans-mods`, `--sans-hd` | no mods, no HD pack |
@@ -397,6 +397,7 @@ Roadmap: [ROADMAP.en.md](ROADMAP.en.md).
 | **Build fails** | Open the **Log**, then **Copy**, and attach the text to your report. **Generate and build** starts from scratch. |
 | **No sound** | Tick **Sound** in the launcher (`--son` option) and check the volumes (F12). |
 | **Black screen or the game does not open** | Update the graphics driver (OpenGL 3.3 required). Tick **Verbose log** and relaunch: the launcher log shows the cause. |
+| **Black screen in full screen with "Resume my game" or a Play button** | Known bug, being fixed: the game is loaded but the picture doesn't show in full screen. Meanwhile, untick **Fullscreen**: in a window, the game displays normally. |
 | **"game exited, code 0"** | That is a normal exit (you quit the game). |
 | **No HD backgrounds** | Check **Enable mods**, **HD pack**, **Backgrounds** and the mod's checkbox; the **CRT** filter always shows the original backgrounds. |
 | **Picture too small / too big** | Window size in the launcher or F12, or full screen (F11). |

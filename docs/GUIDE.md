@@ -220,7 +220,7 @@ Options principales (liste complète dans [SETTINGS.md](SETTINGS.md)) :
 | `--saves DOSSIER` | dossier des sauvegardes (défaut : `saves`) |
 | `--son` | active le son |
 | `--sans-intro` / `--intro` | saute l'intro / ne joue que l'intro |
-| `--charger N` | démarre sur la sauvegarde `SAVEGM.N` (selon la version du moteur, voir section 11) |
+| `--charger N` | démarre directement sur la sauvegarde `SAVEGM.N`, sans l'intro (moteur récent, voir section 11) |
 | `--plein`, `--fenetre`, `--echelle N` | plein écran, fenêtre, taille ×N |
 | `--filtre nearest\|smooth\|xbr\|crt` | filtre d'image |
 | `--sans-mods`, `--sans-hd` | sans mods, sans pack HD |
@@ -407,6 +407,7 @@ Feuille de route : [ROADMAP.md](ROADMAP.md).
 | **Échec du téléchargement de SDL2** | Téléchargez `SDL2-devel-2.32.10-VC.zip` à la main et décompressez-le dans `third_party\` (il faut `third_party\SDL2-2.32.10\include\SDL.h`), puis **Vérifier**. |
 | **La compilation échoue** | Ouvrez le **Journal**, puis **Copier**, et joignez le texte à votre signalement. **Générer et compiler** repart de zéro. |
 | **Pas de son** | Cochez **Son** dans le launcher (option `--son`) et vérifiez les volumes (F12). |
+| **Écran noir en plein écran avec « Reprendre ma partie » ou un bouton Jouer** | Bug connu, en cours de correction : la partie est bien chargée mais l'image ne s'affiche pas en plein écran. En attendant, décochez **Plein écran** : en fenêtre, le jeu s'affiche normalement. |
 | **Écran noir ou le jeu ne s'ouvre pas** | Mettez à jour le pilote graphique (OpenGL 3.3 requis). Cochez **Journal détaillé** et relancez : le journal du launcher montre la cause. |
 | **« jeu terminé, code 0 »** | C'est une sortie normale (vous avez quitté le jeu). |
 | **Pas de décors HD** | Vérifiez **Activer les mods**, **Pack HD**, **Décors** et la case du mod ; le filtre **CRT** affiche toujours les décors d'origine. |

@@ -132,6 +132,7 @@ Other game options, unchanged:
   folder, unrelated to the HD pack);
 - `--son` (sound);
 - `--sans-intro` (skip the intro);
+- `--charger N` (load N): starts directly on saved game `SAVEGM.NN` in the `--saves` folder, without intro or menu (like the game's Load panel; `NOFILES.DTA` records this game as the last one used). If the save is missing or invalid, a message goes to standard error and the game starts normally;
 - `--intro`;
 - `-v`: detailed log on standard error, including the path of the settings file in use.
 
