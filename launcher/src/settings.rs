@@ -21,6 +21,8 @@ pub struct GameSettings {
     pub hd_pack: bool,
     pub hd_decors: bool,
     pub hd_sprites: bool,
+    /// barre d'actions HD (PANEL1/PANEL2 du pack)
+    pub hd_panel: bool,
     pub vol: [u32; 4],
     pub mods_enabled: bool,
     /// dossier des mods ; vide = détection automatique par le jeu
@@ -43,6 +45,7 @@ impl Default for GameSettings {
             hd_pack: true,
             hd_decors: true,
             hd_sprites: true,
+            hd_panel: true,
             vol: [100; 4],
             mods_enabled: true,
             mods_dir: String::new(),
@@ -116,6 +119,7 @@ impl GameSettings {
                 ("display", "hd_pack") => s.hd_pack = parse_bool(v).unwrap_or(s.hd_pack),
                 ("display", "hd_decors") => s.hd_decors = parse_bool(v).unwrap_or(s.hd_decors),
                 ("display", "hd_sprites") => s.hd_sprites = parse_bool(v).unwrap_or(s.hd_sprites),
+                ("display", "hd_panel") => s.hd_panel = parse_bool(v).unwrap_or(s.hd_panel),
                 ("mods", "enabled") => s.mods_enabled = parse_bool(v).unwrap_or(s.mods_enabled),
                 ("mods", "dir") => s.mods_dir = v.to_string(),
                 ("mods", "disabled") => {
@@ -145,6 +149,7 @@ impl GameSettings {
             ("display", "hd_pack", b(self.hd_pack)),
             ("display", "hd_decors", b(self.hd_decors)),
             ("display", "hd_sprites", b(self.hd_sprites)),
+            ("display", "hd_panel", b(self.hd_panel)),
         ];
         for (i, k) in VOLUMES.iter().enumerate() {
             e.push(("audio", k, self.vol[i].to_string()));

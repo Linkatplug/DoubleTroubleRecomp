@@ -228,7 +228,7 @@ Display options only apply to the session; lasting settings live in `settings.in
 
 | Key | Effect |
 |---|---|
-| **F12** | settings menu: volumes, full screen, resolution, filter, 4:3, sync, HD pack (backgrounds, characters and objects), quit the game |
+| **F12** | settings menu: volumes, full screen, resolution, filter, 4:3, sync, HD pack (backgrounds, characters and objects, action bar), quit the game |
 | **Esc** | closes the F12 menu (otherwise, the original game's key) |
 | **F11** or **Alt+Enter** | full screen / window |
 | **F10** | HD pack on / off, with a fade (to compare with the original picture); a bubble confirms |
@@ -264,7 +264,7 @@ The game always draws its picture at 320×200; the graphics card then scales it 
 
 The HD pack replaces the room backgrounds (320×200) on screen with high-definition pictures, and, if
 the pack has them, Bud, the characters, the objects and the cursor ([HD sprites](TEXTURES.en.md#i-hd-characters-and-objects-sprites)).
-Texts and the action panel stay the game's own. The pictures are made
+The action bar (verbs and background) goes HD too; texts stay the game's own. The pictures are made
 **on your PC from your copy**: nothing is downloaded or distributed.
 
 > ⚠️ **For now: HD backgrounds yes, HD sprites no.** HD backgrounds look good, but HD characters

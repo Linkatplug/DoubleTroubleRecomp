@@ -943,6 +943,10 @@ impl App {
                             "Experimental, still buggy (cut-off pictures, missing characters): untick for now.",
                         ));
                         ui.label(RichText::new(tr("(expérimental)", "(experimental)")).color(ACCENT).small());
+                        ui.checkbox(&mut self.gs.hd_panel, tr("Barre d'actions", "Action bar")).on_hover_text(tr(
+                            "Verbes, fond de la barre et panneau d'options en HD (PANEL1, PANEL2 du pack).",
+                            "Verbs, bar background and options panel in HD (the pack's PANEL1, PANEL2).",
+                        ));
                     });
                 });
                 if self.gs.filter == 3 && self.gs.hd_pack {

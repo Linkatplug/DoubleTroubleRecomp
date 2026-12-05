@@ -79,7 +79,8 @@ The engine needs no knowledge of the game, and an incomplete pack works: a backg
 stays at 320×200. The `nearest`, `smooth` and `xbr` filters apply to the game layer. The `crt` filter
 shows the original picture, without the HD pack. The **F10** key turns the whole pack on or off during
 play, with a fade (key `hd_pack`, saved). In the F12 menu, "Pack HD (mods)" does the same; below it, "Décors HD" (HD backgrounds, `hd_decors`) and
-"Personnages et objets HD" (HD characters and objects, `hd_sprites`) turn off only part of it, for
+"Personnages et objets HD" (HD characters and objects, `hd_sprites`) and "Barre d'actions HD" (HD action
+bar, `hd_panel`) turn off only part of it, for
 example to keep the HD backgrounds with the original sprites.
 
 ### Rules for the images
@@ -122,7 +123,7 @@ This command exports the backgrounds as 320×200 PNGs. Upscale them with the too
 `--echelle 2` or `--echelle 4` (scale) directly produces a Scale2x upscale, without blur, to try a pack
 right away. `--motif` (pattern) selects the files, as a comma-separated list (default: `LOC*` and the 24
 still pictures of the cutscenes and part screens: `CLIO1`, `MAP1`, `NEWS1`, `PT1BAK`…; full list:
-`CINEMATIQUES` in `tools/hd_export.py`). The engine shows them in HD like the backgrounds.
+`CINEMATIQUES` in `tools/hd_export.py`; plus the action bar `PANEL1`, `PANEL2`). The engine shows them in HD like the backgrounds.
 
 ## HD sprites
 
@@ -187,6 +188,17 @@ python tools/hd_export.py ..\extracted\iso\TUCKER mods\hd_upscayl\hd --sans-deco
   palette, then corrected in game. The result is faithful for the colours, a little less so for the
   outlines of objects whose palette differs a lot.
 
+## HD action bar
+
+The action bar (verbs and inventory) and the game's options panel come from two 320×200 sheets:
+`PANEL1.PCX` (verbs as text) and `PANEL2.PCX` (verbs as icons). The game copies bands of rows from
+them under the background, onto the bottom 60 rows of the screen; the options panel lays several of
+them on top of each other, from both sheets. With `hd/PANEL1.png` and `hd/PANEL2.png` (same framing as
+the sheet, 1280×800 for ×4), the engine matches each screen row with its sheet row and draws the
+matching HD bands; whatever the game draws on top (inventory objects, action text, cursor) stays the
+game's own or goes through the HD sprites. `hd_export.py` exports them by default with the
+backgrounds. Setting: "Barre d'actions HD" (HD action bar) in F12 (`hd_panel`).
+
 ## For the launcher
 
 - Listing the mods: subfolders of `mods/` whose name starts with neither `_` nor `.`, with `mod.ini` for
@@ -194,6 +206,7 @@ python tools/hd_export.py ..\extracted\iso\TUCKER mods\hd_upscayl\hd --sans-deco
 - Enabling or disabling a mod: write the list into `[mods] disabled` in `settings.ini`. The list is
   taken into account on the next launch.
 - HD pack on/off: `[display] hd_pack` key, also adjustable in game (F10, or F12). Sub-settings: `hd_decors`
-  (HD backgrounds) and `hd_sprites` (HD characters and objects), no effect if `hd_pack=0`.
+  (HD backgrounds), `hd_sprites` (HD characters and objects) and `hd_panel` (HD action bar), no effect
+  if `hd_pack=0`.
 - A mod has HD sprites if it contains `hd/SHEETS/*.png` or `hd/SPRITES/*.png`.
 - Options for a single session: `--mods FOLDER`, `--sans-mods`, `--sans-hd`.

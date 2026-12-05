@@ -45,7 +45,8 @@ Contents:
 | **Room backgrounds** (`LOC01` to `LOC82`, 122 images) | ✅ yes, this is what the tutorial covers |
 | Still pictures of the cutscenes and part screens (pyramid, maps, newspapers, "PART ONE"…, 24 images) | ✅ yes, exported and upscaled with the backgrounds |
 | Characters (Bud, Fester…), animated objects, cursor, inventory | ✅ yes: [section I](#i-hd-characters-and-objects-sprites) |
-| Text, speech bubbles, action panel | ❌ no (they stay the game's own) |
+| Action bar (background, verbs) and options panel (`PANEL1`, `PANEL2`) | ✅ yes, exported and upscaled with the backgrounds (**Action bar** box) |
+| Text, speech bubbles, current action text | ❌ no (they stay the game's own) |
 
 How it works, in one sentence: the game still runs at 320×200; on every frame, the engine finds the
 background on screen and shows your HD image in its place, wherever the game hasn't drawn anything on
@@ -388,10 +389,11 @@ backgrounds', because the object sheet has its own palette.
 | Black or flickering screens while the pack is being made, or a frozen PC | The graphics driver failed under Upscayl's load. Close games and 3D apps, update the driver, then resume with **Repair** (below); the export stops by itself after three failures in a row. On a modest PC, pick `upscayl-lite-4x`. |
 | Pictures are missing after a crash or an interrupted export | Failed pictures are removed from the pack (the game keeps the original). **Repair** button on the pack's line, or: `python tools\hd_export.py "C:\Games\TUCKER" mods\hd_upscayl\hd --reparer --upscayl <pack model>`. |
 | The pack is created but stays empty / Vulkan error in the log | Update your graphics driver; open Upscayl on its own to check that it works. On a laptop with two GPUs, pick the dedicated one in Upscayl's settings. |
+| The action bar or the cutscenes stay pixelated | The pack predates their addition (December 5, 2026): create it again with **Backgrounds** ticked (same model). Also check the **Action bar** box. |
 | My image doesn't show in game | Exact name (`LOC01.png`, not `LOC01_upscayl…png`); `mods\<name>\hd\` folder; mod ticked; **HD pack** and **Backgrounds** ticked; a filter other than CRT; 16:10 image. |
 | The image is offset or "bleeds" around characters | The framing changed (crop, border, ratio). Start again from the export and keep the whole image. |
 | A vertical seam in the middle of a scrolling room | The `A`/`B`… pieces weren't processed the same way; redo them with the same tool and size. |
-| Characters and objects stay pixelated | The pack doesn't have HD sprites (yet): **+ HD sprites** button on its line ([section I](#i-hd-characters-and-objects-sprites)); check **Characters and objects**. Text and the action panel always stay the game's own. |
+| Characters and objects stay pixelated | The pack doesn't have HD sprites (yet): **+ HD sprites** button on its line ([section I](#i-hd-characters-and-objects-sprites)); check **Characters and objects**. Text always stays the game's own. |
 | A rectangle or a different tint around an object | Backgrounds and sprites made with two different models: redo the sprites with the backgrounds' model, in the same mod. |
 | Rooms load slowly, the game uses a lot of memory | Images beyond 2560×1600 cost memory with no visible gain: stay at ×4 (1280×800) or ×8. |
 | I want the original back | Untick **HD pack** (or F10 / F12 in game); or rename the mod folder with a leading `_`. |

@@ -234,7 +234,7 @@ Les options d'affichage ne valent que pour la session ; les réglages durables s
 
 | Touche | Effet |
 |---|---|
-| **F12** | menu des réglages : volumes, plein écran, résolution, filtre, 4:3, synchro, pack HD (décors, personnages et objets), « Quitter le jeu » |
+| **F12** | menu des réglages : volumes, plein écran, résolution, filtre, 4:3, synchro, pack HD (décors, personnages et objets, barre d'actions), « Quitter le jeu » |
 | **Échap** | ferme le menu F12 (sinon, touche du jeu d'origine) |
 | **F11** ou **Alt+Entrée** | plein écran / fenêtre |
 | **F10** | pack HD activé / désactivé, avec un fondu (pour comparer avec l'image d'origine) ; une bulle confirme |
@@ -270,7 +270,7 @@ Le jeu calcule toujours son image en 320×200, puis la carte graphique l'agrandi
 
 Le pack HD remplace à l'écran les décors des pièces (320×200) par des images haute définition, et, si
 le pack les contient, Bud, les personnages, les objets et le curseur ([sprites HD](TEXTURES.md#i-personnages-et-objets-hd-sprites)).
-Les textes et le panneau d'actions restent ceux du jeu. Les images sont
+La barre d'actions (verbes et fond) passe aussi en HD ; les textes restent ceux du jeu. Les images sont
 créées **sur votre PC à partir de votre copie** : rien n'est téléchargé ni distribué.
 
 > ⚠️ **Pour le moment : décors HD oui, sprites HD non.** Les décors HD rendent bien, mais les
