@@ -372,3 +372,12 @@ mod tests {
         }
     }
 }
+
+/// décor d'un lieu (LOCnn.PCX, ou LOCnnA.PCX pour les lieux en plusieurs parties), partie jeu 320×140
+pub fn location(dir: &Path, loc: u32) -> Option<Rgba> {
+    let p = [format!("LOC{loc:02}.PCX"), format!("LOC{loc:02}A.PCX")]
+        .iter()
+        .find_map(|n| decode_pcx(&read(dir, n)?))?;
+    let h = p.h.min(140);
+    Some(p.to_rgba(0, 0, p.w.min(320), h, |_, _| 255))
+}

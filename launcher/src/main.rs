@@ -10,6 +10,8 @@
 #![windows_subsystem = "windows"]
 
 mod art;
+mod preview;
+mod saves;
 mod settings;
 
 use eframe::egui::{self, Color32, CornerRadius, Rect, RichText, Stroke};
@@ -487,7 +489,60 @@ enum Busy {
 struct Art {
     dir: Option<PathBuf>,
     backdrops: Vec<egui::TextureHandle>,
+    /// mêmes décors en RGBA, pour l'aperçu des filtres
+    raw: Vec<art::Rgba>,
     logo: Option<egui::TextureHandle>,
+    /// miniatures des lieux des sauvegardes, par n° de lieu
+    thumbs: std::collections::HashMap<u32, Option<egui::TextureHandle>>,
+    preview_key: Option<(usize, usize, bool, usize, usize)>,
+    preview: Option<egui::TextureHandle>,
+}
+
+/// action demandée dans la carte des sauvegardes
+enum SaveAct {
+    AskDelete(u32),
+    CancelAsk,
+    Delete(u32),
+    Backup,
+    AskRestore(PathBuf),
+    Restore(PathBuf),
+    OpenFolder,
+}
+
+// heure locale : décalage du fuseau Windows (bias, en minutes, UTC = local + bias)
+#[link(name = "kernel32")]
+extern "system" {
+    fn GetTimeZoneInformation(tzi: *mut u8) -> u32;
+}
+
+fn tz_bias_minutes() -> i64 {
+    let mut b = [0u8; 172];
+    // SAFETY : tampon de la taille de TIME_ZONE_INFORMATION
+    let r = unsafe { GetTimeZoneInformation(b.as_mut_ptr()) };
+    let rd = |o: usize| i32::from_le_bytes([b[o], b[o + 1], b[o + 2], b[o + 3]]) as i64;
+    rd(0) + if r == 2 { rd(168) } else { rd(84) }
+}
+
+/// date locale : « 05/12/2026 14:03 », ou « 2026-12-05_14-03-27 » pour un nom de dossier
+pub fn stamp(t: std::time::SystemTime, file: bool) -> String {
+    let secs = t.duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0) - tz_bias_minutes() * 60;
+    let (days, rem) = (secs.div_euclid(86400), secs.rem_euclid(86400));
+    // jours depuis 1970 → date (algorithme de H. Hinnant)
+    let z = days + 719468;
+    let era = z.div_euclid(146097);
+    let doe = z - era * 146097;
+    let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let y = yoe + era * 400 + if m <= 2 { 1 } else { 0 };
+    let (hh, mm, ss) = (rem / 3600, rem % 3600 / 60, rem % 60);
+    if file {
+        format!("{y:04}-{m:02}-{d:02}_{hh:02}-{mm:02}-{ss:02}")
+    } else {
+        format!("{d:02}/{m:02}/{y:04} {hh:02}:{mm:02}")
+    }
 }
 
 struct App {
@@ -505,6 +560,10 @@ struct App {
     log: Vec<String>,
     show_log: bool,
     config_open: Option<bool>,
+    saves: saves::Listing,
+    save_confirm: Option<u32>,
+    restore_confirm: Option<PathBuf>,
+    save_msg: Option<(bool, String)>,
     art: Art,
     tx: Sender<Msg>,
     rx: Receiver<Msg>,
@@ -546,6 +605,10 @@ impl App {
             log: Vec::new(),
             show_log: false,
             config_open: None,
+            saves: saves::Listing { saves: Vec::new(), last_used: 0, backups: Vec::new() },
+            save_confirm: None,
+            restore_confirm: None,
+            save_msg: None,
             art: Art::default(),
             tx,
             rx,
@@ -560,6 +623,7 @@ impl App {
                 }
             }
         }
+        app.reload_saves();
         app.recheck();
         app
     }
@@ -589,7 +653,10 @@ impl App {
         self.art = Art { dir: self.checks.game_dir.clone(), ..Default::default() };
         let Some(dir) = self.art.dir.clone() else { return };
         let opts = egui::TextureOptions::LINEAR;
-        self.art.backdrops = art::backdrops(&dir)
+        self.art.raw = art::backdrops(&dir);
+        self.art.backdrops = self
+            .art
+            .raw
             .iter()
             .enumerate()
             .map(|(i, b)| self.ctx.load_texture(format!("backdrop{i}"), to_image(b), opts))
@@ -598,6 +665,223 @@ impl App {
         if let Some(ic) = art::icon(&dir) {
             let data = egui::IconData { rgba: ic.px, width: ic.w as u32, height: ic.h as u32 };
             self.ctx.send_viewport_cmd(egui::ViewportCommand::Icon(Some(Arc::new(data))));
+        }
+    }
+
+    fn saves_dir(&self) -> Option<PathBuf> {
+        self.root.as_ref().map(|r| r.join("saves"))
+    }
+
+    fn reload_saves(&mut self) {
+        if let Some(d) = self.saves_dir() {
+            self.saves = saves::list(&d);
+        }
+    }
+
+    fn thumb(&mut self, loc: u32) -> Option<egui::TextureHandle> {
+        if !self.art.thumbs.contains_key(&loc) {
+            let t = self
+                .art
+                .dir
+                .as_ref()
+                .and_then(|d| art::location(d, loc))
+                .map(|img| self.ctx.load_texture(format!("loc{loc}"), to_image(&img), egui::TextureOptions::LINEAR));
+            self.art.thumbs.insert(loc, t);
+        }
+        self.art.thumbs.get(&loc).cloned().flatten()
+    }
+
+    fn save_action(&mut self, act: SaveAct) {
+        let Some(dir) = self.saves_dir() else { return };
+        let en = self.cfg.lang == Lang::En;
+        let result = match act {
+            SaveAct::AskDelete(s) => {
+                self.save_confirm = Some(s);
+                return;
+            }
+            SaveAct::AskRestore(p) => {
+                self.restore_confirm = Some(p);
+                return;
+            }
+            SaveAct::CancelAsk => {
+                self.save_confirm = None;
+                self.restore_confirm = None;
+                return;
+            }
+            SaveAct::OpenFolder => {
+                saves::open_folder(&dir);
+                return;
+            }
+            SaveAct::Delete(s) => saves::delete(&dir, s).map(|_| {
+                if en { format!("Save {s} removed (a copy was kept in backups).") }
+                else { format!("Partie {s} retirée (une copie est gardée dans backups).") }
+            }),
+            SaveAct::Backup => saves::backup(&dir, "").map(|n| {
+                if en { format!("Backup created: {n}") } else { format!("Copie de sécurité créée : {n}") }
+            }),
+            SaveAct::Restore(p) => saves::restore(&dir, &p).map(|_| {
+                if en { "Backup restored (previous saves kept in backups).".to_string() }
+                else { "Copie restaurée (les sauvegardes d'avant sont gardées dans backups).".to_string() }
+            }),
+        };
+        self.save_confirm = None;
+        self.restore_confirm = None;
+        self.save_msg = Some(match result {
+            Ok(m) => (true, m),
+            Err(e) => (false, e.to_string()),
+        });
+        self.reload_saves();
+    }
+
+    /// aperçu ×4 d'un décor avec le filtre choisi (même calcul que les shaders du jeu)
+    fn preview_card(&mut self, ui: &mut egui::Ui) {
+        let n = self.art.raw.len();
+        if n == 0 {
+            return;
+        }
+        let en = self.cfg.lang == Lang::En;
+        let running = self.game_running;
+        card(ui, |ui| {
+            title(ui, if en { "Welcome to Barryville" } else { "Bienvenue à Barryville" });
+            ui.add_enabled_ui(!running, |ui| {
+                ui.horizontal_wrapped(|ui| {
+                    ui.label(if en { "Filter" } else { "Filtre" });
+                    let names = if en { ["Sharp", "Smooth", "xBR", "CRT"] } else { ["Net", "Lissé", "xBR", "CRT"] };
+                    for (i, nm) in names.iter().enumerate() {
+                        ui.selectable_value(&mut self.gs.filter, i, *nm);
+                    }
+                    ui.checkbox(&mut self.gs.aspect_43, "4:3");
+                });
+            });
+            let w = ui.available_width();
+            let h = (w / 1.9).round();
+            let (rect, _) = ui.allocate_exact_size(egui::vec2(w, h), egui::Sense::hover());
+            let ppp = ui.ctx().pixels_per_point();
+            let (ow, oh) = ((w * ppp) as usize, (h * ppp) as usize);
+            let k = ((ui.input(|i| i.time) / 7.0) as usize + n / 2) % n;
+            let key = (k, self.gs.filter, self.gs.aspect_43, ow, oh);
+            if self.art.preview_key != Some(key) && ow > 8 && oh > 8 {
+                // ×4 comme une fenêtre de 1280 pixels de large ; pixels 1,2 fois plus hauts en 4:3
+                let img = &self.art.raw[k];
+                let ay = if self.gs.aspect_43 { 1.2 } else { 1.0 };
+                let cw = ((ow as f32 / 4.0).round() as usize).clamp(8, img.w);
+                let ch = ((oh as f32 / (4.0 * ay)).round() as usize).clamp(8, img.h);
+                let (x0, y0) = ((img.w - cw) / 2, (img.h - ch) / 2);
+                let src = preview::Src::crop(&img.px, img.w, x0, y0, cw, ch);
+                let px = preview::render(&src, self.gs.filter, ow, oh);
+                let ci = egui::ColorImage::from_rgba_unmultiplied([ow, oh], &px);
+                self.art.preview = Some(ui.ctx().load_texture("preview", ci, egui::TextureOptions::NEAREST));
+                self.art.preview_key = Some(key);
+            }
+            if let Some(tex) = &self.art.preview {
+                let full = Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0));
+                ui.painter().image(tex.id(), rect, full, Color32::WHITE);
+            }
+            ui.painter().rect_stroke(rect, CornerRadius::ZERO, Stroke::new(2.0, Color32::BLACK), egui::StrokeKind::Inside);
+            ui.label(RichText::new(if en {
+                "Zoom ×4, as in a 1280-pixel-wide window. Same filters as the game."
+            } else {
+                "Zoom ×4, comme dans une fenêtre de 1280 pixels de large. Mêmes filtres que le jeu."
+            }).weak());
+        });
+    }
+
+    fn saves_card(&mut self, ui: &mut egui::Ui) {
+        let en = self.cfg.lang == Lang::En;
+        let tr = |fr: &'static str, e: &'static str| if en { e } else { fr };
+        let running = self.game_running;
+        let rows: Vec<(u32, u32, String)> = self
+            .saves
+            .saves
+            .iter()
+            .map(|s| (s.slot, s.location, s.modified.map(|m| stamp(m, false)).unwrap_or_default()))
+            .collect();
+        let thumbs: Vec<Option<egui::TextureHandle>> = rows.iter().map(|r| self.thumb(r.1)).collect();
+        let last = self.saves.last_used;
+        let backups = self.saves.backups.clone();
+        let confirm = self.save_confirm;
+        let restore_confirm = self.restore_confirm.clone();
+        let msg = self.save_msg.clone();
+        let mut act: Option<SaveAct> = None;
+        card(ui, |ui| {
+            title(ui, tr("Sauvegardes", "Saved games"));
+            if rows.is_empty() {
+                ui.label(RichText::new(tr("Aucune sauvegarde pour l'instant.", "No saved game yet.")).weak());
+            }
+            ui.add_enabled_ui(!running, |ui| {
+                for ((slot, loc, date), tex) in rows.iter().zip(&thumbs) {
+                    ui.horizontal(|ui| {
+                        let (r, _) = ui.allocate_exact_size(egui::vec2(96.0, 50.0), egui::Sense::hover());
+                        match tex {
+                            Some(t) => paint_cover(ui.painter(), r, t, 1.0, 0.0),
+                            None => { ui.painter().rect_filled(r, CornerRadius::ZERO, CARD_DARK); }
+                        }
+                        ui.painter().rect_stroke(r, CornerRadius::ZERO, Stroke::new(1.5, Color32::BLACK), egui::StrokeKind::Inside);
+                        ui.vertical(|ui| {
+                            ui.horizontal(|ui| {
+                                ui.label(RichText::new(format!("{} {slot}", tr("Partie", "Save"))).strong());
+                                if *slot == last {
+                                    ui.label(RichText::new(tr("dernière jouée", "last played")).color(ACCENT).small());
+                                }
+                            });
+                            ui.label(RichText::new(format!("{} {loc} · {date}", tr("Lieu", "Location"))).weak());
+                        });
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            if confirm == Some(*slot) {
+                                if ui.button(tr("Annuler", "Cancel")).clicked() {
+                                    act = Some(SaveAct::CancelAsk);
+                                }
+                                if ui.button(RichText::new(tr("Confirmer", "Confirm")).color(BAD)).clicked() {
+                                    act = Some(SaveAct::Delete(*slot));
+                                }
+                            } else if ui.small_button(tr("Supprimer", "Delete")).clicked() {
+                                act = Some(SaveAct::AskDelete(*slot));
+                            }
+                        });
+                    });
+                }
+                ui.add_space(4.0);
+                ui.horizontal_wrapped(|ui| {
+                    if ui.add_enabled(!rows.is_empty(), egui::Button::new(tr("Copie de sécurité", "Back up"))).clicked() {
+                        act = Some(SaveAct::Backup);
+                    }
+                    if ui.button(tr("Ouvrir le dossier", "Open folder")).clicked() {
+                        act = Some(SaveAct::OpenFolder);
+                    }
+                });
+                if !backups.is_empty() {
+                    egui::CollapsingHeader::new(format!("{} ({})", tr("Copies de sécurité", "Backups"), backups.len()))
+                        .id_salt("backups")
+                        .show(ui, |ui| {
+                            for (name, path) in &backups {
+                                ui.horizontal(|ui| {
+                                    ui.label(RichText::new(name).monospace().size(12.0));
+                                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                        if restore_confirm.as_ref() == Some(path) {
+                                            if ui.button(tr("Annuler", "Cancel")).clicked() {
+                                                act = Some(SaveAct::CancelAsk);
+                                            }
+                                            if ui.button(RichText::new(tr("Remplacer mes sauvegardes", "Replace my saves")).color(BAD)).clicked() {
+                                                act = Some(SaveAct::Restore(path.clone()));
+                                            }
+                                        } else if ui.small_button(tr("Restaurer", "Restore")).clicked() {
+                                            act = Some(SaveAct::AskRestore(path.clone()));
+                                        }
+                                    });
+                                });
+                            }
+                        });
+                }
+            });
+            if let Some((ok, m)) = &msg {
+                ui.label(RichText::new(m).color(if *ok { OK } else { BAD }));
+            }
+            if running {
+                ui.label(RichText::new(tr("Fermez le jeu pour gérer les sauvegardes.", "Close the game to manage saves.")).weak());
+            }
+        });
+        if let Some(a) = act {
+            self.save_action(a);
         }
     }
 
@@ -757,6 +1041,7 @@ impl App {
                 }
                 Msg::GameExited(code) => {
                     self.game_running = false;
+                    self.reload_saves();
                     // le joueur a pu changer ses réglages avec F12 : on relit le fichier
                     self.gs = settings::GameSettings::load();
                     self.gs_saved = self.gs.clone();
@@ -913,19 +1198,10 @@ impl App {
                     self.config_open = Some(true);
                 }
             });
-            // aperçu : un autre décor que celui de la bannière, change toutes les 7 s
-            let n = self.art.backdrops.len();
-            if n > 1 {
-                ui.add_space(10.0);
-                card(ui, |ui| {
-                    title(ui, self.t("Bienvenue à Barryville", "Welcome to Barryville"));
-                    let w = ui.available_width();
-                    let (rect, _) = ui.allocate_exact_size(egui::vec2(w, w / 1.9), egui::Sense::hover());
-                    let k = (ui.input(|i| i.time) / 7.0) as usize + n / 2;
-                    paint_cover(ui.painter(), rect, &self.art.backdrops[k % n], 1.0, 0.0);
-                    ui.painter().rect_stroke(rect, CornerRadius::ZERO, Stroke::new(2.0, Color32::BLACK), egui::StrokeKind::Inside);
-                });
-            }
+            ui.add_space(10.0);
+            self.preview_card(ui);
+            ui.add_space(10.0);
+            self.saves_card(ui);
             return;
         }
 
