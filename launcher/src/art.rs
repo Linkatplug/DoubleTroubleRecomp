@@ -333,34 +333,6 @@ pub fn logo(dir: &Path) -> Option<Rgba> {
     Some(img.to_rgba(x, y, w, h, |_, c| (lum(c) as u32 * 4).min(255) as u8))
 }
 
-/// icône : premier curseur de POINTER.PCX (fond = couleur du coin bas droit), agrandi en 32×32
-pub fn icon(dir: &Path) -> Option<Rgba> {
-    let img = decode_pcx(&read(dir, "POINTER.PCX")?)?;
-    let bg = img.px[img.w * img.h - 1];
-    // premier sprite : en haut à gauche, jusqu'à la première ligne vide
-    let mut h = 0;
-    while h < img.h && img.px[h * img.w..h * img.w + 24.min(img.w)].iter().any(|&p| p != bg) {
-        h += 1;
-    }
-    let sub = Indexed { w: img.w, h: h.max(1), px: img.px[..img.w * h.max(1)].to_vec(), pal: img.pal };
-    let (x, y, w, h) = bbox(&sub, |i, _| i != bg)?;
-    let side = w.max(h);
-    let src = sub.to_rgba(x, y, w, h, |i, _| if i == bg { 0 } else { 255 });
-    let n = 32;
-    let mut px = vec![0u8; n * n * 4];
-    let (ox, oy) = ((side - w) / 2, (side - h) / 2);
-    for ty in 0..n {
-        for tx in 0..n {
-            let (sx, sy) = (tx * side / n, ty * side / n);
-            if sx >= ox && sy >= oy && sx - ox < w && sy - oy < h {
-                let s = ((sy - oy) * w + (sx - ox)) * 4;
-                px[(ty * n + tx) * 4..][..4].copy_from_slice(&src.px[s..s + 4]);
-            }
-        }
-    }
-    Some(Rgba { w: n, h: n, px })
-}
-
 #[cfg(test)]
 mod tests {
     #[test]

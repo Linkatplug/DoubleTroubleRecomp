@@ -700,10 +700,6 @@ impl App {
             .map(|(i, b)| self.ctx.load_texture(format!("backdrop{i}"), to_image(b), opts))
             .collect();
         self.art.logo = art::logo(&dir).map(|l| self.ctx.load_texture("logo", to_image(&l), opts));
-        if let Some(ic) = art::icon(&dir) {
-            let data = egui::IconData { rgba: ic.px, width: ic.w as u32, height: ic.h as u32 };
-            self.ctx.send_viewport_cmd(egui::ViewportCommand::Icon(Some(Arc::new(data))));
-        }
     }
 
     fn mods_dir(&self) -> Option<PathBuf> {
@@ -1749,6 +1745,15 @@ impl eframe::App for App {
     }
 }
 
+/// icône de la fenêtre : assets/icon/dtr-256.png (tools/make_icon.py), intégrée à l'exécutable
+fn window_icon() -> egui::IconData {
+    let png = include_bytes!("../../assets/icon/dtr-256.png");
+    match mods::decode_png(std::io::Cursor::new(&png[..])) {
+        Some(i) => egui::IconData { rgba: i.px, width: i.w as u32, height: i.h as u32 },
+        None => egui::IconData::default(),
+    }
+}
+
 fn main() -> eframe::Result {
     let cfg = Config::load();
     let size = if cfg.win_w >= 760 && cfg.win_h >= 600 {
@@ -1761,6 +1766,7 @@ fn main() -> eframe::Result {
             .with_title("DoubleTroubleRecomp")
             .with_inner_size(size)
             .with_maximized(cfg.maximized)
+            .with_icon(window_icon())
             .with_min_inner_size([760.0, 600.0]),
         ..Default::default()
     };

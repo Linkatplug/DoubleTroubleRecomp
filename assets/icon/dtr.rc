@@ -1,0 +1,2 @@
+// icone de l'executable (launcher, jeu) : rc /fo dtr.res dtr.rc
+1 ICON "dtr.ico"

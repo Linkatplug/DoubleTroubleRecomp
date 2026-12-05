@@ -117,7 +117,11 @@ pub fn hd_image(mods: &[Mod], disabled: &[String], pcx: &str) -> Option<PathBuf>
 
 /// PNG → RGBA 8 bits
 pub fn load_png(path: &Path) -> Option<crate::art::Rgba> {
-    let f = std::io::BufReader::new(std::fs::File::open(path).ok()?);
+    decode_png(std::io::BufReader::new(std::fs::File::open(path).ok()?))
+}
+
+/// PNG (lecteur quelconque) → RGBA 8 bits
+pub fn decode_png<R: std::io::BufRead + std::io::Seek>(f: R) -> Option<crate::art::Rgba> {
     let mut dec = png::Decoder::new(f);
     dec.set_transformations(png::Transformations::normalize_to_color8());
     let mut reader = dec.read_info().ok()?;
