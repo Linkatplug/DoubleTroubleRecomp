@@ -250,6 +250,22 @@ static int near_color(const uint8_t *dac, int a, int b) {
     return 1;
 }
 
+/* Sprite dessiné avec son propre fond : rectangle opaque, au moins 90 % du bord non transparent. Un sprite
+ * détouré (personnage) n'en a pas : un bras sombre qui touche le bord ne doit pas être pris pour du fond. */
+static int own_background(const SprDraw *s) {
+    int x, y, opaque = 0, total = 0;
+    if (s->w < 3 || s->h < 3) return 0;
+    for (x = 0; x < s->w; x++) {
+        opaque += (s->pix[x] != 0) + (s->pix[(s->h - 1) * s->w + x] != 0);
+        total += 2;
+    }
+    for (y = 1; y < s->h - 1; y++) {
+        opaque += (s->pix[y * s->w] != 0) + (s->pix[y * s->w + s->w - 1] != 0);
+        total += 2;
+    }
+    return opaque * 10 >= total * 9;
+}
+
 static void release_own_background(const SprDraw *s, int k, uint8_t *owner, uint8_t *alpha, const uint8_t *dac,
                                    const uint8_t *bg, int bg_stride) {
     static uint8_t seen[640 * 400];
@@ -332,7 +348,7 @@ int hds_compose(const uint8_t *fb, const uint8_t *dac, uint8_t *alpha, const uin
             }
         }
         if (!visible) continue;
-        if (bg) release_own_background(s, k, owner, alpha, dac, bg, bg_stride);
+        if (bg && own_background(s)) release_own_background(s, k, owner, alpha, dac, bg, bg_stride);
         if (shx + s->w > GFX_MASK_W) { shx = 0; shy += shh; shh = 0; }
         if (s->w > GFX_MASK_W || shy + s->h > GFX_MASK_H) continue;
         if (s->ref_pal != corr_pal) { palette_correction(dac, s->ref_pal, corr); corr_pal = s->ref_pal; }
