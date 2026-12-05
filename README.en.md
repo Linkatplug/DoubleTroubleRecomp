@@ -167,4 +167,12 @@ repository).
 
 ## License
 
-To be decided.
+**Open source** project, under the [MIT license](LICENSE): you can take the code, modify it,
+redistribute it or start over from it, freely, **as long as you credit the author** (LinkAtPlug) by
+keeping the copyright notice of the `LICENSE` file.
+
+The license covers the project's code and documentation, not the game (© 1996 Merit Studios), none of
+whose files are provided. SDL2 (zlib license) and the Bangers font (SIL Open Font License) keep their
+own licenses.
+
+☕ Enjoying the project? [Buy me a coffee](https://buymeacoffee.com/linkatplug).

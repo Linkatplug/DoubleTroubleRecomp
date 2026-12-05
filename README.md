@@ -170,4 +170,12 @@ est généré localement, à partir de la copie du joueur, dans `build/` (exclu 
 
 ## Licence
 
-À définir.
+Projet **open source**, sous [licence MIT](LICENSE) : vous pouvez reprendre le code, le modifier, le
+redistribuer ou repartir de zéro avec, librement, **à condition de mentionner l'auteur** (LinkAtPlug)
+en gardant la notice de copyright du fichier `LICENSE`.
+
+La licence couvre le code et la documentation du projet, pas le jeu (© 1996 Merit Studios), dont aucun
+fichier n'est fourni. SDL2 (licence zlib) et la police Bangers (SIL Open Font License) gardent leur
+propre licence.
+
+☕ Le projet vous plaît ? [Offrez-moi un café](https://buymeacoffee.com/linkatplug).

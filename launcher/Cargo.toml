@@ -4,6 +4,8 @@ version = "0.1.0"
 edition = "2021"
 description = "Launcher de DoubleTroubleRecomp : choix du jeu, vérifications, compilation, lancement"
 publish = false
+license = "MIT"
+authors = ["LinkAtPlug"]
 
 [[bin]]
 name = "DoubleTroubleLauncher"
