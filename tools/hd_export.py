@@ -303,6 +303,15 @@ def export_backgrounds(game, out, motif, scale):
             print("%s ignoré (%d×%d, pas un décor plein écran)" % (n, w, h))
             continue
         px = list(pix)
+        if os.path.splitext(n)[0].upper() in PANNEAUX.split(","):
+            # planches de la barre : bandes séparées par des lignes unies (vertes) que le jeu n'affiche jamais ;
+            # elles sont remplacées par la ligne voisine, sinon l'agrandissement les fait baver sur le bord des bandes
+            flat = [len(set(px[y * w:(y + 1) * w])) == 1 for y in range(h)]
+            for y in range(h):
+                if flat[y]:
+                    src = next((v for v in range(y - 1, -1, -1) if not flat[v]),
+                               next((v for v in range(y + 1, h) if not flat[v]), y))
+                    px[y * w:(y + 1) * w] = px[src * w:(src + 1) * w]
         s = 1
         while s < scale:
             w, h, px = scale2x(w, h, px)
