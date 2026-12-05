@@ -234,10 +234,11 @@ Les options d'affichage ne valent que pour la session ; les réglages durables s
 
 | Touche | Effet |
 |---|---|
-| **F12** | menu des réglages : volumes, plein écran, résolution, filtre, 4:3, synchro, pack HD (décors, personnages et objets, barre d'actions), « Quitter le jeu » |
+| **F12** | menu des réglages : volumes, plein écran, résolution, filtre, 4:3, synchro, bords flous en écran large, zones cliquables, pack HD (décors, personnages et objets, barre d'actions), « Quitter le jeu » |
 | **Échap** | ferme le menu F12 (sinon, touche du jeu d'origine) |
 | **F11** ou **Alt+Entrée** | plein écran / fenêtre |
 | **F10** | pack HD activé / désactivé, avec un fondu (pour comparer avec l'image d'origine) ; une bulle confirme |
+| **Espace** (maintenu) | montre les zones cliquables du lieu : sorties en cyan, objets en vert, personnages en rose, le reste en jaune (désactivable : launcher ou F12) |
 | Souris | comme dans le jeu d'origine : verbes en bas, clic pour agir |
 
 Le menu F12 enregistre ses changements en se fermant. Le jeu se sauvegarde et se charge par son

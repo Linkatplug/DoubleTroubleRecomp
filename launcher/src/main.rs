@@ -2640,6 +2640,14 @@ impl App {
                         });
                         ui.checkbox(&mut gs.aspect_43, tr("Format 4:3 (comme un écran VGA)", "4:3 aspect (like a VGA screen)"));
                         ui.checkbox(&mut gs.vsync, tr("Synchronisation verticale", "Vertical sync"));
+                        ui.checkbox(&mut gs.wide_fill, tr("Bords flous (écran large)", "Blurred edges (wide screen)")).on_hover_text(tr(
+                            "Sur un écran plus large que l'image, les bords sont remplis par l'image du jeu floutée et assombrie au lieu de bandes noires.",
+                            "On a screen wider than the picture, the edges are filled with the game picture, blurred and darkened, instead of black bars.",
+                        ));
+                        ui.checkbox(&mut gs.hotspots, tr("Zones cliquables (maintenir Espace)", "Clickable areas (hold Space)")).on_hover_text(tr(
+                            "En jeu, maintenir Espace montre les zones cliquables : sorties en cyan, objets en vert, personnages en rose, le reste en jaune.",
+                            "In game, holding Space shows the clickable areas: exits in cyan, objects in green, characters in pink, the rest in yellow.",
+                        ));
                         ui.horizontal(|ui| {
                             ui.label(tr("Résolution de la fenêtre", "Window resolution"));
                             resolution_combo(ui, gs, screen, en);

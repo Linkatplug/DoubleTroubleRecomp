@@ -141,7 +141,7 @@ build\tucker.exe --son
 | `--sans-mods`, `--sans-hd` | no mods, no HD pack |
 | `-v` | verbose log |
 
-**F11** or **Alt+Enter**: toggle fullscreen. **F10**: HD pack on / off. **F12**: settings menu. All options and settings
+**F11** or **Alt+Enter**: toggle fullscreen. **F10**: HD pack on / off. **Space** (held): clickable areas. **F12**: settings menu. All options and settings
 keys: [docs/SETTINGS.en.md](docs/SETTINGS.en.md). Mods and HD pack: [docs/TEXTURES.en.md](docs/TEXTURES.en.md) (tutorial) and [docs/MODS.en.md](docs/MODS.en.md) (format).
 
 ## Layout

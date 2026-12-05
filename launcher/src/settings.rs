@@ -23,6 +23,10 @@ pub struct GameSettings {
     pub hd_sprites: bool,
     /// barre d'actions HD (PANEL1/PANEL2 du pack)
     pub hd_panel: bool,
+    /// écran large : bords remplis par l'image floutée au lieu de bandes noires
+    pub wide_fill: bool,
+    /// maintenir Espace montre les zones cliquables
+    pub hotspots: bool,
     pub vol: [u32; 4],
     pub mods_enabled: bool,
     /// dossier des mods ; vide = détection automatique par le jeu
@@ -46,6 +50,8 @@ impl Default for GameSettings {
             hd_decors: true,
             hd_sprites: true,
             hd_panel: true,
+            wide_fill: true,
+            hotspots: true,
             vol: [100; 4],
             mods_enabled: true,
             mods_dir: String::new(),
@@ -120,6 +126,8 @@ impl GameSettings {
                 ("display", "hd_decors") => s.hd_decors = parse_bool(v).unwrap_or(s.hd_decors),
                 ("display", "hd_sprites") => s.hd_sprites = parse_bool(v).unwrap_or(s.hd_sprites),
                 ("display", "hd_panel") => s.hd_panel = parse_bool(v).unwrap_or(s.hd_panel),
+                ("display", "wide_fill") => s.wide_fill = parse_bool(v).unwrap_or(s.wide_fill),
+                ("display", "hotspots") => s.hotspots = parse_bool(v).unwrap_or(s.hotspots),
                 ("mods", "enabled") => s.mods_enabled = parse_bool(v).unwrap_or(s.mods_enabled),
                 ("mods", "dir") => s.mods_dir = v.to_string(),
                 ("mods", "disabled") => {
@@ -150,6 +158,8 @@ impl GameSettings {
             ("display", "hd_decors", b(self.hd_decors)),
             ("display", "hd_sprites", b(self.hd_sprites)),
             ("display", "hd_panel", b(self.hd_panel)),
+            ("display", "wide_fill", b(self.wide_fill)),
+            ("display", "hotspots", b(self.hotspots)),
         ];
         for (i, k) in VOLUMES.iter().enumerate() {
             e.push(("audio", k, self.vol[i].to_string()));

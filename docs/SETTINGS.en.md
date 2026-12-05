@@ -45,6 +45,8 @@ hd_pack=1
 hd_decors=1
 hd_sprites=1
 hd_panel=1
+wide_fill=1
+hotspots=1
 
 [audio]
 master_volume=100
@@ -74,6 +76,8 @@ disabled=
 | `hd_decors` | `0` / `1` | `1` | The pack's HD backgrounds |
 | `hd_sprites` | `0` / `1` | `1` | The pack's HD characters, objects and cursor (sprites) |
 | `hd_panel` | `0` / `1` | `1` | The game's action bar and options panel in HD (the pack's `PANEL1`, `PANEL2`) |
+| `wide_fill` | `0` / `1` | `1` | Wide screen: the edges around the picture are filled with the game picture, blurred and darkened, instead of black bars (F12 menu: « Bords flous (écran large) ») |
+| `hotspots` | `0` / `1` | `1` | Holding Space shows the room's clickable areas: exits in cyan, objects in green, characters in pink, other areas in yellow (F12 menu: « Zones cliquables (Espace) »). The game doesn't use Space: at `0`, the key is passed to it again |
 
 Filters:
 

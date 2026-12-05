@@ -145,7 +145,7 @@ build\tucker.exe --son
 | `--sans-mods`, `--sans-hd` | sans mods, sans pack HD |
 | `-v` | journal détaillé |
 
-**F11** ou **Alt+Entrée** : plein écran. **F10** : pack HD activé / désactivé. **F12** : menu des réglages. Toutes les options et
+**F11** ou **Alt+Entrée** : plein écran. **F10** : pack HD activé / désactivé. **Espace** (maintenu) : zones cliquables. **F12** : menu des réglages. Toutes les options et
 clés de réglage : [docs/SETTINGS.md](docs/SETTINGS.md). Mods et pack HD : [docs/TEXTURES.md](docs/TEXTURES.md) (tutoriel) et [docs/MODS.md](docs/MODS.md) (format).
 
 ## Arborescence

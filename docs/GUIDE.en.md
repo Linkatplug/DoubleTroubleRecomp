@@ -228,10 +228,11 @@ Display options only apply to the session; lasting settings live in `settings.in
 
 | Key | Effect |
 |---|---|
-| **F12** | settings menu: volumes, full screen, resolution, filter, 4:3, sync, HD pack (backgrounds, characters and objects, action bar), quit the game |
+| **F12** | settings menu: volumes, full screen, resolution, filter, 4:3, sync, blurred edges on wide screens, clickable areas, HD pack (backgrounds, characters and objects, action bar), quit the game |
 | **Esc** | closes the F12 menu (otherwise, the original game's key) |
 | **F11** or **Alt+Enter** | full screen / window |
 | **F10** | HD pack on / off, with a fade (to compare with the original picture); a bubble confirms |
+| **Space** (held) | shows the room's clickable areas: exits in cyan, objects in green, characters in pink, the rest in yellow (can be turned off: launcher or F12) |
 | Mouse | as in the original game: verbs at the bottom, click to act |
 
 The F12 menu saves its changes when it closes (the menu itself is in French for now). The game saves
