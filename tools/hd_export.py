@@ -317,11 +317,30 @@ def run_upscayl(upscayl, models, model, src, dst):
         return 0
     os.makedirs(dst, exist_ok=True)
     print("Upscayl (%s) : %d image(s) %s -> %s" % (model, len(pngs), src, dst))
-    r = subprocess.run([upscayl, "-i", src, "-o", dst, "-m", models, "-n", model, "-s", "4", "-f", "png"],
-                       stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True, errors="replace")
-    if r.returncode != 0:
-        sys.exit("Upscayl a échoué :\n" + r.stderr[-2000:])
-    return len(pngs)
+
+    def run(inp, out, tile):
+        # tuiles de taille fixe et une image à la fois sur le GPU : les grandes planches de sprites
+        # (4096×4096 en sortie) dépassent sinon la mémoire vidéo avec les modèles lourds
+        return subprocess.run([upscayl, "-i", inp, "-o", out, "-m", models, "-n", model, "-s", "4", "-f", "png",
+                               "-t", str(tile), "-j", "1:1:2"],
+                              stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True, errors="replace")
+
+    def done(f):
+        o = os.path.join(dst, f)
+        return os.path.exists(o) and os.path.getmtime(o) >= os.path.getmtime(os.path.join(src, f))
+
+    r = run(src, dst, 256)
+    missing = [f for f in pngs if not done(f)]
+    if r.returncode != 0 or missing:                      # reprise image par image, tuiles plus petites
+        print("Upscayl : %d image(s) à reprendre une par une" % len(missing))
+        for f in missing:
+            run(os.path.join(src, f), os.path.join(dst, f), 128)
+        missing = [f for f in pngs if not done(f)]
+        if missing:
+            print("Upscayl a échoué pour %d image(s) : %s" % (len(missing), ", ".join(missing[:20])))
+            if r.stderr:
+                print(r.stderr[-1000:])
+    return len(pngs) - len(missing)
 
 
 def main():
