@@ -161,6 +161,15 @@ Chantier en cours (suivi : [SUIVI_ARM.md](SUIVI_ARM.md)). Ce qu'il change pour l
   launcher n'a pas à proposer.
 - **Prérequis affichés.** Sous Linux ARM, il faut écrire « OpenGL 3.3 ou OpenGL ES 3.0 », et non plus
   « OpenGL 3.3 ».
+- **Fichiers de release.** Deux de plus, fabriqués sur une machine ARM de GitHub (`ubuntu-24.04-arm`) :
+  - `DoubleTroubleRecomp-<tag>-Linux-arm64.tar.xz` : même contenu que `Linux-x64`, avec zig, `bin/dtr-recomp`
+    et les en-têtes SDL2 en aarch64 ;
+  - `DoubleTroubleRecomp-<tag>-aarch64.AppImage`.
+
+  Les fichiers x86 gardent leur nom. Un launcher Linux qui télécharge une release doit choisir selon
+  `uname -m` : `x86_64` donne `Linux-x64` / `x86_64.AppImage`, `aarch64` donne `Linux-arm64` / `aarch64.AppImage`.
+- **Compilation.** `build_zig.sh` choisit seul la cible selon `uname -m`. Le launcher n'a rien à passer, mais il
+  doit refuser un système ARM 32 bits (`armv7l`), comme le script, avec le même message.
 - **Filtres sur un Pi.** xBR et CRT risquent d'être lourds pour le GPU, comme le pack HD (949 Mo) pour la
   mémoire. Les mesures sur la machine de l'utilisateur viendront plus tard. Les réglages par défaut ne changent
   pas sans son accord.
