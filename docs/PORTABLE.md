@@ -164,6 +164,55 @@ garder seulement Windows x86_64 et Linux x86_64 (glibc), soit sans doute moins d
 
 ---
 
+## zig sous Linux et pour le Steam Deck
+
+zig 0.14.1 pour Linux (`zig-x86_64-linux-0.14.1.tar.xz`, 49 Mo, SHA-256 `24aeeec8…c4716c` vérifiée, MIT),
+décompressé dans `third_party/zig-linux/`. Le chemin du projet contient une espace (« Bud Tucker ») : on met zig
+dans le `PATH` plutôt que de donner son chemin dans `CC`.
+
+```sh
+export PATH="$PWD/third_party/zig-linux:$PATH"
+
+# pour la machine elle-même (SDL2 et en-têtes du système, comme avec gcc)
+make -j"$(nproc)" CC="zig cc"
+
+# binaire portable (Steam Deck, toute distribution récente) : glibc 2.28 visée
+make -j"$(nproc)" CC="zig cc -target x86_64-linux-gnu.2.28" \
+     CFLAGS="-O2 -idirafter /usr/include/x86_64-linux-gnu" LDFLAGS="-L/usr/lib/x86_64-linux-gnu -s"
+```
+
+- `-target x86_64-linux-gnu.2.28` : zig utilise sa propre glibc 2.28 (celle du runtime Steam « soldier »,
+  Debian 10). Le binaire n'exige au plus que **`GLIBC_2.14`** (`objdump -T`) ; il dépend seulement de
+  `libSDL2-2.0.so.0`, `libGL.so.1`, `libm`, `libpthread` et `libc`.
+- `-idirafter /usr/include/x86_64-linux-gnu` : le `SDL_config.h` d'Ubuntu inclut `SDL2/_real_SDL_config.h`, rangé
+  dans ce dossier. `-idirafter` ne le consulte qu'en dernier, donc les en-têtes glibc de zig restent prioritaires.
+- Le Makefile ajoute ses options avec `override CFLAGS +=` : un `CFLAGS` donné en ligne de commande s'y ajoute au
+  lieu de les remplacer.
+- Dans WSL, `git` ne lit pas cette copie de travail (son `.git` pointe vers un chemin Windows) : le commit inscrit
+  vaut `inconnu+`. On peut le donner avec `make COMMIT=…`.
+
+**Résultats (WSL2, 20 fils).**
+
+| Cas | Temps |
+|---|---|
+| `zig cc` natif, cache vide (libc construite une fois, cache dans `~/.cache/zig`, 62 Mo) | 13,2 s |
+| `zig cc` natif, libc déjà construite | 4,6 s |
+| glibc 2.28, libc déjà construite pour cette cible | 11,3 s la première fois |
+
+- Les 191 fichiers d'essai sont **identiques** à la référence MSVC, en natif comme pour glibc 2.28.
+- Le binaire glibc 2.28 (2,2 Mo, allégé avec `-s`) s'ouvre sous WSLg et charge une partie.
+- gcc, toujours la voie par défaut, donne lui aussi 191 fichiers identiques.
+
+**Pour compiler chez le joueur sur Steam Deck**, il manque encore deux choses. Ce binaire a été construit dans
+Ubuntu, avec les en-têtes et le `libSDL2.so` de développement du système. SteamOS a SDL2 et libGL, mais ses
+paquets de développement ne sont pas garantis. Il faut donc livrer avec le projet :
+
+- les en-têtes de SDL2 avec un `SDL_config.h` pour Linux ;
+- un moyen de se lier à `libSDL2-2.0.so.0` et `libGL.so.1` sans les `.so` de développement, par exemple en
+  donnant directement le chemin du `.so` versionné trouvé sur le système.
+
+---
+
 ## Choix
 
 | Sujet | Choix | Raison |
@@ -181,7 +230,9 @@ garder seulement Windows x86_64 et Linux x86_64 (glibc), soit sans doute moins d
 - [x] Reconnaissance de la version sans Python : `dtr-recomp --version-jeu DOSSIER [addr]`
 - [x] `zig cc` sous Windows (`build_zig.bat`) : images identiques, temps mesurés
 - [ ] Le launcher propose `build_zig.bat` (ou appelle zig et `dtr_recomp` lui-même) quand MSVC ou Python manquent
-- [ ] zig sous Linux (`make CC="zig cc"`) et pour le Steam Deck (glibc ancienne ciblée)
+- [x] zig sous Linux (`make CC="zig cc"`) et binaire portable glibc 2.28 : images identiques
+- [ ] Compiler sur le Steam Deck lui-même : livrer les en-têtes SDL2 pour Linux, se lier aux `.so` du système sans
+      paquets de développement
 - [ ] Livrer zig allégé, SDL2 et `dtr-recomp` dans la release (GitHub Actions)
 - [ ] `tools/hd_export.py` (création du pack HD) dépend encore de Python
 - [ ] Casse des noms de fichiers sous Linux : `dos.c` cherche les noms en MAJUSCULES. Ça marche sur `/mnt/…` (WSL)
