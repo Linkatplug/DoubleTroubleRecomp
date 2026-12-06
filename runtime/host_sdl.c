@@ -1,6 +1,6 @@
 /* Hôte SDL2 + OpenGL 3.3 : fenêtre, temps réel, souris, clavier, son, menu de réglages.
  * F12 : menu de réglages (le jeu est en pause) ; F11 ou Alt+Entrée : plein écran ; fermer la fenêtre : quitter.
- * Manette (SDL GameController) : curseur au stick, A / B clics gauche / droit, Start menu F12 (voir « manette »).
+ * Manette (SDL GameController) : curseur au stick, A / B clics gauche / droit, Y roulette des verbes, Start menu F12.
  * Réglages lus et écrits dans settings.ini (%APPDATA%\DoubleTroubleRecomp\ par défaut, ou --config FICHIER),
  * partagé avec le launcher. Options d'affichage en ligne de commande (valables pour la session, voir docs/SETTINGS.md) :
  *   --resolution LxH   --echelle N   --plein   --fenetre   --filtre nearest|smooth|xbr|crt   --format43 0|1   --vsync 0|1
@@ -94,7 +94,8 @@ static uint8_t pc_scancode(SDL_Scancode s) {
 /* ------------------------------------------------------------------ manette (SDL GameController) */
 /* En jeu : stick gauche : curseur, d'autant plus vite qu'il est incliné ; croix et stick droit : curseur lent,
  * pour viser ; A : clic gauche ; B : clic droit (verbe suivant, comme la souris) ; X maintenu : zones
- * cliquables (comme Espace) ; Start : menu F12 ; Back : Échap. Dans le menu F12 : croix ou stick gauche pour
+ * cliquables (comme Espace) ; Y maintenu : roulette des verbes ; LB / RB : curseur sur les cases de
+ * l'inventaire et ses flèches ; Start : menu F12 ; Back : Échap. Dans le menu F12 : croix ou stick gauche pour
  * choisir et régler, A valide, B revient, LB / RB changent d'onglet, Start ferme.
  * Sur Steam Deck, Steam présente les commandes comme une manette ; son pavé tactile droit reste une souris. */
 static SDL_GameController *pad;
@@ -732,6 +733,135 @@ static void menu_modal(void) {
     t0 += SDL_GetPerformanceCounter() - start;            /* le temps du jeu ne s'est pas écoulé pendant le menu */
 }
 
+/* ------------------------------------------------------------------ roulette des verbes (manette : Y maintenu) */
+/* Le jeu est en pause pendant la roulette. Le verbe choisi est donné au jeu par son propre chemin : verbe
+ * précédent écrit dans ADR_VERBE, puis un clic droit simulé, que le jeu traite comme celui de la souris
+ * (verbe suivant, figé, phrase en cours abandonnée). S'il refuse le clic (réplique en cours…), l'ancien verbe
+ * est remis. Noms des verbes : lignes 2 à 10 de INFOBAR.TXT, celui du jeu ou d'un mod. */
+#define VERBS 9
+static char verb_name[VERBS][48];
+static int verbs_read = -1;                 /* -1 : INFOBAR.TXT pas encore lu ; 0 : illisible */
+static struct { uint32_t prev, old; uint64_t check; } verb_wait;   /* clic simulé en attente de vérification */
+
+/* lettres accentuées des fichiers texte du jeu : page de code 850 (852 pour la version polonaise) */
+static uint32_t dos_char(uint8_t c) {
+#ifdef DTR_VER_PL
+    static const uint8_t from[] = {0xa5, 0xa4, 0x86, 0x8f, 0xa9, 0xa8, 0x88, 0x9d, 0xe4, 0xe3, 0xa2, 0xe0, 0x98, 0x97, 0xab, 0x8d, 0xbe, 0xbd};
+    static const uint16_t to[] = {0x105, 0x104, 0x107, 0x106, 0x119, 0x118, 0x142, 0x141, 0x144, 0x143, 0xf3, 0xd3, 0x15b, 0x15a, 0x17a, 0x179, 0x17c, 0x17b};
+#else
+    static const uint8_t from[] = {0x80, 0x81, 0x82, 0x83, 0x84, 0x85, 0x87, 0x88, 0x89, 0x8a, 0x8b, 0x8c, 0x8e, 0x90, 0x93, 0x94, 0x96, 0x97, 0x99, 0x9a, 0xa0, 0xa1, 0xa2, 0xa3, 0xa4, 0xa5, 0xe1};
+    static const uint16_t to[] = {0xc7, 0xfc, 0xe9, 0xe2, 0xe4, 0xe0, 0xe7, 0xea, 0xeb, 0xe8, 0xef, 0xee, 0xc4, 0xc9, 0xf4, 0xf6, 0xfb, 0xf9, 0xd6, 0xdc, 0xe1, 0xed, 0xf3, 0xfa, 0xf1, 0xd1, 0xdf};
+#endif
+    size_t i;
+    if (c < 0x80) return c;
+    for (i = 0; i < sizeof from; i++) if (from[i] == c) return to[i];
+    return '?';
+}
+
+static int verbs_load(void) {
+    char path[600], line[128];
+    FILE *f;
+    int n = -1;                                           /* la première ligne du fichier est vide */
+    if (!dos_map_path("INFOBAR.TXT", path, sizeof path, 0) || !(f = fopen(path, "rb"))) return 0;
+    while (n < VERBS && fgets(line, sizeof line, f)) {
+        if (n >= 0) {
+            char *o = verb_name[n], *end = o + sizeof verb_name[n] - 3;
+            const char *s;
+            size_t k = strcspn(line, "\r\n");
+            line[k] = 0;
+            while (k > 0 && (line[k - 1] == ' ' || line[k - 1] == '-')) line[--k] = 0;   /* « Idź do - » (PL) */
+            for (s = line; *s && o < end; s++) {
+                uint32_t u = dos_char((uint8_t)*s);
+                if (u < 0x80) *o++ = (char)u;
+                else { *o++ = (char)(0xc0 | u >> 6); *o++ = (char)(0x80 | (u & 63)); }
+            }
+            *o = 0;
+        }
+        n++;
+    }
+    fclose(f);
+    if (n < VERBS) fprintf(stderr, "[manette] %s : verbes illisibles\n", path);
+    return n == VERBS;
+}
+
+static void wheel_modal(void) {
+    uint64_t start = SDL_GetPerformanceCounter();
+    const char *names[VERBS];
+    int i, sel = -1, shown = -2, cur, open = 1, ok = 0;
+    SDL_Event e;
+    if (verbs_read < 0) verbs_read = verbs_load();
+    if (!verbs_read) return;
+    for (i = 0; i < VERBS; i++) names[i] = verb_name[i];
+    cur = (int)RD32(ADR_VERBE);
+    if (cur < 0 || cur >= VERBS) cur = -1;
+    toast_t0 = 0;
+    zones_held = 0;
+    host_audio_lock(); audio_hold = 1; host_audio_unlock();
+    while (open && !host_quit) {
+        while (SDL_PollEvent(&e)) {
+            switch (e.type) {
+            case SDL_QUIT: host_quit = 1; break;
+            case SDL_WINDOWEVENT: shown = -2; break;
+            case SDL_CONTROLLERDEVICEREMOVED: pad_close(e.cdevice.which); if (!pad) open = 0; break;
+            case SDL_CONTROLLERBUTTONUP: if (e.cbutton.button == SDL_CONTROLLER_BUTTON_Y) { open = 0; ok = 1; } break;
+            case SDL_CONTROLLERBUTTONDOWN:                 /* croix : verbe précédent / suivant sur le cercle */
+                switch (e.cbutton.button) {
+                case SDL_CONTROLLER_BUTTON_B: open = 0; break;
+                case SDL_CONTROLLER_BUTTON_DPAD_LEFT: case SDL_CONTROLLER_BUTTON_DPAD_UP:
+                    sel = sel < 0 ? (cur < 0 ? 0 : cur) : (sel + VERBS - 1) % VERBS; break;
+                case SDL_CONTROLLER_BUTTON_DPAD_RIGHT: case SDL_CONTROLLER_BUTTON_DPAD_DOWN:
+                    sel = sel < 0 ? (cur < 0 ? 0 : cur) : (sel + 1) % VERBS; break;
+                default: break;
+                }
+                break;
+            default: break;
+            }
+        }
+        if (pad) {                                        /* stick gauche : le verbe dans sa direction */
+            float x = SDL_GameControllerGetAxis(pad, SDL_CONTROLLER_AXIS_LEFTX) / 32767.f;
+            float y = SDL_GameControllerGetAxis(pad, SDL_CONTROLLER_AXIS_LEFTY) / 32767.f;
+            if (x * x + y * y > 0.25f) {
+                double deg = atan2(y, x) * 180.0 / 3.14159265358979 + 90.0;   /* 0 en haut, sens horaire */
+                sel = (int)floor(deg / (360.0 / VERBS) + 0.5 + VERBS) % VERBS;
+            }
+        }
+        if (sel != shown && open) {
+            menu_draw_wheel(ovl_px, names, VERBS, sel, cur);
+            gfx_set_overlay(ovl_px, MENU_W, MENU_H);
+            present(0.35f, 1.f);
+            shown = sel;
+        }
+        SDL_Delay(8);
+    }
+    host_audio_lock(); audio_hold = 0; host_audio_unlock();
+    redraw = 1;
+    t0 += SDL_GetPerformanceCounter() - start;            /* le temps du jeu ne s'est pas écoulé */
+    if (ok && sel >= 0) {
+        verb_wait.old = RD32(ADR_VERBE);
+        verb_wait.prev = (uint32_t)(sel + VERBS - 1) % VERBS;
+        WR32(ADR_VERBE, verb_wait.prev);
+        press_until[1] = host_time_us() + 80000;          /* clic droit */
+        verb_wait.check = host_time_us() + 250000;
+    }
+}
+
+/* le jeu a-t-il pris le clic droit simulé ? Sinon, son verbe d'avant */
+static void verb_check(void) {
+    if (!verb_wait.check || host_time_us() < verb_wait.check) return;
+    if (RD32(ADR_VERBE) == verb_wait.prev) WR32(ADR_VERBE, verb_wait.old);
+    verb_wait.check = 0;
+}
+
+/* LB / RB : curseur posé sur l'inventaire de la barre d'actions (flèches et 2 × 3 cases, mêmes places dans
+ * toutes les versions) ; le clic reste à faire avec A */
+static void pad_inventory(int dir) {
+    static const int px[8] = {205, 228, 262, 296, 228, 262, 296, 205}, py[8] = {160, 162, 162, 162, 188, 188, 188, 190};
+    int i, k = -1;
+    for (i = 0; i < 8; i++) if (mx == px[i] && my == py[i]) k = i;
+    k = k < 0 ? (dir > 0 ? 1 : 6) : (k + 8 + dir) % 8;
+    mx = px[k]; my = py[k];
+}
+
 /* ------------------------------------------------------------------ manette en jeu (voir plus haut) */
 static void pad_button(const SDL_ControllerButtonEvent *b) {
     int down = b->state == SDL_PRESSED, bit;
@@ -741,6 +871,9 @@ static void pad_button(const SDL_ControllerButtonEvent *b) {
     case SDL_CONTROLLER_BUTTON_X:
         if (settings.hotspots && down != zones_held) { zones_held = down; zones_n = -1; redraw = 1; }
         return;
+    case SDL_CONTROLLER_BUTTON_Y: if (down) wheel_modal(); return;
+    case SDL_CONTROLLER_BUTTON_LEFTSHOULDER: if (down) pad_inventory(-1); return;
+    case SDL_CONTROLLER_BUTTON_RIGHTSHOULDER: if (down) pad_inventory(1); return;
     case SDL_CONTROLLER_BUTTON_START: if (down) menu_modal(); return;
     case SDL_CONTROLLER_BUTTON_BACK: key_push(down ? 0x01 : 0x81); return;
     default: return;
@@ -825,6 +958,7 @@ void host_pump(void) {
         }
     }
     pad_move();
+    verb_check();
     if (mx < 0) mx = 0; if (mx > 319) mx = 319;
     if (my < 0) my = 0; if (my > 199) my = 199;
 }
