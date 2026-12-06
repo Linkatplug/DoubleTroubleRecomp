@@ -19,16 +19,16 @@ err() { echo "$*" >&2; exit 1; }
 case $(uname -m) in
     x86_64|amd64) ARCH=x86_64 ;;
     aarch64|arm64) ARCH=aarch64 ;;
-    *) err "architecture non prise en charge : $(uname -m) (x86_64 ou aarch64 ; un système ARM 32 bits ne convient pas)" ;;
+    *) err "unsupported architecture: $(uname -m) (x86_64 or aarch64; a 32-bit ARM system will not do)" ;;
 esac
 # système 32 bits sur noyau 64 bits (Raspberry Pi OS 32 bits) : uname -m dit aarch64, les bibliothèques sont 32 bits
-[ "$(getconf LONG_BIT 2>/dev/null || echo 64)" = 64 ] || err "système 32 bits sur noyau $ARCH : installer la version 64 bits du système"
+[ "$(getconf LONG_BIT 2>/dev/null || echo 64)" = 64 ] || err "32-bit system on a $ARCH kernel: install the 64-bit version of the system"
 
 ZIG=${DTR_ZIG:-}
 if [ -z "$ZIG" ]; then
     if [ -x third_party/zig-linux/zig ]; then ZIG=third_party/zig-linux/zig
     elif command -v zig >/dev/null 2>&1; then ZIG=zig
-    else err "zig introuvable (third_party/zig-linux/zig, ou DTR_ZIG)"; fi
+    else err "zig not found (third_party/zig-linux/zig, or DTR_ZIG)"; fi
 fi
 RECOMP=${DTR_RECOMP:-}
 if [ -z "$RECOMP" ]; then
@@ -42,8 +42,8 @@ if [ "$ARG1" = nogen ]; then
     VER=${2:-fr}
 else
     [ -n "$ARG1" ] && ISO=$ARG1
-    [ -x "$RECOMP" ] || err "traducteur introuvable : $RECOMP (cargo build --release dans recomp/)"
-    VER=$("$RECOMP" --version-jeu "$ISO") || err "version du jeu non reconnue dans « $ISO »"
+    [ -x "$RECOMP" ] || err "translator not found: $RECOMP (cargo build --release in recomp/)"
+    VER=$("$RECOMP" --version-jeu "$ISO") || err "game version not recognized in \"$ISO\""
 fi
 # jeu d'adresses : la version polonaise a le code de l'espagnole
 case $VER in
@@ -52,7 +52,7 @@ case $VER in
     es) ADDR=es DEF="-DDTR_ADDR_ES" ;;
     pl) ADDR=es DEF="-DDTR_ADDR_ES -DDTR_VER_PL" ;;
     de) ADDR=de DEF="-DDTR_ADDR_DE" ;;
-    *) err "version inconnue : $VER" ;;
+    *) err "unknown version: $VER" ;;
 esac
 B=build; [ "$VER" = fr ] || B=build_$VER
 echo "Version du jeu : $VER (adresses $ADDR), sortie dans $B/"
@@ -68,7 +68,7 @@ if [ "$ARG1" != nogen ]; then
     "$RECOMP" "$(exe_du_jeu TUCKER.EXE)" "$B/gen_tucker" tucker F "$ADDR"
     "$RECOMP" "$(exe_du_jeu INTRO.EXE)" "$B/gen_intro" intro I "$ADDR"
 fi
-[ -d "$B/gen_tucker" ] || err "C généré absent : $B/gen_tucker (lancer sans nogen)"
+[ -d "$B/gen_tucker" ] || err "generated C missing: $B/gen_tucker (run without nogen)"
 
 # en-têtes SDL2 : ceux livrés avec le projet, sinon ceux du système
 if [ -f third_party/SDL2-linux/include/SDL2/SDL.h ]; then
@@ -76,7 +76,7 @@ if [ -f third_party/SDL2-linux/include/SDL2/SDL.h ]; then
 elif SDL_INC=$(pkg-config --cflags sdl2 2>/dev/null); then
     SDL_INC="$SDL_INC -idirafter /usr/include/$ARCH-linux-gnu"
 else
-    err "en-têtes SDL2 introuvables (third_party/SDL2-linux, ou paquet de développement de SDL2)"
+    err "SDL2 headers not found (third_party/SDL2-linux, or the SDL2 development package)"
 fi
 
 # bibliothèques du système, liées par leur nom versionné (pas besoin des paquets -dev)
@@ -90,8 +90,8 @@ find_lib() {
 }
 LIBDIR=$B/lib-systeme
 mkdir -p "$LIBDIR"
-SDL_SO=$(find_lib libSDL2-2.0.so.0) || err "libSDL2-2.0.so.0 introuvable : installer SDL2 (paquet sdl2 ou libsdl2-2.0-0)"
-GL_SO=$(find_lib libGL.so.1) || err "libGL.so.1 introuvable : installer les pilotes OpenGL (Mesa)"
+SDL_SO=$(find_lib libSDL2-2.0.so.0) || err "libSDL2-2.0.so.0 not found: install SDL2 (package sdl2 or libsdl2-2.0-0)"
+GL_SO=$(find_lib libGL.so.1) || err "libGL.so.1 not found: install the OpenGL drivers (Mesa)"
 ln -sf "$SDL_SO" "$LIBDIR/libSDL2.so"
 ln -sf "$GL_SO" "$LIBDIR/libGL.so"
 

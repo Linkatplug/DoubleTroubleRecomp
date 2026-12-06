@@ -19,8 +19,8 @@ set RECOMP=recomp\target\release\dtr-recomp.exe
 if exist bin\dtr-recomp.exe set RECOMP=bin\dtr-recomp.exe
 if defined DTR_RECOMP set "RECOMP=%DTR_RECOMP%"
 set SDL=third_party\SDL2-2.32.10
-if not exist %ZIG% ( echo zig introuvable : %ZIG% & exit /b 1 )
-if not exist %SDL%\include\SDL.h ( echo SDL2 introuvable : %SDL% & exit /b 1 )
+if not exist %ZIG% ( echo zig not found: %ZIG% & exit /b 1 )
+if not exist %SDL%\include\SDL.h ( echo SDL2 not found: %SDL% & exit /b 1 )
 set ISO=..\extracted\iso\TUCKER
 if defined TUCKER_CD set "ISO=%TUCKER_CD%"
 if not "%ARG1%"=="" if /i not "%ARG1%"=="nogen" set "ISO=%ARG1%"
@@ -28,8 +28,8 @@ if not "%ARG1%"=="" if /i not "%ARG1%"=="nogen" set "ISO=%ARG1%"
 if /i "%ARG1%"=="nogen" (
   if not "%~2"=="" set "VER=%~2"
 ) else (
-  if not exist %RECOMP% ( echo traducteur introuvable : %RECOMP% ^(cargo build --release dans recomp^) & exit /b 1 )
-  if not exist "%ISO%\TUCKER.EXE" ( echo TUCKER.EXE introuvable dans "%ISO%" & exit /b 1 )
+  if not exist %RECOMP% ( echo translator not found: %RECOMP% ^(cargo build --release in recomp^) & exit /b 1 )
+  if not exist "%ISO%\TUCKER.EXE" ( echo TUCKER.EXE not found in "%ISO%" & exit /b 1 )
   for /f %%v in ('%RECOMP% --version-jeu "%ISO%"') do set VER=%%v
 )
 rem jeu d'adresses : la version polonaise a le code de l'espagnole
@@ -40,7 +40,7 @@ if /i "%ADDR%"=="en" set DEF=-DDTR_ADDR_EN
 if /i "%ADDR%"=="es" set DEF=-DDTR_ADDR_ES
 if /i "%ADDR%"=="de" set DEF=-DDTR_ADDR_DE
 if /i "%VER%"=="pl" set DEF=%DEF% -DDTR_VER_PL
-if /i not "%ADDR%"=="fr" if not defined DEF ( echo version inconnue : %VER% & exit /b 1 )
+if /i not "%ADDR%"=="fr" if not defined DEF ( echo unknown version: %VER% & exit /b 1 )
 set B=build
 if /i not "%VER%"=="fr" set B=build_%VER%
 echo Version du jeu : %VER% (adresses %ADDR%), sortie dans %B%\
