@@ -4,11 +4,8 @@
 //! - le launcher connaît le commit dont il est compilé (build.rs, DTR_LAUNCHER_COMMIT) ;
 //! - le jeu compilé par le launcher a son commit dans build[_xx]\commit.txt.
 
-use std::os::windows::process::CommandExt;
 use std::path::Path;
-use std::process::{Command, Stdio};
-
-const NO_WINDOW: u32 = 0x0800_0000;
+use std::process::Stdio;
 
 /// commit des sources du launcher qui tourne (vide si compilé hors d'un clone Git)
 pub const LAUNCHER_COMMIT: &str = env!("DTR_LAUNCHER_COMMIT");
@@ -60,12 +57,11 @@ pub struct Info {
 }
 
 fn git(root: &Path, args: &[&str]) -> Result<String, String> {
-    let out = Command::new("git")
+    let out = crate::plat::hidden("git")
         .args(args)
         .current_dir(root)
         .env("GIT_TERMINAL_PROMPT", "0")
         .env("GCM_INTERACTIVE", "never")
-        .creation_flags(NO_WINDOW)
         .stdin(Stdio::null())
         .output()
         .map_err(|e| e.to_string())?;
@@ -117,7 +113,7 @@ pub fn check(root: &Path, build_dir: &Path, fetch: bool) -> Info {
     if !LAUNCHER_COMMIT.is_empty() {
         i.launcher_stale = changed(root, LAUNCHER_COMMIT, "HEAD", &LAUNCHER).unwrap_or(false);
     }
-    if let (true, Ok(stamp)) = (build_dir.join("tucker.exe").is_file(), std::fs::read_to_string(build_dir.join(STAMP))) {
+    if let (true, Ok(stamp)) = (build_dir.join(crate::plat::exe("tucker")).is_file(), std::fs::read_to_string(build_dir.join(STAMP))) {
         i.engine_stale = changed(root, stamp.trim(), "HEAD", &ENGINE).unwrap_or(false);
     }
     i
@@ -174,7 +170,7 @@ mod tests {
         assert!(i.engine_up && !i.launcher_up && !i.dirty);
         // un jeu compilé avant la mise à jour est à recompiler une fois celle-ci récupérée
         std::fs::create_dir_all(clone.join("build")).unwrap();
-        std::fs::write(clone.join("build").join("tucker.exe"), "").unwrap();
+        std::fs::write(clone.join("build").join(crate::plat::exe("tucker")), "").unwrap();
         stamp_build(&clone, &clone.join("build"));
         g(&clone, &["pull", "-q", "--ff-only", "origin", "main"]);
         let i = check(&clone, &clone.join("build"), false);

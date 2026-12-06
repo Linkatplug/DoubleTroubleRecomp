@@ -184,7 +184,7 @@ pub fn delete(dir: &Path, slot: u32) -> std::io::Result<()> {
 
 pub fn open_folder(dir: &Path) {
     let _ = std::fs::create_dir_all(dir);
-    let _ = std::process::Command::new("explorer").arg(dir).spawn();
+    crate::plat::open_dir(dir);
 }
 
 #[cfg(test)]

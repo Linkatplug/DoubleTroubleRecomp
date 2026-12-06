@@ -26,10 +26,10 @@ pub enum Detect {
 }
 
 pub fn detect(game_dir: &Path) -> Detect {
-    let Ok(t) = std::fs::read(game_dir.join("TUCKER.EXE")) else { return Detect::Unknown(String::new()) };
+    let Some(Ok(t)) = crate::plat::find_nocase(game_dir, "TUCKER.EXE").map(std::fs::read) else { return Detect::Unknown(String::new()) };
     let sum = hex(&md5(&t));
     let Some(&(_, v)) = TUCKER.iter().find(|(h, _)| *h == sum) else { return Detect::Unknown(sum) };
-    if let Ok(i) = std::fs::read(game_dir.join("INTRO.EXE")) {
+    if let Some(Ok(i)) = crate::plat::find_nocase(game_dir, "INTRO.EXE").map(std::fs::read) {
         let want = if v == Lang::De { INTRO_DE } else { INTRO_FR };
         if hex(&md5(&i)) != want {
             return Detect::BadIntro(v);

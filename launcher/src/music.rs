@@ -4,12 +4,26 @@
 
 use std::path::PathBuf;
 
+#[cfg(windows)]
 #[link(name = "winmm")]
 extern "system" {
     fn mciSendStringW(command: *const u16, ret: *mut u16, ret_len: u32, hwnd: isize) -> u32;
 }
 
+/// hors de Windows : pas de lecteur MP3 du système, la musique reste muette (choix de l'utilisateur, pas de
+/// dépendance de plus) ; le bouton de musique est caché
+#[cfg(not(windows))]
+fn mci(_cmd: &str) -> u32 {
+    1
+}
+
+#[cfg(not(windows))]
+fn mci_query(_cmd: &str) -> String {
+    String::new()
+}
+
 /// envoie une commande MCI ; 0 = réussite
+#[cfg(windows)]
 fn mci(cmd: &str) -> u32 {
     let w: Vec<u16> = cmd.encode_utf16().chain(std::iter::once(0)).collect();
     // SAFETY : chaîne UTF-16 terminée par 0, pas de tampon de retour
@@ -17,6 +31,7 @@ fn mci(cmd: &str) -> u32 {
 }
 
 /// réponse texte d'une commande MCI (status…)
+#[cfg(windows)]
 fn mci_query(cmd: &str) -> String {
     let w: Vec<u16> = cmd.encode_utf16().chain(std::iter::once(0)).collect();
     let mut buf = [0u16; 64];
@@ -66,7 +81,7 @@ impl Player {
     /// copie du MP3 sur le disque (MCI lit un fichier), refaite si la taille ne correspond pas
     fn file(&self) -> Option<PathBuf> {
         let (_, name, data) = TRACKS[self.track];
-        let dir = PathBuf::from(std::env::var_os("APPDATA")?).join("DoubleTroubleRecomp").join("music");
+        let dir = crate::plat::config_dir()?.join("music");
         let path = dir.join(name);
         if std::fs::metadata(&path).map(|m| m.len() as usize) .ok() != Some(data.len()) {
             std::fs::create_dir_all(&dir).ok()?;

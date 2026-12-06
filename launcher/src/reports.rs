@@ -74,16 +74,7 @@ pub fn list_in(d: &Path) -> Vec<Report> {
 pub fn zip(report: &Path) -> Result<PathBuf, String> {
     let name = report.file_name().ok_or("dossier invalide")?.to_string_lossy().to_string();
     let out = report.with_file_name(format!("{name}.zip"));
-    let q = |p: &Path| format!("'{}'", p.display().to_string().replace('\'', "''"));
-    let script = format!("Compress-Archive -Path {} -DestinationPath {} -Force", q(&report.join("*")), q(&out));
-    let ok = std::process::Command::new("powershell")
-        .args(["-NoProfile", "-NonInteractive", "-Command", &script])
-        .stdin(std::process::Stdio::null())
-        .stdout(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null())
-        .status()
-        .is_ok_and(|s| s.success());
-    if ok && out.is_file() { Ok(out) } else { Err("Compress-Archive a échoué".into()) }
+    if crate::plat::zip_dir(report, &out) { Ok(out) } else { Err("zip : échec / failed".into()) }
 }
 
 /// dépôt du projet, où les bugs se signalent (issues)
@@ -120,22 +111,12 @@ pub fn issue_url(r: &Report, game: &str) -> String {
 
 /// envoie le dossier du rapport à la corbeille (récupérable)
 pub fn trash(report: &Path) -> bool {
-    let p = report.display().to_string().replace('\'', "''");
-    let script = format!(
-        "Add-Type -AssemblyName Microsoft.VisualBasic; \
-         [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteDirectory('{p}', 'OnlyErrorDialogs', 'SendToRecycleBin')"
-    );
-    std::process::Command::new("powershell")
-        .args(["-NoProfile", "-NonInteractive", "-Command", &script])
-        .stdin(std::process::Stdio::null())
-        .status()
-        .is_ok_and(|s| s.success())
-        && !report.exists()
+    crate::plat::trash(report)
 }
 
-/// montre un fichier sélectionné dans l'Explorateur
+/// montre un fichier sélectionné dans l'Explorateur (sous Linux : son dossier)
 pub fn reveal(file: &Path) {
-    let _ = std::process::Command::new("explorer").arg(format!("/select,{}", file.display())).spawn();
+    crate::plat::reveal(file)
 }
 
 #[cfg(test)]

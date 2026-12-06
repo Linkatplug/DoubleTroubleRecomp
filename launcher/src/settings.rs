@@ -45,15 +45,26 @@ pub struct GameSettings {
     pub mods_disabled: Vec<String>,
 }
 
+/// Steam Deck : la variable SteamDeck=1 (posée par Steam), sinon la carte mère de Valve ; comme le jeu
+/// (runtime/host_sdl.c), qui y prend d'autres défauts : plein écran et filtre « lissé »
+pub fn steam_deck() -> bool {
+    if std::env::var("SteamDeck").is_ok_and(|v| v == "1") {
+        return true;
+    }
+    cfg!(target_os = "linux")
+        && std::fs::read_to_string("/sys/devices/virtual/dmi/id/board_vendor").is_ok_and(|v| v.trim() == "Valve")
+}
+
 impl Default for GameSettings {
     fn default() -> Self {
-        // mêmes défauts que le jeu (settings_defaults)
+        // mêmes défauts que le jeu (settings_defaults), Steam Deck compris
+        let deck = steam_deck();
         Self {
-            fullscreen: false,
+            fullscreen: deck,
             window_scale: 3,
             window_width: 0,
             window_height: 0,
-            filter: 0,
+            filter: if deck { 1 } else { 0 },
             aspect_43: true,
             vsync: false,
             hd_pack: true,
@@ -75,7 +86,7 @@ impl Default for GameSettings {
 }
 
 pub fn path() -> Option<PathBuf> {
-    std::env::var_os("APPDATA").map(|a| PathBuf::from(a).join("DoubleTroubleRecomp").join("settings.ini"))
+    crate::plat::config_dir().map(|d| d.join("settings.ini"))
 }
 
 fn parse_bool(v: &str) -> Option<bool> {

@@ -15,6 +15,7 @@ mod mods;
 mod i18n;
 mod music;
 mod parties;
+mod plat;
 mod preview;
 mod reports;
 mod saves;
@@ -24,7 +25,7 @@ mod version;
 
 use eframe::egui::{self, Color32, CornerRadius, Rect, RichText, Stroke};
 use std::io::{BufRead, BufReader, Read};
-use std::os::windows::process::CommandExt;
+use plat::{capture, hidden};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::mpsc::{channel, Receiver, Sender};
@@ -32,12 +33,13 @@ use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::Arc;
 use std::thread;
 
-const NO_WINDOW: u32 = 0x0800_0000;
 const SDL_VER: &str = "2.32.10";
 const SDL_URL: &str =
     "https://github.com/libsdl-org/SDL/releases/download/release-2.32.10/SDL2-devel-2.32.10-VC.zip";
 const VSWHERE: &str = r"C:\Program Files (x86)\Microsoft Visual Studio\Installer\vswhere.exe";
 const MAX_LOG: usize = 5000;
+/// Python du pack HD (tools/hd_export.py)
+const PY: &str = if cfg!(windows) { "python" } else { "python3" };
 
 // ------------------------------------------------------------------ langue
 
@@ -136,7 +138,7 @@ impl Default for Config {
 }
 
 fn config_file() -> Option<PathBuf> {
-    std::env::var_os("APPDATA").map(|a| PathBuf::from(a).join("DoubleTroubleRecomp").join("launcher.ini"))
+    plat::config_dir().map(|d| d.join("launcher.ini"))
 }
 
 impl Config {
@@ -221,6 +223,10 @@ struct Checks {
     capstone: Option<String>,
     vcvars: Option<PathBuf>,
     sdl: bool,
+    /// Linux : libGL.so.1 présente (Windows : toujours)
+    gl: bool,
+    /// Linux : commande qui installe SDL2 et libGL avec le gestionnaire de paquets (si l'une manque)
+    install_cmd: Option<String>,
     /// dossier qui contient TUCKER.EXE et INTRO.EXE
     game_dir: Option<PathBuf>,
     game_error: Option<String>,
@@ -253,7 +259,7 @@ impl Checks {
 
     /// de quoi compiler, par l'une ou l'autre voie
     fn prereqs_ok(&self) -> bool {
-        self.sdl && (self.zig_ok() || self.msvc_ok())
+        self.sdl && self.gl && (self.zig_ok() || self.msvc_ok())
     }
 
     fn can_build(&self) -> bool {
@@ -271,40 +277,20 @@ impl Checks {
     /// chemin de l'exécutable compilé, relatif au projet (build\tucker.exe, build_en\tucker.exe…)
     fn exe_label(&self) -> String {
         let d = self.build_dir.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| "build".into());
+        let exe = format!("{d}{}{}", plat::SEP, plat::exe("tucker"));
         match &self.built_version {
-            Some(v) if self.built => format!("{d}\\tucker.exe · {v}"),
-            _ => format!("{d}\\tucker.exe"),
+            Some(v) if self.built => format!("{exe} · {v}"),
+            _ => exe,
         }
     }
 }
 
-fn hidden(program: &str) -> Command {
-    let mut c = Command::new(program);
-    c.creation_flags(NO_WINDOW);
-    c
+#[cfg(not(windows))]
+fn find_vcvars() -> Option<PathBuf> {
+    None
 }
 
-/// lance une commande et renvoie sa sortie standard (sans les espaces de fin) si elle a réussi
-fn capture(cmd: &mut Command) -> Option<String> {
-    let out = cmd.stdin(Stdio::null()).output().ok()?;
-    if !out.status.success() {
-        return None;
-    }
-    let mut s = String::from_utf8_lossy(&out.stdout).trim().to_string();
-    if s.is_empty() {
-        s = String::from_utf8_lossy(&out.stderr).trim().to_string();
-    }
-    Some(s)
-}
-
-fn powershell(script: &str) -> Option<String> {
-    capture(hidden("powershell").args(["-NoProfile", "-NonInteractive", "-STA", "-Command", script]))
-}
-
-fn ps_quote(s: &str) -> String {
-    format!("'{}'", s.replace('\'', "''"))
-}
-
+#[cfg(windows)]
 fn find_vcvars() -> Option<PathBuf> {
     let rel = r"VC\Auxiliary\Build\vcvars64.bat";
     if Path::new(VSWHERE).exists() {
@@ -338,26 +324,17 @@ fn is_iso(p: &str) -> bool {
     p.to_ascii_lowercase().ends_with(".iso")
 }
 
-/// monte l'image (si besoin) et renvoie la lettre du lecteur
+/// monte l'image (si besoin) et renvoie le dossier où elle est montée
 fn mount_iso(iso: &str) -> Result<String, String> {
-    let script = format!(
-        "$ErrorActionPreference='Stop'; $p={}; $d=Get-DiskImage -ImagePath $p; \
-         if(-not $d.Attached){{ $d=Mount-DiskImage -ImagePath $p -PassThru }}; \
-         ($d | Get-Volume).DriveLetter",
-        ps_quote(iso)
-    );
-    match powershell(&script) {
-        Some(l) if l.len() == 1 => Ok(format!("{l}:\\")),
-        Some(other) => Err(other),
-        None => Err("Mount-DiskImage".into()),
-    }
+    plat::mount_iso(iso)
 }
 
 /// trouve le dossier qui contient TUCKER.EXE et INTRO.EXE : le dossier lui-même ou son sous-dossier TUCKER
 fn find_game_dir(dir: &Path) -> Option<PathBuf> {
     [dir.to_path_buf(), dir.join("TUCKER")]
         .into_iter()
-        .find(|d| d.join("TUCKER.EXE").is_file() && d.join("INTRO.EXE").is_file())
+        .filter_map(|d| if d.is_dir() { Some(d) } else { plat::find_nocase(dir, "TUCKER") })
+        .find(|d| plat::find_nocase(d, "TUCKER.EXE").is_some() && plat::find_nocase(d, "INTRO.EXE").is_some())
 }
 
 fn resolve_game(path: &str) -> Result<PathBuf, String> {
@@ -385,8 +362,46 @@ fn find_tool(root: &Path, var: &str, rels: &[&str]) -> Option<PathBuf> {
     rels.iter().map(|r| root.join(r)).find(|p| p.is_file())
 }
 
+/// SDL2 pour compiler : Windows, l'archive -VC dans third_party ; Linux, les en-têtes livrés (ou ceux du
+/// système) et la bibliothèque du système
+#[cfg(windows)]
+fn sdl_ok(root: &Path) -> bool {
+    root.join("third_party").join(format!("SDL2-{SDL_VER}")).join("include").join("SDL.h").is_file()
+}
+
+#[cfg(not(windows))]
+fn sdl_ok(root: &Path) -> bool {
+    let headers = root.join("third_party/SDL2-linux/include/SDL2/SDL.h").is_file()
+        || Path::new("/usr/include/SDL2/SDL.h").is_file();
+    headers && plat::has_lib("libSDL2-2.0.so.0")
+}
+
+#[cfg(windows)]
+fn gl_ok() -> bool {
+    true
+}
+
+#[cfg(not(windows))]
+fn gl_ok() -> bool {
+    plat::has_lib("libGL.so.1")
+}
+
+#[cfg(windows)]
+fn install_cmd() -> Option<String> {
+    None
+}
+
+#[cfg(not(windows))]
+fn install_cmd() -> Option<String> {
+    if plat::has_lib("libSDL2-2.0.so.0") && plat::has_lib("libGL.so.1") {
+        None
+    } else {
+        plat::install_command()
+    }
+}
+
 fn run_checks(root: &Path, cfg: &Config) -> Checks {
-    let py = |args: &[&str]| capture(hidden("python").args(args));
+    let py = |args: &[&str]| capture(hidden(PY).args(args));
     let python = py(&["--version"]);
     let capstone = python
         .as_ref()
@@ -405,21 +420,31 @@ fn run_checks(root: &Path, cfg: &Config) -> Checks {
     );
     Checks {
         done: true,
-        zig: find_tool(root, "DTR_ZIG", &[r"third_party\zig\zig.exe"]),
-        recomp: find_tool(root, "DTR_RECOMP", &[r"bin\dtr-recomp.exe", r"recomp\target\release\dtr-recomp.exe"]),
+        zig: if cfg!(windows) {
+            find_tool(root, "DTR_ZIG", &[r"third_party\zig\zig.exe"])
+        } else {
+            find_tool(root, "DTR_ZIG", &["third_party/zig-linux/zig"])
+        },
+        recomp: if cfg!(windows) {
+            find_tool(root, "DTR_RECOMP", &[r"bin\dtr-recomp.exe", r"recomp\target\release\dtr-recomp.exe"])
+        } else {
+            find_tool(root, "DTR_RECOMP", &["bin/dtr-recomp", "recomp/target/release/dtr-recomp"])
+        },
         python,
         capstone,
         vcvars: find_vcvars(),
-        sdl: root.join("third_party").join(format!("SDL2-{SDL_VER}")).join("include").join("SDL.h").is_file(),
+        sdl: sdl_ok(root),
+        gl: gl_ok(),
+        install_cmd: install_cmd(),
         game_dir,
         game_error,
         version,
-        built: build_dir.join("tucker.exe").is_file(),
+        built: build_dir.join(plat::exe("tucker")).is_file(),
         built_version: std::fs::read_to_string(build_dir.join(updates::VERSION_STAMP))
             .ok()
             .map(|s| s.trim().to_string())
             .filter(|s| !s.is_empty()),
-        can_load: engine_can_load(&build_dir.join("tucker.exe")),
+        can_load: engine_can_load(&build_dir.join(plat::exe("tucker"))),
         build_dir,
     }
 }
@@ -469,8 +494,7 @@ static TASK_STOP: AtomicBool = AtomicBool::new(false);
 /// exécute une ligne de commande cmd.exe dans `cwd` en envoyant chaque ligne de sortie au journal
 fn run_streamed(ui: &Ui, cwd: &Path, line: &str) -> bool {
     ui.log(format!("> {line}"));
-    let child = hidden("cmd")
-        .raw_arg(format!("/S /C \"{line} 2>&1\""))
+    let child = plat::shell_line(line)
         .current_dir(cwd)
         .env("VSLANG", "1033")
         .env("PYTHONUTF8", "1")
@@ -514,20 +538,7 @@ fn stream_lines(ui: &Ui, r: impl Read) {
 }
 
 fn pick_dialog(kind: Pick, title: &str) -> Option<String> {
-    let owner = "(New-Object System.Windows.Forms.Form -Property @{TopMost=$true})";
-    let script = match kind {
-        Pick::GameIso => format!(
-            "Add-Type -AssemblyName System.Windows.Forms; $f=New-Object System.Windows.Forms.OpenFileDialog; \
-             $f.Title={}; $f.Filter='ISO (*.iso)|*.iso|*.*|*.*'; if($f.ShowDialog({owner}) -eq 'OK'){{$f.FileName}}",
-            ps_quote(title)
-        ),
-        _ => format!(
-            "Add-Type -AssemblyName System.Windows.Forms; $f=New-Object System.Windows.Forms.FolderBrowserDialog; \
-             $f.Description={}; $f.ShowNewFolderButton=$false; if($f.ShowDialog({owner}) -eq 'OK'){{$f.SelectedPath}}",
-            ps_quote(title)
-        ),
-    };
-    powershell(&script).filter(|s| !s.is_empty())
+    plat::pick_dialog(matches!(kind, Pick::GameIso), title)
 }
 
 // ------------------------------------------------------------------ thème « labo & pizza »
@@ -811,23 +822,10 @@ enum SaveAct {
     CopyOther(PathBuf),
 }
 
-// heure locale : décalage du fuseau Windows (bias, en minutes, UTC = local + bias)
-#[link(name = "kernel32")]
-extern "system" {
-    fn GetTimeZoneInformation(tzi: *mut u8) -> u32;
-}
-
-fn tz_bias_minutes() -> i64 {
-    let mut b = [0u8; 172];
-    // SAFETY : tampon de la taille de TIME_ZONE_INFORMATION
-    let r = unsafe { GetTimeZoneInformation(b.as_mut_ptr()) };
-    let rd = |o: usize| i32::from_le_bytes([b[o], b[o + 1], b[o + 2], b[o + 3]]) as i64;
-    rd(0) + if r == 2 { rd(168) } else { rd(84) }
-}
 
 /// date locale : « 05/12/2026 14:03 », ou « 2026-12-05_14-03-27 » pour un nom de dossier
 pub fn stamp(t: std::time::SystemTime, file: bool) -> String {
-    let secs = t.duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0) - tz_bias_minutes() * 60;
+    let secs = t.duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0) - plat::tz_bias_minutes() * 60;
     let (days, rem) = (secs.div_euclid(86400), secs.rem_euclid(86400));
     // jours depuis 1970 → date (algorithme de H. Hinnant)
     let z = days + 719468;
@@ -1060,6 +1058,7 @@ struct Point {
     y: i32,
 }
 
+#[cfg(windows)]
 #[link(name = "user32")]
 extern "system" {
     fn MonitorFromPoint(pt: Point, flags: u32) -> isize;
@@ -1068,9 +1067,29 @@ extern "system" {
 
 /// position enregistrée encore visible : la barre de titre tombe sur un écran branché (sinon, écran
 /// débranché ou changé : position par défaut plutôt qu'une fenêtre hors de vue)
+#[cfg(windows)]
 fn on_screen(x: i32, y: i32) -> bool {
     // SAFETY : appel Win32 sans pointeur ; 0 = MONITOR_DEFAULTTONULL
     unsafe { MonitorFromPoint(Point { x: x + 60, y: y + 12 }, 0) != 0 }
+}
+
+/// hors de Windows, le gestionnaire de fenêtres place la fenêtre lui-même (Wayland ignore la position)
+#[cfg(not(windows))]
+fn on_screen(_x: i32, _y: i32) -> bool {
+    false
+}
+
+/// échelle de l'écran principal (Windows) ; 1 ailleurs
+fn system_dpi_scale() -> f32 {
+    #[cfg(windows)]
+    {
+        // SAFETY : appel Win32 sans argument
+        unsafe { GetDpiForSystem() }.max(96) as f32 / 96.0
+    }
+    #[cfg(not(windows))]
+    {
+        1.0
+    }
 }
 
 /// tailles d'interface proposées, en % (0 = automatique)
@@ -1118,11 +1137,20 @@ fn textures_guide(lang: Lang) -> &'static str {
 }
 
 fn find_root() -> Option<PathBuf> {
-    // build_zig.bat (zip de release, sans Python) ou build.bat avec son traducteur Python
+    // Windows : build_zig.bat (zip de release, sans Python) ou build.bat avec son traducteur Python ;
+    // Linux : build_zig.sh (archive de release, ou dossier préparé par l'AppImage)
     let is_root = |d: &Path| {
         d.join("runtime").is_dir()
-            && (d.join("build_zig.bat").is_file() || (d.join("build.bat").is_file() && d.join("tools").join("recomp.py").is_file()))
+            && if cfg!(windows) {
+                d.join("build_zig.bat").is_file() || (d.join("build.bat").is_file() && d.join("tools").join("recomp.py").is_file())
+            } else {
+                d.join("build_zig.sh").is_file()
+            }
     };
+    // l'AppImage prépare le projet dans ~/.local/share/DoubleTroubleRecomp et le donne par DTR_ROOT
+    if let Some(r) = std::env::var_os("DTR_ROOT").map(PathBuf::from).filter(|d| is_root(d)) {
+        return Some(r);
+    }
     let mut starts = Vec::new();
     if let Ok(exe) = std::env::current_exe() {
         starts.push(exe);
@@ -1142,7 +1170,7 @@ impl App {
         setup_theme(&cc.egui_ctx);
         // ancien exécutable laissé par une mise à jour du launcher
         if let Ok(exe) = std::env::current_exe() {
-            let _ = std::fs::remove_file(exe.with_file_name("DoubleTroubleLauncher.old.exe"));
+            let _ = std::fs::remove_file(exe.with_file_name(plat::exe("DoubleTroubleLauncher.old")));
         }
         let (tx, rx) = channel();
         let cfg = Config::load();
@@ -1398,7 +1426,7 @@ impl App {
             let desc: Vec<String> = parts.iter().map(|(i, m)| format!("{} {m}", PACK_PARTS[*i].2)).collect();
             mods::write_mod_ini_mixed(&target, &desc.join(", "), g);
         }
-        let base = format!("python -I tools\\hd_export.py \"{}\" \"{}\"", game.display(), target.join("hd").display());
+        let base = format!("{PY} -I tools/hd_export.py \"{}\" \"{}\"", game.display(), target.join("hd").display());
         let bin = self.upscayl.as_ref().map(|b| format!(" --upscayl-bin \"{}\"", b.display())).unwrap_or_default();
         let mut steps = Vec::new();
         // images fixes, regroupées par modèle
@@ -1423,7 +1451,7 @@ impl App {
     fn repair_hd_pack(&mut self, target: PathBuf, model: String) {
         let Some(game) = self.checks.game_dir.clone() else { return };
         let mut cmd = format!(
-            "python -I tools\\hd_export.py \"{}\" \"{}\" --reparer --upscayl {model}",
+            "{PY} -I tools/hd_export.py \"{}\" \"{}\" --reparer --upscayl {model}",
             game.display(),
             target.join("hd").display()
         );
@@ -1802,7 +1830,7 @@ impl App {
     fn export_originals(&mut self) {
         let (Some(game), Some(mdir)) = (self.checks.game_dir.clone(), self.mods_dir()) else { return };
         let out = mdir.join(mods::export_dir(self.game_lang().code()));
-        let base = format!("python -I tools\\hd_export.py \"{}\" \"{}\"", game.display(), out.display());
+        let base = format!("{PY} -I tools/hd_export.py \"{}\" \"{}\"", game.display(), out.display());
         // décors d'abord (quelques secondes), puis planches PCX et fichiers SPR (2 à 3 minutes)
         let steps = vec![base.clone(), format!("{base} --sans-decors --planches --sprites")];
         self.open_after = Some(out);
@@ -2629,7 +2657,7 @@ impl App {
         TASK_STOP.store(true, Ordering::SeqCst);
         let pid = TASK_PID.load(Ordering::SeqCst);
         if pid != 0 {
-            let _ = hidden("taskkill").args(["/F", "/T", "/PID", &pid.to_string()]).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).status();
+            plat::kill_tree(pid);
         }
         self.open_after = None;
     }
@@ -2650,7 +2678,10 @@ impl App {
         // build[_zig].bat DOSSIER régénère le C depuis le jeu choisi, nogen recompile seulement
         // (avec nogen, la version est donnée : le script ne relit pas le jeu)
         let Some(v) = self.checks.game_version() else { return };
+        #[cfg(windows)]
         let arg = if regenerate { format!("\"{}\"", dir.display()) } else { format!("nogen {}", v.code()) };
+        #[cfg(not(windows))]
+        let arg = if regenerate { plat::sh_quote(&dir.display().to_string()) } else { format!("nogen {}", v.code()) };
         // .\ : sans lui, cmd ne cherche pas dans le dossier courant si NoDefaultCurrentDirectoryInExePath est réglé
         let step = if self.build_with_msvc() {
             let Some(vc) = self.checks.vcvars.clone() else { return };
@@ -2661,16 +2692,25 @@ impl App {
             if !self.checks.zig_ok() {
                 return;
             }
-            let first = !self.root.as_ref().is_some_and(|r| r.join("build").join("zig-cache").is_dir());
+            let cache = if cfg!(windows) { "zig-cache" } else { "zig-cache-linux" };
+            let first = !self.root.as_ref().is_some_and(|r| r.join("build").join(cache).is_dir());
             if first {
                 self.ui_handle().log(self.t(
                     "Première compilation avec zig : environ une minute (bibliothèque C préparée une fois pour toutes), ensuite moins de 10 secondes.",
                     "First build with zig: about one minute (C library prepared once and for all), then under 10 seconds.",
                 ));
             }
-            format!(".\\build_zig.bat {arg}")
+            if cfg!(windows) { format!(".\\build_zig.bat {arg}") } else { format!("sh build_zig.sh {arg}") }
         };
         self.start_task(if regenerate { "build" } else { "build-nogen" }, vec![step]);
+    }
+
+    /// Linux : installe SDL2 et libGL avec le gestionnaire de paquets ; pkexec demande le mot de passe (accord)
+    fn install_libs(&mut self) {
+        #[cfg(not(windows))]
+        if let Some(cmd) = self.checks.install_cmd.clone() {
+            self.start_task("install", vec![format!("pkexec sh -c {}", plat::sh_quote(&cmd))]);
+        }
     }
 
     fn download_sdl(&mut self) {
@@ -2748,10 +2788,10 @@ impl App {
         let hd_root = hd.parent().map(Path::to_path_buf).unwrap_or_else(|| hd.clone());
         let saves = version::saves_dir(&root, self.game_lang());
         let _ = std::fs::create_dir_all(&saves);
-        let mut cmd = hidden(&self.checks.build_dir.join("tucker.exe").to_string_lossy());
+        let mut cmd = hidden(&self.checks.build_dir.join(plat::exe("tucker")).to_string_lossy());
         cmd.current_dir(&root)
             .arg("--cd").arg(&dir)
-            .arg("--exe").arg(dir.join("TUCKER.EXE"))
+            .arg("--exe").arg(plat::find_nocase(&dir, "TUCKER.EXE").unwrap_or_else(|| dir.join("TUCKER.EXE")))
             .arg("--hd").arg(&hd)
             .arg("--root").arg(&hd_root)
             .arg("--saves").arg(&saves);
@@ -3098,6 +3138,9 @@ impl App {
 
     /// lecture/pause (dessiné : ▶ n'existe pas dans la police), VF / VUS, muet au prochain démarrage
     fn music_controls(&mut self, ui: &mut egui::Ui) {
+        if cfg!(not(windows)) {
+            return; // pas de lecteur MP3 sans dépendance de plus (music.rs)
+        }
         let lang = self.cfg.lang;
         let playing = self.player.playing;
         let (r, resp) = ui.allocate_exact_size(egui::vec2(28.0, 22.0), egui::Sense::click());
@@ -3289,19 +3332,44 @@ impl App {
                 status(ui, c.recomp.is_some() || c.msvc_ok(), self.t("Traducteur", "Translator"),
                     &shown(&c.recomp, self.t("absent (cargo build --release dans recomp)", "missing (cargo build --release in recomp)")));
                 ui.end_row();
-                status(ui, c.sdl, &format!("SDL2 {SDL_VER}"), if c.sdl { "third_party" } else { self.t("absent", "missing") });
-                if !c.sdl && ui.add_enabled(!busy, egui::Button::new(self.t("Télécharger", "Download"))).clicked() {
-                    action = Some("sdl");
+                if cfg!(windows) {
+                    status(ui, c.sdl, &format!("SDL2 {SDL_VER}"), if c.sdl { "third_party" } else { self.t("absent", "missing") });
+                    if !c.sdl && ui.add_enabled(!busy, egui::Button::new(self.t("Télécharger", "Download"))).clicked() {
+                        action = Some("sdl");
+                    }
+                    ui.end_row();
+                } else {
+                    status(ui, c.sdl, "SDL2", if c.sdl { "libSDL2-2.0.so.0" } else { self.t("absente du système", "missing from the system") });
+                    ui.end_row();
+                    status(ui, c.gl, "OpenGL", if c.gl { "libGL.so.1" } else { self.t("absente du système", "missing from the system") });
+                    ui.end_row();
                 }
-                ui.end_row();
             });
+            // Linux : SDL2 ou libGL manquent ; installation avec le gestionnaire de paquets, après accord (pkexec
+            // demande le mot de passe)
+            if let Some(cmd) = c.install_cmd.clone() {
+                ui.label(RichText::new(self.t(
+                    "Il manque SDL2 ou OpenGL. Le bouton lance cette commande, après votre mot de passe :",
+                    "SDL2 or OpenGL is missing. The button runs this command, after your password:",
+                )).color(BAD));
+                ui.label(RichText::new(&cmd).monospace().small());
+                if ui.add_enabled(!busy, egui::Button::new(self.t("Installer…", "Install…"))).clicked() {
+                    action = Some("install");
+                }
+            }
+            if !cfg!(windows) && !plat::has_dialogs() {
+                ui.label(RichText::new(self.t(
+                    "Ni zenity ni kdialog : tapez le chemin du dossier du jeu dans la case ci-dessus.",
+                    "Neither zenity nor kdialog: type the game folder's path in the box above.",
+                )).weak().small());
+            }
             if !c.zig_ok() && !c.msvc_ok() && c.done {
                 ui.label(RichText::new(self.t(
                     "zig et le traducteur sont livrés dans le zip de release : décompressez l'archive entière.",
                     "zig and the translator come with the release zip: extract the whole archive.",
                 )).color(BAD));
             }
-            ui.collapsing(self.t("Facultatif : compiler avec MSVC (build.bat)", "Optional: build with MSVC (build.bat)"), |ui| {
+            if cfg!(windows) { ui.collapsing(self.t("Facultatif : compiler avec MSVC (build.bat)", "Optional: build with MSVC (build.bat)"), |ui| {
                 ui.label(RichText::new(self.t(
                     "Pour les développeurs. Même résultat que zig ; il faut MSVC 2022, Python 3 et capstone.",
                     "For developers. Same result as zig; needs MSVC 2022, Python 3 and capstone.",
@@ -3318,17 +3386,23 @@ impl App {
                 ui.add_enabled_ui(c.msvc_ok() && c.zig_ok() && !busy, |ui| {
                     ui.checkbox(&mut self.cfg.use_msvc, label);
                 });
-            });
+            }); }
             ui.label(RichText::new(if zig_way {
-                self.t("Compilation par zig (build_zig.bat).", "Built with zig (build_zig.bat).")
+                if cfg!(windows) {
+                    self.t("Compilation par zig (build_zig.bat).", "Built with zig (build_zig.bat).")
+                } else {
+                    self.t("Compilation par zig (build_zig.sh).", "Built with zig (build_zig.sh).")
+                }
             } else if self.build_with_msvc() {
                 self.t("Compilation par MSVC (build.bat).", "Built with MSVC (build.bat).")
             } else {
                 ""
             }).weak().small());
         });
-        if action == Some("sdl") {
-            self.download_sdl();
+        match action {
+            Some("sdl") => self.download_sdl(),
+            Some("install") => self.install_libs(),
+            _ => {}
         }
         ui.add_space(10.0);
 
@@ -3408,7 +3482,7 @@ impl App {
     /// le launcher qui tourne est celui que cargo compile dans le projet (sinon pas de mise à jour par lui-même)
     fn self_exe(&self) -> Option<PathBuf> {
         let root = self.root.as_ref()?;
-        let built = root.join("launcher").join("target").join("release").join("DoubleTroubleLauncher.exe");
+        let built = root.join("launcher").join("target").join("release").join(plat::exe("DoubleTroubleLauncher"));
         let exe = std::env::current_exe().ok()?;
         let same = match (std::fs::canonicalize(&exe), std::fs::canonicalize(&built)) {
             (Ok(a), Ok(b)) => a == b,
@@ -3426,7 +3500,7 @@ impl App {
     fn rebuild_launcher(&mut self) {
         let lang = self.cfg.lang;
         let Some(exe) = self.self_exe() else { return };
-        let old = exe.with_file_name("DoubleTroubleLauncher.old.exe");
+        let old = exe.with_file_name(plat::exe("DoubleTroubleLauncher.old"));
         let _ = std::fs::remove_file(&old);
         if let Err(e) = std::fs::rename(&exe, &old) {
             self.update_msg = Some((false, format!("{} {e}", i18n::tr(lang, "Impossible de remplacer le launcher :", "Can't replace the launcher:"))));
@@ -3439,7 +3513,7 @@ impl App {
     /// lance le nouveau launcher et ferme celui-ci
     fn restart_launcher(&mut self) {
         let Some(root) = self.root.clone() else { return };
-        let exe = root.join("launcher").join("target").join("release").join("DoubleTroubleLauncher.exe");
+        let exe = root.join("launcher").join("target").join("release").join(plat::exe("DoubleTroubleLauncher"));
         self.cfg.save();
         if Command::new(&exe).current_dir(root.join("launcher")).spawn().is_ok() {
             std::process::exit(0);
@@ -3903,8 +3977,7 @@ fn main() -> eframe::Result {
     if let (Some(x), Some(y)) = (cfg.win_x, cfg.win_y) {
         if on_screen(x, y) {
             // à peu près juste dès l'ouverture (échelle de l'écran principal) ; App corrige au besoin
-            // SAFETY : appel Win32 sans argument
-            let k = unsafe { GetDpiForSystem() }.max(96) as f32 / 96.0;
+            let k = system_dpi_scale();
             viewport = viewport.with_position([x as f32 / k, y as f32 / k]);
         }
     }

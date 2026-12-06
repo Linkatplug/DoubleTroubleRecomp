@@ -102,17 +102,7 @@ pub fn export_state(path: &Path, dst: &Path) -> std::io::Result<()> {
 
 /// met le fichier à la corbeille (récupérable)
 pub fn trash(path: &Path) -> bool {
-    let p = path.display().to_string().replace('\'', "''");
-    let script = format!(
-        "Add-Type -AssemblyName Microsoft.VisualBasic; \
-         [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile('{p}', 'OnlyErrorDialogs', 'SendToRecycleBin')"
-    );
-    std::process::Command::new("powershell")
-        .args(["-NoProfile", "-NonInteractive", "-Command", &script])
-        .stdin(std::process::Stdio::null())
-        .status()
-        .is_ok_and(|s| s.success())
-        && !path.exists()
+    crate::plat::trash(path)
 }
 
 #[cfg(test)]
