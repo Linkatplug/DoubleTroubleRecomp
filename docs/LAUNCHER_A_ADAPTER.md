@@ -168,6 +168,9 @@ Chantier en cours (suivi : [SUIVI_ARM.md](SUIVI_ARM.md)). Ce qu'il change pour l
 
   Les fichiers x86 gardent leur nom. Un launcher Linux qui télécharge une release doit choisir selon
   `uname -m` : `x86_64` donne `Linux-x64` / `x86_64.AppImage`, `aarch64` donne `Linux-arm64` / `aarch64.AppImage`.
+- **Traducteur Linux.** `bin/dtr-recomp` est un binaire statique (musl), en x86_64 comme en aarch64 : il
+  tourne sans rien demander au système. Un launcher Linux qui le compilerait lui-même devrait faire de même
+  (voir `release.yml`), pour garder la compatibilité avec Debian 11.
 - **Compilation.** `build_zig.sh` choisit seul la cible selon `uname -m`. Le launcher n'a rien à passer, mais il
   doit refuser un système ARM 32 bits (`armv7l`), comme le script, avec le même message.
 - **Contrôles avant de compiler.** `AppRun` les fait déjà, et un launcher Linux devrait faire les mêmes. Le
