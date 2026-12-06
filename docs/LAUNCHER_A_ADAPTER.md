@@ -22,7 +22,7 @@ reprendre, pour que le travail se fasse en une fois et sans conflit.
 | `third_party\zig\` | compilateur zig 0.14.1 (MIT) | Windows : 273 Mo allégé ; Linux : 205 Mo allégé (`third_party/zig-linux`) |
 | `third_party\SDL2-2.32.10\` | SDL2 (zlib) | inchangé : la même archive `-VC` que `build.bat` |
 | `third_party/SDL2-linux/` | en-têtes SDL2 pour Linux (zlib) | ceux de `libsdl2-dev` ; la bibliothèque vient du système |
-| `bin\dtr-recomp(.exe)` | traducteur livré dans la release | les scripts le préfèrent à `recomp	argetelease\` ; `DTR_RECOMP` et `DTR_ZIG` remplacent les deux outils |
+| `bin\dtr-recomp(.exe)` | traducteur livré dans la release | les scripts le préfèrent à `recomp\target\release\` ; `DTR_RECOMP` et `DTR_ZIG` remplacent les deux outils |
 | `VERSION` | version de la release | écrit par `tools/paquet_release.sh` ; inscrit dans les rapports de bug à la place du commit |
 
 Le jeu, de son côté, a reçu des nouveautés que le launcher doit connaître :
