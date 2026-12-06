@@ -86,7 +86,7 @@ static int run_program(const Program *p) {
     return exit_code;
 }
 
-int main(int argc, char **argv) {
+static int game_main(int argc, char **argv) {
     static char intro_path[600];
     Program progs[2];
     int i, first, last, code = 0;
@@ -128,3 +128,27 @@ int main(int argc, char **argv) {
     fprintf(stderr, "fin (code %d)\n", code);
     return code < 0 ? 1 : code;
 }
+
+/* Le C traduit empile un appel C par appel x86 : il lui faut une grande pile. Sous Windows, l'éditeur de liens
+ * la réserve (/STACK:67108864 dans build.bat) ; ailleurs, le fil principal n'a que ulimit -s (8 Mo en général),
+ * alors le jeu tourne dans un fil doté d'une pile de 64 Mo. */
+#define GAME_STACK (64u << 20)
+#ifdef _WIN32
+int main(int argc, char **argv) { return game_main(argc, argv); }
+#else
+#include <pthread.h>
+static int g_argc, g_code;
+static char **g_argv;
+static void *game_thread(void *unused) { (void)unused; g_code = game_main(g_argc, g_argv); return NULL; }
+int main(int argc, char **argv) {
+    pthread_attr_t at;
+    pthread_t th;
+    g_argc = argc; g_argv = argv;
+    if (pthread_attr_init(&at) || pthread_attr_setstacksize(&at, GAME_STACK) || pthread_create(&th, &at, game_thread, NULL)) {
+        fprintf(stderr, "pile de 64 Mo indisponible : le jeu tourne sur le fil principal\n");
+        return game_main(argc, argv);
+    }
+    pthread_join(th, NULL);
+    return g_code;
+}
+#endif
