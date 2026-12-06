@@ -630,7 +630,8 @@ Suivi détaillé : [SUIVI_LAUNCHER.md](SUIVI_LAUNCHER.md). Commits `eced0b8`, `b
 - **Pack HD.** Toujours `tools\hd_export.py` : boutons grisés sans Python, avec une phrase.
 - **Essais** (zip local, `APPDATA` temporaire) : voir [ESSAIS_A_FAIRE.md](ESSAIS_A_FAIRE.md), section
   « Launcher Windows ». Sans Python dans le `PATH` : FR, US, DE compilés ; avec MSVC : FR par `build.bat` ;
-  191 fichiers identiques dans les deux cas.
+  191 fichiers identiques dans les deux cas. Même résultat avec le zip **de la CI** (run manuel sur `portable`,
+  `35e29f6`) : FR, US, DE compilés par le launcher sans Python, FR identique sur 191 fichiers.
 
 ---
 

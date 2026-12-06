@@ -55,7 +55,10 @@ launcher lancé avec un `APPDATA` temporaire.
       cochée → `build.bat`, FR compilé (2026-12-06).
 - [x] Non-régression : FR compilé par le launcher, zig puis MSVC : **191 fichiers identiques** à la
       référence MSVC (2026-12-06).
-- [ ] Launcher du zip **de la CI** (run manuel de `release.yml`).
+- [x] Launcher du zip **de la CI** (run manuel de `release.yml` sur `portable`, commit `35e29f6`, zip 101 Mo,
+      `VERSION` = `v0.2.0-test.2-8-g35e29f6`). Sans Python ni git dans le `PATH` : prérequis verts ; FR (cache
+      vide, ~1 min), US et DE compilés par zig et lancés ; FR : 191 fichiers identiques (PC de l'utilisateur,
+      2026-12-06).
 - [ ] Fenêtre de choix du dossier du jeu (WinForms) et image `.iso` depuis le zip.
 - [ ] Un autre PC Windows, sans aucun outil de développement (ni MSVC).
 - [ ] Version polonaise (PL) et espagnole (ES) par le launcher.

@@ -3,7 +3,7 @@
 > ⚠️ **Version de test** (branche `portable`). Nouveautés : compiler le jeu sans rien installer, Linux,
 > **Steam Deck** et Linux **ARM 64 bits** (ClockworkPi, Raspberry Pi). Certaines machines n'ont pas encore été
 > essayées pour de vrai : chaque section dit ce qui marche et ce qui n'est pas encore sûr.
-> Pour jouer normalement sous Windows avec le launcher, prenez plutôt la dernière version stable.
+> Pour jouer sans essuyer les plâtres, la dernière version stable reste la valeur sûre.
 
 Recompilation statique de *Bud Tucker in Double Trouble* (DOS, 1996). **Le jeu original est nécessaire** :
 rien du jeu n'est dans ces fichiers. Le jeu est traduit et compilé chez vous, à partir de vos fichiers, en
@@ -38,22 +38,27 @@ Le jeu se donne par un **dossier**, pas par le fichier `.iso` : le **dossier `TU
 
 **Lancer.**
 1. Décompressez le zip ailleurs que dans OneDrive (par exemple `C:\Jeux`).
-2. Double-cliquez sur **`DoubleTroubleRecomp.bat`**, puis choisissez le dossier `TUCKER`.
-3. La première fois, le jeu se compile (environ 1 min), puis il démarre. Les fois suivantes, il démarre
-   directement.
+2. Double-cliquez sur **`DoubleTroubleLauncher.exe`** (le launcher). Choisissez le dossier `TUCKER`
+   (bouton **Dossier…**), puis cliquez sur **Générer et compiler**.
+3. La première fois, la compilation prend environ 1 min ; ensuite, cliquez sur **Jouer**. Les fois suivantes,
+   **Jouer** suffit.
 
-Rien à installer : ni Python, ni Build Tools.
+Rien à installer : ni Python, ni Build Tools. Le launcher compile avec le compilateur fourni (zig).
+Sans launcher, **`DoubleTroubleRecomp.bat`** fait la même chose : il demande le dossier, compile, puis lance.
 
 **Ce qui marche** (essayé) :
-- versions française, anglaise et allemande, avec le passage de l'une à l'autre ;
+- le launcher **sans Python ni Build Tools** : versions française, anglaise et allemande, compilées puis
+  lancées ;
+- `DoubleTroubleRecomp.bat` : les mêmes versions, avec le passage de l'une à l'autre ;
 - images et son identiques à ceux de la version compilée avec Visual Studio.
 
 **Pas encore sûr :**
-- **Le launcher** (`DoubleTroubleLauncher.exe`, dans le zip) demande encore Python et les Build Tools : il ne
-  sait pas encore utiliser le compilateur fourni. Pour cette version de test, passez par
-  `DoubleTroubleRecomp.bat`.
+- **Créer ou exporter un pack HD** (carte « Mods et décors HD ») demande encore Python : sans lui, ces boutons
+  sont grisés. Un pack déjà fait s'utilise sans Python.
+- Le launcher installé depuis le zip ne se met pas à jour tout seul : il affiche sa version et un lien vers les
+  versions publiées.
 - La fenêtre de choix du dossier n'a été essayée que sur un seul PC.
-- Pas encore essayé sur un PC sans aucun outil de développement.
+- Pas encore essayé sur un PC sans aucun outil de développement, ni avec les versions espagnole et polonaise.
 
 ---
 
@@ -152,7 +157,7 @@ Notez la machine, la version du jeu et ce qui s'est passé. Joignez si possible 
 > ⚠️ **Test version** (`portable` branch). New: build the game with nothing to install, Linux, **Steam Deck**
 > and **64-bit ARM** Linux (ClockworkPi, Raspberry Pi). Some machines have not been tried for real yet: each
 > section says what works and what is not sure yet.
-> To play normally on Windows with the launcher, take the latest stable version instead.
+> To play without the rough edges, the latest stable version remains the safe choice.
 
 Static recompilation of *Bud Tucker in Double Trouble* (DOS, 1996). **The original game is required**:
 nothing from the game is in these files. The game is translated and built on your machine from your files,
@@ -183,20 +188,25 @@ The game takes a **folder**, not the `.iso` file: the **`TUCKER` folder**, the o
 
 *How to start.*
 1. Extract the zip outside OneDrive (for example `C:\Games`).
-2. Double click **`DoubleTroubleRecomp.bat`**, then choose the `TUCKER` folder.
-3. The first time, the game builds (about 1 min), then starts. Next times, it starts right away.
+2. Double click **`DoubleTroubleLauncher.exe`** (the launcher). Choose the `TUCKER` folder (**Folder…**
+   button), then click **Generate and build**.
+3. The first time, building takes about 1 min; then click **Play**. Next times, **Play** is enough.
 
-Nothing to install: no Python, no Build Tools.
+Nothing to install: no Python, no Build Tools. The launcher builds with the bundled compiler (zig).
+Without the launcher, **`DoubleTroubleRecomp.bat`** does the same: it asks for the folder, builds, then starts.
 
 *What works* (tried):
-- French, English and German versions, including switching from one to another;
+- the launcher **without Python or Build Tools**: French, English and German versions, built then started;
+- `DoubleTroubleRecomp.bat`: the same versions, including switching from one to another;
 - images and sound identical to the build made with Visual Studio.
 
 *Not sure yet:*
-- **The launcher** (`DoubleTroubleLauncher.exe`, in the zip) still asks for Python and the Build Tools: it
-  cannot use the bundled compiler yet. For this test version, use `DoubleTroubleRecomp.bat`.
+- **Creating or exporting an HD pack** ("Mods & HD backgrounds" card) still needs Python: without it, those
+  buttons are greyed out. A ready-made pack works without Python.
+- The launcher from the zip does not update itself: it shows its version and a link to the published
+  versions.
 - The folder picker has been tried on one PC only.
-- Not yet tried on a PC without any development tools.
+- Not yet tried on a PC without any development tools, nor with the Spanish and Polish versions.
 
 **64-bit Linux PC**
 

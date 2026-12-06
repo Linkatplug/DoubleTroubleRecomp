@@ -10,10 +10,10 @@ avec l'accord de l'utilisateur.
 
 ## État
 
-Étape 1 (launcher Windows « zig d'abord ») : **faite et essayée** sur un zip fabriqué en local (2026-12-06).
-**Prochaine étape : le run manuel de `release.yml` sur `portable`**, lancé par l'utilisateur (Actions → Release →
-*Run workflow* → `portable`), artefacts déposés dans `build\ci`, puis essai du zip de la CI ; ensuite, avec son
-accord, le tag `v0.2.0-test.3`.
+Étape 1 (launcher Windows « zig d'abord ») : **faite et essayée**, sur un zip local puis sur le zip **de la CI**
+(run manuel sur `portable`, commit `35e29f6`), 2026-12-06. Notes de pré-release à jour (le launcher est la voie
+conseillée sous Windows). **Prochaine étape : le tag `v0.2.0-test.3`, seulement avec l'accord de l'utilisateur.**
+Sauvegarde de `main` : branche `backup-main-2026-12-06` (= `80e5893`), sur Gitea et GitHub, à ne jamais toucher.
 
 ## Décisions
 
@@ -56,12 +56,23 @@ touchés) et, pour l'essai « sans outils », `PATH` = `System32;Windows;Windows
 
 Pas essayé : la fenêtre de choix du dossier et l'image `.iso` (inchangées), ES et PL, un PC sans MSVC du tout.
 
+**Zip de la CI** (run manuel de `release.yml` sur `portable`, commit `35e29f6`, artefact
+`DoubleTroubleRecomp-35e29f6-windows.zip` dans `build\ci`, zip intérieur 101 Mo, `VERSION` =
+`v0.2.0-test.2-8-g35e29f6`). Décompressé dans `build\essai_ci\x`, même script de lancement (`APPDATA` dans
+`build\essai_ci\appdata`, `PATH` sans Python ni git).
+
+| Essai | Résultat |
+|---|---|
+| Launcher de la CI | contient les nouveaux textes, plus aucune trace de `pip install` |
+| FR | prérequis verts ; « Générer et compiler » par zig, cache vide, ~1 min ; jeu lancé puis fermé ; **191 fichiers identiques** |
+| US | « English (reconnue) », `build_en\`, ~20 s ; jeu lancé puis fermé |
+| DE | « Deutsch (reconnue) », `build_de\` ; jeu lancé puis fermé |
+
 ## Reste à faire, dans l'ordre
 
 1. ~~Prérequis, racine, compilation, `VERSION`, pack HD, essais locaux~~ : faits (voir plus haut).
-2. **Release** : run manuel de `release.yml` sur `portable` par l'utilisateur ; artefacts dans `build\ci` ;
-   essai du zip de la CI comme ci-dessus (sans Python, FR/US/DE, 191 fichiers).
-3. Notes de pré-release (`.github/release-notes-test.md`) : le launcher n'a plus besoin de Python ni de MSVC.
+2. ~~Release : run manuel, essai du zip de la CI~~ : fait (`35e29f6`).
+3. ~~Notes de pré-release~~ : faites, le launcher devient la voie conseillée sous Windows.
 4. Tag `v0.2.0-test.3` : **seulement avec l'accord de l'utilisateur**, annoté, poussé sur GitHub seulement.
 5. Plus tard, avec accord : porter `tools/hd_export.py` en Rust (crates à demander avec leurs licences) ;
    launcher Linux (`LAUNCHER_A_ADAPTER.md`, section 3).
@@ -76,7 +87,9 @@ Pas essayé : la fenêtre de choix du dossier et l'image `.iso` (inchangées), E
   ailleurs, sinon on change les réglages de l'utilisateur.
 - `i18n.tsv` est en CRLF ; un test (`every_text_translated`) exige la traduction DE, ES, PL de chaque texte.
 - L'essai de la case MSVC sur ce PC : MSVC est trouvé par `vswhere` même sans `PATH` ; c'est Python qui manque.
-- Pilotage du launcher par computer-use : `request_access` avec le chemin complet de l'exécutable.
+- Pilotage du launcher par computer-use : `request_access` avec le chemin complet de l'exécutable. **Ne pas**
+  utiliser `open_application` pour le ramener devant : il a lancé un autre launcher (celui du premier essai,
+  avec le vrai `APPDATA`). Ramener la fenêtre avec `WScript.Shell.AppActivate(PID)` dans PowerShell.
 
 ## Questions en attente pour l'utilisateur
 
