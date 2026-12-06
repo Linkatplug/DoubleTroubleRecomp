@@ -170,6 +170,15 @@ Chantier en cours (suivi : [SUIVI_ARM.md](SUIVI_ARM.md)). Ce qu'il change pour l
   `uname -m` : `x86_64` donne `Linux-x64` / `x86_64.AppImage`, `aarch64` donne `Linux-arm64` / `aarch64.AppImage`.
 - **Compilation.** `build_zig.sh` choisit seul la cible selon `uname -m`. Le launcher n'a rien à passer, mais il
   doit refuser un système ARM 32 bits (`armv7l`), comme le script, avec le même message.
+- **Contrôles avant de compiler.** `AppRun` les fait déjà, et un launcher Linux devrait faire les mêmes. Le
+  détail est dans PORTABLE.md, section AppImage, point 6.
+  - système 64 bits (`getconf LONG_BIT`) ;
+  - paquet de la bonne architecture ;
+  - `libSDL2-2.0.so.0` et `libGL.so.1` présents, sinon proposer de les installer : commande selon la
+    distribution, **toujours après confirmation**, avec `pkexec`.
+- **Erreur de démarrage du jeu.** Si le jeu écrit `fenêtre d'erreur impossible` sur sa sortie d'erreur, c'est
+  qu'il n'a pas pu afficher sa fenêtre d'erreur : le launcher doit montrer les lignes qui précèdent. C'est le
+  cas sans OpenGL 3.3 ni GLES 3.0. Le message existe dans les 5 langues (`TXT_NO_GL`, `runtime/texts.h`).
 - **Filtres sur un Pi.** xBR et CRT risquent d'être lourds pour le GPU, comme le pack HD (949 Mo) pour la
   mémoire. Les mesures sur la machine de l'utilisateur viendront plus tard. Les réglages par défaut ne changent
   pas sans son accord.
