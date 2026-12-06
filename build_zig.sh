@@ -21,6 +21,8 @@ case $(uname -m) in
     aarch64|arm64) ARCH=aarch64 ;;
     *) err "architecture non prise en charge : $(uname -m) (x86_64 ou aarch64 ; un système ARM 32 bits ne convient pas)" ;;
 esac
+# système 32 bits sur noyau 64 bits (Raspberry Pi OS 32 bits) : uname -m dit aarch64, les bibliothèques sont 32 bits
+[ "$(getconf LONG_BIT 2>/dev/null || echo 64)" = 64 ] || err "système 32 bits sur noyau $ARCH : installer la version 64 bits du système"
 
 ZIG=${DTR_ZIG:-}
 if [ -z "$ZIG" ]; then
