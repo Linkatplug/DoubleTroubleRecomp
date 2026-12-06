@@ -93,7 +93,7 @@ Unikaj folderów synchronizowanych (OneDrive): kompilacja jest tam powolna.
 
 ## 4. Przygotowanie oryginalnej gry
 
-> 💿 **Obecnie obsługiwana wersja: francuskie CD jako obraz ISO**, ta z [tej strony Abandonware France](https://www.abandonware-france.org/ltf_abandon/ltf_jeu.php?id=662&fic=liens) (sekcja „Version ISO”, tam wszystko jest wyjaśnione). Jak sprawdzić: `TUCKER\TUCKER.EXE` ma **284 677 bajtów**. Wersje angielską, niemiecką, hiszpańską i polską launcher rozpoznaje i kompiluje, ale są jeszcze w testach (hiszpańska nie ma głosów: na razie kwestie znikają zbyt szybko) ([szczegóły](TECHNIQUE.en.md#7-game-versions)).
+> 💿 **Obecnie obsługiwana wersja: francuskie CD jako obraz ISO**, ta z [tej strony Abandonware France](https://www.abandonware-france.org/ltf_abandon/ltf_jeu.php?id=662&fic=liens) (sekcja „Version ISO”, tam wszystko jest wyjaśnione). Jak sprawdzić: `TUCKER\TUCKER.EXE` ma **284 677 bajtów**. Wersje angielską, niemiecką, hiszpańską i polską launcher rozpoznaje i kompiluje, ale są jeszcze w testach (hiszpańska nie ma głosów: jej kwestie zostają na ekranie na tyle długo, by je przeczytać) ([szczegóły](TECHNIQUE.en.md#7-game-versions)).
 
 Projekt potrzebuje folderu zawierającego **`TUCKER.EXE`** i **`INTRO.EXE`** razem z pozostałymi
 plikami z CD (obrazy, dźwięki, filmy). Trzy możliwości:
@@ -409,7 +409,7 @@ przycisk **Zagraj ponownie** w raportach błędów.
 każdym razem nowy zapis, bez limitu i bez nadpisywania czegokolwiek, razem z obrazem gry w tej
 chwili. Karta **Zapisy z menu F12** w launcherze pokazuje je (najnowsze na górze) z tym obrazem,
 miejscem i datą: **Graj** uruchamia od niego grę, **Usuń** przenosi plik do kosza po potwierdzeniu.
-Są przechowywane w `%APPDATA%\DoubleTroubleRecomp\parties`, osobno od zapisów oryginalnej gry; aby
+Są przechowywane w `%APPDATA%\DoubleTroubleRecomp\parties` (`parties\pl`… dla pozostałych wersji gry), osobno od zapisów oryginalnej gry; aby
 wczytać jeden z nich, launcher (podobnie jak menu F12) korzysta z zarezerwowanego miejsca
 `SAVEGM.97`.
 

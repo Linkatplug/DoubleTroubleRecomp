@@ -92,7 +92,7 @@ archivo. Evita las carpetas sincronizadas (OneDrive): allí la compilación es l
 
 ## 4. Preparar el juego original
 
-> 💿 **Versión compatible por ahora: el CD francés, como imagen ISO**, la de [esta página de Abandonware France](https://www.abandonware-france.org/ltf_abandon/ltf_jeu.php?id=662&fic=liens) (sección «Version ISO», allí se explica todo). Cómo comprobarlo: `TUCKER\TUCKER.EXE` ocupa **284 677 bytes**. Las versiones inglesa, alemana, española y polaca las reconoce el launcher y se compilan, pero aún están en pruebas (la española no tiene voces: por ahora, las frases pasan demasiado rápido) ([detalles](TECHNIQUE.en.md#7-game-versions)).
+> 💿 **Versión compatible por ahora: el CD francés, como imagen ISO**, la de [esta página de Abandonware France](https://www.abandonware-france.org/ltf_abandon/ltf_jeu.php?id=662&fic=liens) (sección «Version ISO», allí se explica todo). Cómo comprobarlo: `TUCKER\TUCKER.EXE` ocupa **284 677 bytes**. Las versiones inglesa, alemana, española y polaca las reconoce el launcher y se compilan, pero aún están en pruebas (la española no tiene voces: sus frases se quedan en pantalla el tiempo de leerlas) ([detalles](TECHNIQUE.en.md#7-game-versions)).
 
 El proyecto necesita la carpeta que contiene **`TUCKER.EXE`** e **`INTRO.EXE`**, junto con los
 demás archivos del CD (imágenes, sonidos, vídeos). Tres opciones:
@@ -414,7 +414,7 @@ partida) crea una partida nueva cada vez, sin límite y sin sobrescribir nada, j
 del juego en ese momento. La tarjeta **Partidas del menú F12** del launcher las enumera (las más
 recientes primero) con esa imagen, el lugar y la fecha: **Jugar** lanza el juego en ella,
 **Eliminar** mueve el archivo a la papelera tras una confirmación. Se guardan en
-`%APPDATA%\DoubleTroubleRecomp\parties`, aparte de las partidas del juego original; para cargar una,
+`%APPDATA%\DoubleTroubleRecomp\parties` (`parties\es`… para las demás versiones del juego), aparte de las partidas del juego original; para cargar una,
 el launcher (como el menú F12) pasa por la ranura reservada `SAVEGM.97`.
 
 **Cada versión del juego, sus partidas**: cada versión tiene su carpeta, para que ninguna sobrescriba

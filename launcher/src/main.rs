@@ -1130,7 +1130,7 @@ impl App {
             progress: None,
             reports: reports::list(),
             report_confirm: None,
-            parties: parties::list(),
+            parties: parties::list("fr"),
             partie_tex: Default::default(),
             partie_confirm: None,
             partie_msg: None,
@@ -1761,7 +1761,7 @@ impl App {
                 .collect(),
             None => Vec::new(),
         };
-        self.parties = parties::list();
+        self.parties = parties::list(self.game_lang().code());
     }
 
     fn partie_thumb(&mut self, path: &Path) -> Option<egui::TextureHandle> {
@@ -1895,17 +1895,17 @@ impl App {
                     Some((false, tr("Impossible de supprimer cette partie.", "Couldn't delete this save.").to_string()))
                 };
                 self.partie_tex.remove(&path);
-                self.parties = parties::list();
+                self.parties = parties::list(self.game_lang().code());
             }
             Act::All(all) => self.parties_all = all,
             Act::OpenFolder => {
-                if let Some(d) = parties::dir() {
+                if let Some(d) = parties::dir(self.game_lang().code()) {
                     saves::open_folder(&d);
                 }
             }
             Act::Refresh => {
                 self.partie_msg = None;
-                self.parties = parties::list();
+                self.parties = parties::list(self.game_lang().code());
             }
         }
     }
@@ -3467,13 +3467,6 @@ impl App {
                     "Ce TUCKER.EXE n'est pas connu : versions prises en charge, française, anglaise, allemande, espagnole et polonaise.",
                     "This TUCKER.EXE is unknown: supported versions are French, English, German, Spanish and Polish.",
                 )).weak());
-            }
-            Some(version::Detect::Ok(Lang::Es)) => {
-                ui.label(RichText::new(i18n::tr(
-                    lang,
-                    "La version espagnole n'a pas de voix : pour l'instant, les répliques ne restent affichées qu'un instant.",
-                    "The Spanish version has no voices: for now, lines only stay on screen for a moment.",
-                )).color(ACCENT));
             }
             _ => {}
         }

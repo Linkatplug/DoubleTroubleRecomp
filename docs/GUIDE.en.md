@@ -88,7 +88,7 @@ archive. Avoid synced folders (OneDrive): building there is slow.
 
 ## 4. Prepare the original game
 
-> 💿 **Supported version for now: the French CD, as an ISO image**, the one on [this Abandonware France page](https://www.abandonware-france.org/ltf_abandon/ltf_jeu.php?id=662&fic=liens) ("ISO version" section, everything is explained there). How to check: `TUCKER\TUCKER.EXE` is **284,677 bytes**. The English, German, Spanish and Polish versions are recognised by the launcher and can be built, but are still being tested (the Spanish one has no voices: for now, lines go by too fast) ([details](TECHNIQUE.en.md#7-game-versions)).
+> 💿 **Supported version for now: the French CD, as an ISO image**, the one on [this Abandonware France page](https://www.abandonware-france.org/ltf_abandon/ltf_jeu.php?id=662&fic=liens) ("ISO version" section, everything is explained there). How to check: `TUCKER\TUCKER.EXE` is **284,677 bytes**. The English, German, Spanish and Polish versions are recognised by the launcher and can be built, but are still being tested (the Spanish one has no voices: its lines stay on screen long enough to read them) ([details](TECHNIQUE.en.md#7-game-versions)).
 
 The project needs the folder that contains **`TUCKER.EXE`** and **`INTRO.EXE`**, along with the
 other CD files (pictures, sounds, videos). Three options:
@@ -396,7 +396,7 @@ card (or F12, Game tab) turns it off. Slot `SAVEGM.98` is used by the bug report
 with no limit and without overwriting anything, along with a picture of the game at that moment.
 The launcher's **F12 menu saves** card lists them (newest first) with that picture, the location and
 the date: **Play** starts the game on it, **Delete** moves the file to the bin after a confirmation.
-They're kept in `%APPDATA%\DoubleTroubleRecomp\parties`, apart from the original game's saves; to
+They're kept in `%APPDATA%\DoubleTroubleRecomp\parties` (`parties\en`… for the other game versions), apart from the original game's saves; to
 load one, the launcher (like the F12 menu) goes through the reserved slot `SAVEGM.97`.
 
 **One game version, its own saves**: each version has its folder, so that none overwrites another's

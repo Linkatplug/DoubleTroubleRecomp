@@ -90,7 +90,7 @@ l'archive. Évitez les dossiers synchronisés (OneDrive) : la compilation y est 
 
 ## 4. Préparer le jeu original
 
-> 💿 **Version compatible pour le moment : la version française du CD, en image ISO**, celle de [cette fiche Abandonware France](https://www.abandonware-france.org/ltf_abandon/ltf_jeu.php?id=662&fic=liens) (partie « version ISO », tout y est expliqué). Repère : `TUCKER\TUCKER.EXE` fait **284 677 octets**. Les versions anglaise, allemande, espagnole et polonaise sont reconnues par le launcher et se compilent, mais sont encore en test (l'espagnole n'a pas de voix : pour l'instant, les répliques passent trop vite) ([détails](TECHNIQUE.md#7-les-versions-du-jeu)).
+> 💿 **Version compatible pour le moment : la version française du CD, en image ISO**, celle de [cette fiche Abandonware France](https://www.abandonware-france.org/ltf_abandon/ltf_jeu.php?id=662&fic=liens) (partie « version ISO », tout y est expliqué). Repère : `TUCKER\TUCKER.EXE` fait **284 677 octets**. Les versions anglaise, allemande, espagnole et polonaise sont reconnues par le launcher et se compilent, mais sont encore en test (l'espagnole n'a pas de voix : ses répliques restent affichées le temps de les lire) ([détails](TECHNIQUE.md#7-les-versions-du-jeu)).
 
 Le projet a besoin du dossier qui contient **`TUCKER.EXE`** et **`INTRO.EXE`**, avec les autres
 fichiers du CD (images, sons, vidéos). Trois possibilités :
@@ -406,7 +406,7 @@ L'emplacement `SAVEGM.98` sert au bouton **Rejouer** des rapports de bug.
 partie à chaque appui, sans limite et sans rien écraser, avec l'image du jeu au moment de la
 sauvegarde. La carte **Parties du menu F12** du launcher les liste (les plus récentes d'abord) avec
 cette image, le lieu et la date : **Jouer** lance le jeu dessus, **Supprimer** met le fichier à la
-corbeille après confirmation. Elles sont rangées dans `%APPDATA%\DoubleTroubleRecomp\parties`, à
+corbeille après confirmation. Elles sont rangées dans `%APPDATA%\DoubleTroubleRecomp\parties` (`parties\en`… pour les autres versions du jeu), à
 part des sauvegardes du jeu d'origine ; pour en charger une, le launcher (comme le menu F12) passe
 par l'emplacement réservé `SAVEGM.97`.
 

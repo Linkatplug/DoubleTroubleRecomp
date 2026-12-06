@@ -21,8 +21,10 @@ pub struct Partie {
     pub time: i64,
 }
 
-pub fn dir() -> Option<PathBuf> {
-    crate::settings::path().and_then(|p| p.parent().map(|d| d.join("parties")))
+/// dossier des parties d'une version du jeu : parties\ (française) ou parties\xx (les autres)
+pub fn dir(game: &str) -> Option<PathBuf> {
+    let base = crate::settings::path().and_then(|p| p.parent().map(|d| d.join("parties")))?;
+    Some(if game == "fr" { base } else { base.join(game) })
 }
 
 fn u32_at(b: &[u8], o: usize) -> u32 {
@@ -49,8 +51,8 @@ fn header(path: &Path) -> Option<(u32, i64)> {
 }
 
 /// parties du joueur, la plus récente d'abord (sans auto.sav)
-pub fn list() -> Vec<Partie> {
-    dir().map(|d| list_in(&d)).unwrap_or_default()
+pub fn list(game: &str) -> Vec<Partie> {
+    dir(game).map(|d| list_in(&d)).unwrap_or_default()
 }
 
 pub fn list_in(d: &Path) -> Vec<Partie> {

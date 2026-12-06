@@ -95,7 +95,7 @@ ist dort langsam.
 
 ## 4. Das Originalspiel vorbereiten
 
-> 💿 **Derzeit unterstützte Version: die französische CD als ISO-Abbild**, die auf [dieser Abandonware-France-Seite](https://www.abandonware-france.org/ltf_abandon/ltf_jeu.php?id=662&fic=liens) (Abschnitt „Version ISO“, dort ist alles erklärt). So prüfen Sie es: `TUCKER\TUCKER.EXE` ist **284 677 Bytes** groß. Die englische, deutsche, spanische und polnische Version erkennt der Launcher und kompiliert sie, sie sind aber noch im Test (die spanische hat keine Sprachausgabe: Derzeit laufen die Dialogzeilen zu schnell vorbei) ([Details](TECHNIQUE.en.md#7-game-versions)).
+> 💿 **Derzeit unterstützte Version: die französische CD als ISO-Abbild**, die auf [dieser Abandonware-France-Seite](https://www.abandonware-france.org/ltf_abandon/ltf_jeu.php?id=662&fic=liens) (Abschnitt „Version ISO“, dort ist alles erklärt). So prüfen Sie es: `TUCKER\TUCKER.EXE` ist **284 677 Bytes** groß. Die englische, deutsche, spanische und polnische Version erkennt der Launcher und kompiliert sie, sie sind aber noch im Test (die spanische hat keine Sprachausgabe: Ihre Dialogzeilen bleiben lange genug zum Lesen stehen) ([Details](TECHNIQUE.en.md#7-game-versions)).
 
 Das Projekt braucht den Ordner, der **`TUCKER.EXE`** und **`INTRO.EXE`** enthält, zusammen mit den
 übrigen Dateien der CD (Bilder, Töne, Videos). Drei Möglichkeiten:
@@ -425,7 +425,7 @@ speichern) jedes Mal einen neuen Spielstand an, ohne Begrenzung und ohne etwas z
 zusammen mit einem Bild des Spiels in diesem Moment. Die Karte **Spielstände aus dem F12-Menü** des
 Launchers listet sie auf (neueste zuerst), mit diesem Bild, dem Ort und dem Datum: **Spielen** startet
 das Spiel damit, **Löschen** verschiebt die Datei nach einer Bestätigung in den Papierkorb. Sie
-liegen in `%APPDATA%\DoubleTroubleRecomp\parties`, getrennt von den Spielständen des Originalspiels;
+liegen in `%APPDATA%\DoubleTroubleRecomp\parties` (`parties\de`… für die anderen Spielversionen), getrennt von den Spielständen des Originalspiels;
 zum Laden nutzt der Launcher (wie das F12-Menü) den reservierten Platz `SAVEGM.97`.
 
 **Jede Spielversion hat ihre Spielstände**: Jede Version hat ihren Ordner, damit keine die
