@@ -15,7 +15,8 @@ INTRO.EXE stays local (`build/`). Mods replace files at runtime, never touching 
 
 ## Current status (2026-12-06)
 
-- [x] x86 → C translator (`tools/recomp.py`): 960 functions for TUCKER.EXE, 540 for INTRO.EXE
+- [x] x86 → C translator (`tools/recomp.py`, then `dtr-recomp` in Rust, same C): 960 functions for
+      TUCKER.EXE, 540 for INTRO.EXE
 - [x] Runtime: CPU, FPU, DOS/DOS4GW, VGA, PIT, SDL2 and headless hosts
 - [x] The intro (Merit, title, lab) runs fully
 - [x] The game runs: Bud's bedroom, interface, verbs, walking
@@ -29,6 +30,12 @@ INTRO.EXE stays local (`build/`). Mods replace files at runtime, never touching 
 - [x] Complete guide in 5 languages, wiki
 - [x] First Release (v0.1.0) with the launcher already built, made by GitHub Actions
 - [x] HD sprites: characters, objects, cursor (`tools/hd_export.py --planches --sprites`)
+- [x] Build with nothing to install: translator in Rust and zig compiler shipped; the launcher uses them
+      (`v0.2.0`)
+- [x] Linux PC, Steam Deck and 64-bit ARM Linux: AppImage with the launcher, OpenGL ES 3.0, controller
+      *(in testing)*
+- [x] Visible version: launcher (title bar), game (window title), built game (launcher)
+- [x] Messages outside the launcher (`DoubleTroubleRecomp.bat`, AppImage) in 5 languages, `--langue`
 - [ ] Cutscenes: streamed intro audio, sequences *(in progress)*
 - [ ] Full playthrough from start to end, without crashes
 
@@ -67,7 +74,8 @@ INTRO.EXE stays local (`build/`). Mods replace files at runtime, never touching 
 - [x] Start on a saved game (`--charger N`): "Resume my game" and a Play button per save in the
       launcher; the engine loads the game through the game's own routine
 - [x] Autosave; unlimited save slots with thumbnails
-- [ ] Gamepad: joystick cursor, verb wheel
+- [x] Gamepad: joystick cursor, verb wheel, inventory, F12 menu, button help card (Xbox, PlayStation,
+      Nintendo names)
 - [x] Always-on subtitles: `subtitles=on` setting (F12 menu, Game tab), F2 while playing
 
 ## 4. Languages and accessibility
@@ -108,7 +116,9 @@ INTRO.EXE stays local (`build/`). Mods replace files at runtime, never touching 
 - [x] Updates in the launcher (Git clone): launcher and game engine separately, one-click rebuild
 - [x] Bug reporting: GitHub issue form prefilled from the launcher (posted by the player, nothing sent automatically)
 - [x] GitHub Release with the launcher built (`.github/workflows/release.yml`, on each `vX.Y.Z` tag)
-- [ ] Updates from the Releases for players without Git (today: download the next Release)
+- [x] Releases for Windows, x86_64 Linux and 64-bit ARM Linux, with the compiler, the translator and SDL2
+- [ ] Updates from the Releases for players without Git (today: the launcher shows its version and a link
+      to the releases page)
 - [x] Technical wiki based on `ANALYSE_TUCKER.md`: [technical documentation](TECHNIQUE.en.md) and [game analysis](ANALYSE.en.md) (formats, cutscene language, structures)
 - [ ] README with a before/after gallery (slider, GIF or video)
 
@@ -135,13 +145,15 @@ It is a game from 1996: it must not bring any machine to its knees, whether Wind
 - [x] Game: no rendering when nothing changes (still screen, minimized or hidden window)
 - [x] RAM: target < 256 MB for the game, even with an HD pack (load HD backgrounds on demand, free
       those of rooms left behind)
-- [ ] Linux: build with a Makefile or CMake instead of `build.bat` (SDL2 and OpenGL 3.3 are already
-      portable; only `menu.c` and `mods.c` contain Windows-specific code)
-- [ ] Launcher on Linux: native file dialogs, ISO mounting (`udisksctl`), opening folders
-      (`xdg-open`), settings in `~/.config`
-- [ ] Steam Deck: 1280×800 fullscreen (16:10, like the HD backgrounds), gamepad (see section 3),
-      on-screen keyboard to name saves, light default filter for battery life
-- [ ] Packages: AppImage or Flatpak (without the game files), added as a "non-Steam game"
+- [x] Linux: `Makefile` (gcc) and `build_zig.sh` (zig, no `make` or development packages)
+- [x] Launcher on Linux: file dialogs (zenity, kdialog), ISO mounting (`udisksctl`), opening folders
+      (`xdg-open`), settings in `~/.config`; the AppImage opens it, linked against glibc 2.28 *(in
+      testing; no music on Linux yet)*
+- [x] Steam Deck: 1280×800 fullscreen and "smooth" filter by default, gamepad (see section 3); Steam's
+      keyboard (Steam + X) to name saves, no in-game keyboard. Still to try on a real Deck
+- [x] Packages: x86_64 and aarch64 AppImages (without the game files), added as a "non-Steam game"
+- [x] 64-bit ARM Linux (Raspberry Pi, ClockworkPi): OpenGL ES 3.0 fallback, tried on a Raspberry Pi
+      Compute Module 5
 
 ## 8. Distribution: RecompLauncher
 
@@ -154,19 +166,18 @@ controller, one-click updates. Our own launcher stays for those who don't use it
 
 - [ ] Check that a DOS recomp is accepted in their catalog (Discord or a "Request a Recomp" issue):
       it mostly lists console games
-- [ ] **Self-contained build** (prerequisite for everything else): ship the translator and a compiler
-      (translator in Rust, llvm-mingw or similar) so the prepare step runs without MSVC, Python or
-      capstone on the player's PC; our launcher benefits too
+- [x] **Self-contained build** (prerequisite for everything else): translator in Rust (`dtr-recomp`) and
+      zig shipped, the prepare step runs without MSVC, Python or capstone on the player's machine; our
+      launcher uses them
 - [x] Nothing from the game in releases: the translated code is generated on the
       player's PC
 - [ ] Write everything to `{data}`: read `RECOMPLAUNCHER_DATA` and keep `settings.ini`, saves, build
       and mods there; nothing in `%APPDATA%` or `~/.config` when it is set
 - [ ] Read the ISO without mounting it (ISO 9660 reader in the prepare step): their Flatpak cannot
       mount anything
-- [ ] Releases without an installer, built by GitHub Actions on the GitHub mirror (done for
-      Windows: sources and built launcher, `DoubleTroubleRecomp-vX.Y.Z.zip`):
-      `DoubleTroubleRecomp-vX.Y.Z-Windows-x64.zip`, `…-Linux-x64.tar.xz` and `.AppImage` (the same
-      folder, which must run unpacked), with `recomplauncher.json` at the top
+- [ ] Releases without an installer, built by GitHub Actions on the GitHub mirror (done:
+      `DoubleTroubleRecomp-vX.Y.Z.zip` for Windows, `…-Linux-x64.tar.xz`, `…-Linux-arm64.tar.xz` and the
+      `x86_64` and `aarch64` AppImages, which run unpacked); `recomplauncher.json` at the top still to do
 - [ ] `recomplauncher.json`: `game` input (ISO or folder, `TUCKER.EXE` check, `dumps` hashes of known
       versions for the "verified copy" badge), `prepare` (translate and compile), `start`,
       `saves: ["{data}/saves"]`, game settings (`config` / `settings`)

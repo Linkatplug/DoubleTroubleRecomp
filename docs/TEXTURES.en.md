@@ -13,6 +13,7 @@ game**: the project downloads and distributes nothing.
 
 | I want… | Path | Time |
 |---|---|---|
+| To know what to do on my machine (Windows, Linux, Steam Deck, Raspberry Pi) | [2. Depending on your machine](#2-depending-on-your-machine) | 2 min |
 | An HD pack right now, no settings | [A. Fully automatic (launcher + Upscayl)](#a-fully-automatic-launcher--upscayl) | 5 min |
 | To pick Upscayl's settings myself | [B. Export](#b-export-the-original-backgrounds), then [C. Upscayl by hand](#c-upscale-with-upscayl-by-hand) | 15 min |
 | To use another AI (chaiNNer, waifu2x, Topaz…) | [B](#b-export-the-original-backgrounds), then [D. Another tool](#d-upscale-with-another-tool) | varies |
@@ -23,6 +24,7 @@ Contents:
 
 - [0. What can be replaced (and what can't yet)](#0-what-can-be-replaced-and-what-cant-yet)
 - [1. Install Upscayl](#1-install-upscayl)
+- [2. Depending on your machine](#2-depending-on-your-machine)
 - [A. Fully automatic (launcher + Upscayl)](#a-fully-automatic-launcher--upscayl)
 - [B. Export the original backgrounds](#b-export-the-original-backgrounds)
 - [C. Upscale with Upscayl by hand](#c-upscale-with-upscayl-by-hand)
@@ -63,6 +65,11 @@ top. That's why **the HD image must keep exactly the same framing as the origina
 (Real-ESRGAN). The launcher uses it to create an HD pack in one click. It is **not** bundled with the
 project: install it yourself.
 
+Creating a pack also needs **Python 3** (the launcher runs `tools/hd_export.py`): on Windows,
+[python.org](https://www.python.org/downloads/), "Add python.exe to PATH" ticked; on Linux, `python3`, almost
+always already installed. Without Python, the creation and export buttons are greyed out. **Playing with a
+ready-made pack needs neither Upscayl nor Python.**
+
 **You need:** a **Vulkan**-capable graphics card (NVIDIA, AMD or Intel from the last ten years, with
 up-to-date drivers) and about 500 MB of disk space.
 
@@ -89,19 +96,78 @@ The file it looks for is `resources\bin\upscayl-bin.exe` inside that folder.
 > `UPSCAYL_BIN` environment variable with the full path of `upscayl-bin.exe` (Start → "environment
 > variables" → User variables → New), then restart the launcher.
 
-### Linux (for later)
+### Linux (PC)
 
-Upscayl comes as an AppImage, a `.deb` and on Flathub. The game doesn't run on Linux yet (it's
-planned, see the [roadmap](ROADMAP.en.md)); meanwhile, steps B to F work with Upscayl on Linux, then
-copy the images to the Windows machine.
+Upscayl exists for Linux as a `.deb`, an AppImage and on Flathub. The launcher (opened by the game's AppImage)
+and `tools/hd_export.py` look for it here, in order:
+
+| Location | When |
+|---|---|
+| `UPSCAYL_BIN` environment variable | full path of `upscayl-bin` |
+| `/opt/Upscayl/resources/bin/upscayl-bin` | Upscayl's `.deb` package (Debian, Ubuntu, Mint…): **the simplest** |
+| `upscayl-bin` in the `PATH` | installed or linked by hand (`~/.local/bin`, `/usr/local/bin`…) |
+
+**Upscayl AppImage or Flatpak**: their `upscayl-bin` is locked inside. For the AppImage, extract it once,
+then give the path to the game:
+
+```sh
+./Upscayl-*-linux.AppImage --appimage-extract            # creates squashfs-root/
+UPSCAYL_BIN="$PWD/squashfs-root/resources/bin/upscayl-bin" ./DoubleTroubleRecomp-*-x86_64.AppImage
+```
+
+(The variable must be given at every launch: make a small script of it, or rather install the `.deb`.)
+
+### Steam Deck
+
+The Deck has a Vulkan graphics card: Upscayl works there, in **Desktop Mode**. SteamOS does not install
+`.deb` packages: take **Upscayl's AppImage** and follow the method above (extraction, then `UPSCAYL_BIN`), in
+Konsole. **Not yet tried on a real Deck.** The simplest is still to create the pack on a PC and copy it
+([section 2](#2-depending-on-your-machine)).
+
+### Raspberry Pi, ClockworkPi (ARM)
+
+Upscayl does not exist for ARM. Create the pack on a PC (Windows or Linux) and copy it, or use the built-in
+**Scale2x** upscaling, with no AI or graphics card (below).
 
 ### Without a compatible graphics card
 
 Upscayl won't work, but you can:
 
 - use the built-in **Scale2x** upscaling, without AI (picture no. 2 at the top of the page):
-  `python tools\hd_export.py GAME_FOLDER mods\scale2x\hd --echelle 4`;
+  `python tools\hd_export.py GAME_FOLDER mods\scale2x\hd --echelle 4` (on Linux:
+  `python3 tools/hd_export.py GAME_FOLDER ~/.local/share/DoubleTroubleRecomp/mods/scale2x/hd --echelle 4`);
 - upscale with another tool (section D) or an online service, following the rules.
+
+---
+
+## 2. Depending on your machine
+
+| Machine | Create the pack | Where mods go |
+|---|---|---|
+| **Windows** | Launcher + Upscayl + Python: [A](#a-fully-automatic-launcher--upscayl) (automatic) or [B to F](#b-export-the-original-backgrounds) (any tool) | `mods\` in the extracted game folder |
+| **Linux PC** | The same: the AppImage opens the same launcher; Upscayl for Linux ([section 1](#linux-pc)) and `python3` | `~/.local/share/DoubleTroubleRecomp/mods/` |
+| **Steam Deck** | In Desktop Mode, as on a Linux PC ([section 1](#steam-deck), not yet tried); or on a PC, then copy | `~/.local/share/DoubleTroubleRecomp/mods/` |
+| **Raspberry Pi, ClockworkPi** | On a PC, then copy; or Scale2x without AI, on the command line | `~/.local/share/DoubleTroubleRecomp/mods/` |
+
+**Copying a pack from one machine to another.** A pack is a folder: copy it **whole** (for instance
+`hd_upscayl`, with its `mod.ini` and its `hd` folder) into the other machine's mods folder (USB stick,
+network, SD card), then **Refresh** in the launcher. It must come from the **same game version**: a pack from
+the French version only works with the French version. On Linux, the `~/.local` folder is hidden: in the
+file manager, **Ctrl+H** shows it.
+
+**Without the launcher**, everything is done on the command line with `tools/hd_export.py` (Python 3), in the
+extracted game folder (Windows), in the `.tar.xz` archive, or in `~/.local/share/DoubleTroubleRecomp/` (Linux,
+once the AppImage has opened the launcher):
+
+| Goal | Windows | Linux, Steam Deck, Raspberry Pi |
+|---|---|---|
+| Automatic pack (Upscayl) | `python tools\hd_export.py C:\Games\TUCKER mods\hd_upscayl\hd --upscayl digital-art-4x` | `python3 tools/hd_export.py ~/Games/TUCKER ~/.local/share/DoubleTroubleRecomp/mods/hd_upscayl/hd --upscayl digital-art-4x` |
+| Export the original images | `python tools\hd_export.py C:\Games\TUCKER mods\_decors_originaux` | `python3 tools/hd_export.py ~/Games/TUCKER ~/.local/share/DoubleTroubleRecomp/mods/_decors_originaux` |
+| Scale2x, no AI | `python tools\hd_export.py C:\Games\TUCKER mods\scale2x\hd --echelle 4` | `python3 tools/hd_export.py ~/Games/TUCKER ~/.local/share/DoubleTroubleRecomp/mods/scale2x/hd --echelle 4` |
+
+Add `--sans-decors --planches --sprites` for characters and objects ([section I](#i-hd-characters-and-objects-sprites),
+`numpy` needed too). The game without the launcher takes mods from that same folder, and the pack is set in
+game with **F12** (Display tab) and **F10**.
 
 ---
 
@@ -135,11 +201,14 @@ Upscayl won't work, but you can:
 You can create several packs and switch between them with their checkbox in the mod list (tick only
 one at a time, otherwise the last one in alphabetical order is shown).
 
-On the command line, it's the same thing:
+Without the launcher, on the command line, it's the same thing:
 
 ```
 python tools\hd_export.py "C:\Games\TUCKER" mods\hd_upscayl\hd --upscayl digital-art-4x
+python3 tools/hd_export.py ~/Games/TUCKER ~/.local/share/DoubleTroubleRecomp/mods/hd_upscayl/hd --upscayl digital-art-4x
 ```
+
+(the first line on Windows, the second on Linux.)
 
 ---
 
@@ -147,15 +216,18 @@ python tools\hd_export.py "C:\Games\TUCKER" mods\hd_upscayl\hd --upscayl digital
 
 To work with your own tool, you first need the original backgrounds as PNG files.
 
-**With the launcher:** **Mods & HD backgrounds** card → **Export original images**. The 122
+**With the launcher** (Windows or Linux): **Mods & HD backgrounds** card → **Export original images**. The 122
 backgrounds and the 24 cutscene pictures land in `mods\_decors_originaux\`, then the characters and objects in its `SHEETS\` and
 `SPRITES\` subfolders (2-3 minutes, see section I); the folder opens by itself at the end.
 
-**On the command line:**
+**Without the launcher**, on the command line:
 
 ```
 python tools\hd_export.py "C:\Games\TUCKER" mods\_decors_originaux
+python3 tools/hd_export.py ~/Games/TUCKER ~/.local/share/DoubleTroubleRecomp/mods/_decors_originaux
 ```
+
+(Windows, then Linux.) Add `--sans-decors --planches --sprites` for characters and objects (`numpy` needed).
 
 What you get:
 
@@ -196,6 +268,12 @@ Terminal** (PowerShell), then:
 
 ```powershell
 Get-ChildItem *.png | Rename-Item -NewName { $_.Name -replace '_upscayl.*\.png$', '.png' }
+```
+
+On Linux, in a terminal opened in that folder:
+
+```sh
+for f in *_upscayl*.png; do mv "$f" "${f%%_upscayl*}.png"; done
 ```
 
 Then check that only names like `LOC01.png`, `LOC03A.png`… are left.
@@ -270,11 +348,19 @@ mods\
       …
 ```
 
-**With the launcher:** **Mods & HD backgrounds** card → type a name in "Mod name" → **New mod**. The
+**With the launcher** (Windows or Linux): **Mods & HD backgrounds** card → type a name in "Mod name" → **New mod**. The
 `mods\<name>\hd\` folder and its `mod.ini` are created, and the `hd` folder opens. Drop your images
 there, then **Refresh**: the mod appears with the number of HD images found.
 
-**By hand:** create the folders as above. `mod.ini` is optional:
+**Without the launcher**, by hand: create the folders as above, in your machine's mods folder
+([section 2](#2-depending-on-your-machine)). On Linux, for instance:
+
+```sh
+mkdir -p ~/.local/share/DoubleTroubleRecomp/mods/my_pack/hd
+cp ~/my_images/*.png ~/.local/share/DoubleTroubleRecomp/mods/my_pack/hd/
+```
+
+On Windows, in Explorer: `mods` → new folder `my_pack` → new folder `hd` inside. `mod.ini` is optional:
 
 ```ini
 [mod]
@@ -386,7 +472,9 @@ backgrounds', because the object sheet has its own palette.
 
 | Problem | Fix |
 |---|---|
-| The launcher says "Upscayl is not installed" but it is | Click **Refresh**. Otherwise Upscayl is in a non-standard place: `UPSCAYL_BIN` variable ([section 1](#1-install-upscayl)). |
+| The launcher says "Upscayl is not installed" but it is | Click **Refresh**. Otherwise Upscayl is in a non-standard place: `UPSCAYL_BIN` variable ([section 1](#1-install-upscayl)). On Linux, Upscayl's AppImage and Flatpak are not found by themselves: `.deb`, or `UPSCAYL_BIN` ([Linux](#linux-pc)). |
+| "Create pack" and "Export" are greyed out | Python 3 is needed (Windows: python.org; Linux: `python3`) and a game found. |
+| A pack copied from another machine does not show | Whole folder copied into the right mods folder ([section 2](#2-depending-on-your-machine)); **Refresh**; same game version (the launcher greys out a pack from another version). |
 | Black or flickering screens while the pack is being made, or a frozen PC | The graphics driver failed under Upscayl's load. Close games and 3D apps, update the driver, then resume with **Repair** (below); the export stops by itself after three failures in a row. On a modest PC, pick `upscayl-lite-4x`. |
 | Pictures are missing after a crash or an interrupted export | Failed pictures are removed from the pack (the game keeps the original). **Repair** button on the pack's line, or: `python tools\hd_export.py "C:\Games\TUCKER" mods\hd_upscayl\hd --reparer --upscayl <pack model>`. |
 | The pack is created but stays empty / Vulkan error in the log | Update your graphics driver; open Upscayl on its own to check that it works. On a laptop with two GPUs, pick the dedicated one in Upscayl's settings. |
@@ -399,7 +487,7 @@ backgrounds', because the object sheet has its own palette.
 | Rooms load slowly, the game uses a lot of memory | Images beyond 2560×1600 cost memory with no visible gain: stay at ×4 (1280×800) or ×8. |
 | I want the original back | Untick **HD pack** (or F10 / F12 in game); or rename the mod folder with a leading `_`. |
 
-For everything else: [complete guide, Troubleshooting](GUIDE.en.md#13-troubleshooting) and [mod
+For everything else: [complete guide, Troubleshooting](GUIDE.en.md#16-troubleshooting) and [mod
 technical details](MODS.en.md).
 
 ---

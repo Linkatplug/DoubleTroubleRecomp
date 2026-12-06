@@ -4,32 +4,46 @@
 
 **Static recompilation of *Bud Tucker in Double Trouble* (Merit Studios, DOS, 1996) to native C.**
 
-No more DOSBox: the original x86 code is translated to C, compiled for Windows and hooked up to
-SDL2. The goal is to bring the game back to life: sharp and smooth on big screens, from 1080p to
-4K, open to mods, without ever modifying or redistributing the original game files.
+No more DOSBox: the original x86 code is translated to C, built for your machine and hooked up to SDL2. The
+goal is to bring the game back to life: beautiful and smooth on big screens, from 1080p to 4K, open to mods,
+without ever changing or redistributing the original files. **Windows, Linux, Steam Deck and 64-bit ARM
+Linux** (Raspberry Pi, ClockworkPi).
 
-> ⚠️ Work in progress. **You must own the original game**: this repository contains no game files
-> and no code generated from its executables.
+> ⚠️ Work in progress. **You must own the original game**: this repository contains no game files and no
+> code generated from its executables.
 
-> 💿 **Supported version for now: the French CD, as an ISO image**, the one on [this Abandonware France page](https://www.abandonware-france.org/ltf_abandon/ltf_jeu.php?id=662&fic=liens) ("ISO version" section, everything is explained there). How to check: `TUCKER\TUCKER.EXE` is **284,677 bytes**. The English, German, Spanish and Polish versions are recognised by the launcher and can be built, but are still being tested (the Spanish one has no voices: its lines stay on screen long enough to read them) ([details](docs/TECHNIQUE.en.md#7-game-versions)). The English (US), German, Spanish and Polish versions are on [this MyAbandonware page](https://www.myabandonware.com/game/bud-tucker-in-double-trouble-bov#downloads). **An archive (`.zip`, `.rar`, `.7z`) does not work as is: extract it first** (right-click → *Extract all*, or 7-Zip). Only an `.iso` image can be used directly.
+> 💿 **Supported version for now: the French CD, as an ISO image**, the one on [this Abandonware France page](https://www.abandonware-france.org/ltf_abandon/ltf_jeu.php?id=662&fic=liens) ("ISO version" section, everything is explained there). How to check: `TUCKER\TUCKER.EXE` is **284,677 bytes**. The English, German, Spanish and Polish versions are recognized and build, but are still in testing (the Spanish one has no voices: its lines stay on screen long enough to read them) ([details](docs/TECHNIQUE.en.md#7-game-versions)). The English (US), German, Spanish and Polish versions are on [this MyAbandonware page](https://www.myabandonware.com/game/bud-tucker-in-double-trouble-bov#downloads). **An archive (`.zip`, `.rar`, `.7z`) does not work as is: extract it first** (right click → *Extract all*, or 7-Zip).
 
-> 📦 **Ready-to-use version**: the [v0.1.0 Release](https://github.com/Linkatplug/DoubleTroubleRecomp/releases) contains the project with the launcher already built (no need to install Rust). It is a snapshot of the current state, stable, but without automatic updates: for new features, download the next Release. Python, the Build Tools and SDL2 are still needed to build your game (the launcher handles it). 🚧 **Work in progress**: a simpler installation, without all these tools to install (the translator and a compiler shipped with the project), which will also serve the Linux and Steam Deck port ([roadmap](docs/ROADMAP.en.md)).
+## Download
 
-> ⚠️ **For now: HD backgrounds yes, HD sprites no.** HD backgrounds look good, but HD characters
-> and objects (sprites) are still buggy: cut-off pictures, some characters don't show up. It is
-> recommended to play with an HD pack **with "Characters and objects" unticked** (in the launcher,
-> or in game with F12).
+Everything is on the [releases page](https://github.com/Linkatplug/DoubleTroubleRecomp/releases).
+**Nothing to install**: the compiler (zig), the translator and SDL2 are included, and so is the launcher.
 
-### 📖 [Complete guide: install, build and play](docs/GUIDE.en.md)
+| Machine | Release **v0.2.0** |
+|---|---|
+| **64-bit Windows** | `DoubleTroubleRecomp-v0.2.0.zip`: extract, then open `DoubleTroubleLauncher.exe` |
+| **Linux PC, Steam Deck** | `DoubleTroubleRecomp-v0.2.0-x86_64.AppImage` (or `…-Linux-x64.tar.xz`, as a folder): it opens the launcher |
+| **64-bit ARM Linux** (Raspberry Pi, ClockworkPi) | `DoubleTroubleRecomp-v0.2.0-aarch64.AppImage` (or `…-Linux-arm64.tar.xz`) |
 
-Everything step by step, from an empty PC to the game in 4K: tools to install, launcher, filters, HD
-pack, mods, saved games, troubleshooting. Also on the [wiki](https://git.linkatplug.be/linkatplug/DoubleTroubleRecomp/wiki).
+The game is **translated and built on your machine, from your copy**, in about a minute, the first time
+only. "Pre-releases" (`…-test…`) are for trying new features before they come out. The old `v0.1.0` required
+installing Python, capstone and the Build Tools: not anymore.
+
+> ⚠️ **For now: HD backgrounds yes, HD sprites no.** HD backgrounds look good, but HD characters and objects
+> (sprites) are still buggy: cut pictures, some characters do not show. It is best to play with an HD pack
+> **with "Characters and objects" unticked** (in the launcher, or in game with F12).
+
+### 📖 [Complete guide: install and play](docs/GUIDE.en.md)
+
+Everything step by step: which file to take, the launcher on Windows, the AppImage on Linux, the Steam Deck
+and the controller, filters, the HD pack, mods, saved games, troubleshooting. Also on the
+[wiki](https://git.linkatplug.be/linkatplug/DoubleTroubleRecomp/wiki).
 
 ### 🎨 [HD textures: export, upscale, retouch](docs/TEXTURES.en.md)
 
-One-click HD background pack with [Upscayl](https://upscayl.org) (free, **installed separately**), or
-with the tool of your choice: original background export, other AIs, hand retouching, rules and
-troubleshooting.
+One-click HD background pack with [Upscayl](https://upscayl.org) (free, **installed separately**), or with
+the tool of your choice: export of the original backgrounds, another AI, hand retouching, rules and
+troubleshooting. On Windows, Linux, Steam Deck and Raspberry Pi.
 
 ---
 
@@ -40,147 +54,138 @@ troubleshooting.
 | x86 → C translation (`TUCKER.EXE`: 960 functions, `INTRO.EXE`: 540) | ✅ |
 | Runtime: CPU, x87 FPU, DOS/4GW, VGA, PIT timer | ✅ |
 | Intro (Merit logo, title, lab) | ✅ |
-| Game: locations, interface, verbs, walking | ✅ playable, in testing |
-| Sound: SDL2 mixer, AIL driver emulation (effects, music, speech) | ✅ |
+| Game: locations, interface, verbs, movement | ✅ playable, in testing |
+| Sound: SDL2 mixer, emulated AIL driver (effects, music, voices) | ✅ |
 | Cutscenes | 🚧 |
 | In-game settings menu (F12), `settings.ini` shared with the launcher | ✅ |
-| OpenGL rendering, filters (sharp, smooth, xBR, CRT), 4:3 format | ✅ |
+| OpenGL 3.3, or OpenGL ES 3.0 (Raspberry Pi) rendering; sharp, smooth, xBR, CRT filters; 4:3 format | ✅ |
 | Mods and HD background pack (Upscayl or any tool) | ✅ |
 | HD sprites: characters, objects, cursor | ✅ experimental |
 | Game versions: French, English (US), German, Spanish, Polish | ✅ FR; others in testing |
 | Subtitles (F2) in the EN, DE, ES, PL versions | ✅ |
-| Launcher: build, saves per version, mods, updates | ✅ |
+| Build with nothing to install: translator in Rust, bundled zig compiler | ✅ |
+| Windows and Linux launcher: build, saves per version, mods, HD pack, updates | ✅; Linux in testing |
+| Linux PC and 64-bit ARM Linux (AppImage, launcher included) | ✅ in testing |
+| Steam Deck: full screen, controller (verb wheel, help card) | ✅ in testing, not yet tried on a real Deck |
+| Messages outside the launcher in 5 languages (`--langue`) | ✅ |
 | Bug reports (F12 or crash), reporting on GitHub | ✅ |
 
 The full roadmap is in [docs/ROADMAP.en.md](docs/ROADMAP.en.md).
 
 ### 🔍 [Technical documentation: what we know about the game](docs/TECHNIQUE.en.md)
 
-The executable, the game loop, file formats, the cutscene language, game versions and how the
+The executable, the game loop, file formats, the cutscene language, the game versions and how the
 recompilation works. The full reverse-engineering notebook: [docs/ANALYSE.en.md](docs/ANALYSE.en.md).
 
 ## How it works
 
 ```
-TUCKER.EXE / INTRO.EXE  (LE, DOS/4GW, from the player's copy)
+TUCKER.EXE / INTRO.EXE  (LE, DOS/4GW, the player's)
         │
-        ▼  tools/recomp.py  (Capstone, recursive descent + relocations)
+        ▼  dtr-recomp  (translator in Rust, Capstone; or tools/recomp.py in Python)
 build/gen_*/*.c  ─────────►  one C function per x86 function
         │
-        ▼  MSVC
+        ▼  zig cc (bundled); or MSVC, gcc
 runtime/  ── cpu, fpu, loader, dos, machine, audio, ail
-          ── overrides.c   game functions rewritten by hand (mod hook point)
-          ── host_sdl.c    window, keyboard, mouse, sound
+          ── overrides.c   game functions rewritten by hand (mod hook)
+          ── host_sdl.c    window, keyboard, mouse, controller, sound
         │
         ▼
-build/tucker.exe
+build/tucker.exe  (build/tucker on Linux)
 ```
 
-- **Faithful translation**: every instruction becomes C code acting on the emulated CPU state
-  (registers, stack in memory, lazily computed flags). Original behaviour is preserved.
-- **Overrides**: `runtime/overrides_tucker.txt` and `runtime/overrides_intro.txt` list the addresses
-  of functions replaced by hand-written C (`overrides.c`). The original function remains available
-  as `F_xxxxxxxx_orig`. Sound, system calls, and later rendering and mods all go through this.
+- **Faithful translation**: each instruction becomes C acting on the state of the emulated processor
+  (registers, stack in memory, flags computed on demand). The original behavior is kept.
+- **Overrides**: `runtime/overrides_tucker.txt` and `runtime/overrides_intro.txt` list the addresses of the
+  functions replaced by hand-written C (`overrides.c`). The original function stays available as
+  `F_xxxxxxxx_orig`. Sound, system calls, then display and mods go through this mechanism.
 
-## Launcher (easiest)
+## Launcher (Windows and Linux)
 
-The graphical launcher does everything for you: pick the game (folder, drive, or `.iso` image,
-mounted automatically), check the requirements, install `capstone` or download SDL2 in one click,
-generate and build, then start the game. It also sets display and sound (with a filter preview),
-manages saved games and mods, and creates the HD pack. It is available in 5 languages: French,
-English, German, Spanish and Polish.
+The graphical launcher does everything for you: choose the game (folder, drive or `.iso` image mounted
+automatically), check the requirements, generate and build, then start the game. It also sets display and
+sound (with a filter preview), manages saved games, mods and creates the HD pack. It is available in 5
+languages: French, English, German, Spanish and Polish.
 
 <p align="center"><img src="docs/images/launcher-en-3-accueil.jpg" alt="The launcher" width="800"></p>
 
-```bat
-cd launcher
-cargo build --release
-target\release\DoubleTroubleLauncher.exe
-```
+It is ready in the release: on Windows, double click `DoubleTroubleLauncher.exe`; on Linux and the Steam
+Deck, open the AppImage, which opens it. It builds with the bundled zig; MSVC stays possible as an option,
+for developers. Its version shows in its title bar. Without the launcher, `DoubleTroubleRecomp.bat`
+(Windows) and the AppImage with `--sans-launcher` (Linux) ask for the game folder, build and start the game;
+their messages follow the system language (`--langue en` to force it).
 
-Settings are saved to `%APPDATA%\DoubleTroubleRecomp\launcher.ini`.
+## Build from source
 
-## Building by hand
+For developers. Details in the [guide, section 14](docs/GUIDE.en.md#14-build-from-source).
 
-### Requirements
-
-- Windows 10/11 x64
-- [Visual Studio Build Tools 2022](https://visualstudio.microsoft.com/downloads/) (C++ tools)
-- Python 3.12 with `capstone` 5: `pip install capstone`
-- [SDL2 2.32.10](https://github.com/libsdl-org/SDL/releases) (`SDL2-devel-2.32.10-VC.zip`),
-  extracted to `third_party/SDL2-2.32.10/`
-- The original game (CD or ISO), **French version** (see above)
-
-### Game files
-
-By default the project looks for:
-
-| Option | Default | Contents |
+| System | Command | Needs |
 |---|---|---|
-| `--cd` | `../extracted/iso/TUCKER` | CD files (including `TUCKER.EXE`, `INTRO.EXE`) |
-| `--hd` | `../Install/C/TUCKER` | files installed on disk |
-| `--root` | `../Install/C` | root of the "C:" drive seen by the game |
-| `--saves` | `saves` | save games |
+| Windows | `build_zig.bat GAME_FOLDER` | zig 0.14.1 in `third_party\zig`, SDL2 2.32.10 in `third_party\SDL2-2.32.10`, the translator (`cargo build --release` in `recomp\`) |
+| Windows | `build.bat GAME_FOLDER` | Build Tools 2022 (MSVC), Python 3.12 with `capstone`, SDL2 |
+| Linux | `sh build_zig.sh GAME_FOLDER` | zig, SDL2 headers, the translator; or `make gen CD=FOLDER` with gcc, `libsdl2-dev`, Python and `capstone` |
 
-### Build
+`… nogen [VER]` rebuilds without translating again. Result: `build\tucker.exe` (or `build_<ver>\` for the
+other game versions) and `build\tucker_headless.exe`, without display, for tests. The launcher builds with
+`cargo build --release` in `launcher\`.
 
-```bat
-build.bat          :: generates C from the player's EXEs, then compiles
-build.bat nogen    :: recompiles without regenerating
-```
-
-Output: `build\tucker.exe` (SDL2) and `build\tucker_headless.exe` (no display, for testing).
-
-## Running
+## Run by hand
 
 ```bat
-build\tucker.exe --son
+build\tucker.exe --cd C:\Games\TUCKER --son
 ```
 
 | Option | Effect |
 |---|---|
-| `--son` | enables sound |
-| `--sans-intro` | skips the intro |
-| `--intro` | plays the intro only |
-| `--resolution WxH` | window size in pixels (for example `1920x1080`) |
-| `--echelle N` | old ×N setting (default 3: 960×720) |
-| `--plein` | starts fullscreen |
+| `--cd FOLDER` | CD files (including `TUCKER.EXE`, `INTRO.EXE`) |
+| `--saves FOLDER` | saved games (default: `saves`) |
+| `--son` | turns sound on |
+| `--sans-intro` | starts the game directly |
+| `--intro` | plays only the intro |
+| `--resolution WxH` | window size in pixels (for instance `1920x1080`) |
+| `--plein` | starts in full screen |
 | `--filtre NAME` | `nearest`, `smooth`, `xbr` or `crt` |
 | `--sans-mods`, `--sans-hd` | no mods, no HD pack |
 | `-v` | verbose log |
 
-**F11** or **Alt+Enter**: toggle fullscreen. **F10**: HD pack on / off. **Space** (held): clickable areas. **F2**: subtitles (English, German, Spanish, Polish versions). **F12**: settings menu. All options and settings
-keys: [docs/SETTINGS.en.md](docs/SETTINGS.en.md). Mods and HD pack: [docs/TEXTURES.en.md](docs/TEXTURES.en.md) (tutorial) and [docs/MODS.en.md](docs/MODS.en.md) (format).
+**F11** or **Alt+Enter**: full screen. **F10**: HD pack on / off. **Space** (held): clickable areas. **F2**:
+subtitles (English, German, Spanish, Polish versions). **F12**: settings menu. Controllers are supported
+(see the guide). All options and settings keys: [docs/SETTINGS.en.md](docs/SETTINGS.en.md). Mods and HD
+pack: [docs/TEXTURES.en.md](docs/TEXTURES.en.md) (tutorial) and [docs/MODS.en.md](docs/MODS.en.md) (format).
 
-## Layout
+## Tree
 
 ```
-build.bat            build script (MSVC)
+build_zig.bat        Windows build with zig (no MSVC or Python)
+build_zig.sh         Linux build with zig (Steam Deck, ARM)
+build.bat            Windows build with MSVC
+Makefile             Linux build with make and gcc
+DoubleTroubleRecomp.bat / .sh   launchers without a window (Windows zip, Linux archive)
+recomp/              x86 → C translator in Rust (dtr-recomp)
 tools/
-  le.py              LE format reader (DOS/4GW)
-  recomp.py          x86 → C translator
+  le.py, recomp.py   LE format reader and translator in Python (MSVC way)
+  appimage/          AppRun of the Linux AppImage
 runtime/             C runtime (CPU, DOS, hardware, sound, hosts, overrides)
 launcher/            graphical launcher (Rust, egui)
 assets/icon/         project icon (tools/make_icon.py)
 docs/                guide, settings, mods, roadmap
-mods/                your mods and HD packs (made locally, excluded from the repo)
+mods/                your mods and HD packs (made on your machine, not in the repository)
 ```
 
 ## Legal
 
 *Bud Tucker in Double Trouble* © 1996 Merit Studios. This project is not affiliated with any rights
-holder. It neither contains nor distributes any game files or code derived from its executables:
-the C code is generated locally, from the player's own copy, into `build/` (excluded from the
-repository).
+holder. It contains and distributes no game files and no code derived from its executables: the C is
+generated locally, from the player's copy, in `build/` (not in the repository).
 
 ## License
 
-**Open source** project, under the [MIT license](LICENSE): you can take the code, modify it,
-redistribute it or start over from it, freely, **as long as you credit the author** (LinkAtPlug) by
-keeping the copyright notice of the `LICENSE` file.
+**Open source** project, under the [MIT license](LICENSE): you may reuse the code, change it, redistribute it
+or start over from it, freely, **as long as you credit the author** (LinkAtPlug) by keeping the copyright
+notice of the `LICENSE` file.
 
-The license covers the project's code and documentation, not the game (© 1996 Merit Studios), none of
-whose files are provided. SDL2 (zlib license) and the Bangers font (SIL Open Font License) keep their
-own licenses.
+The license covers the project's code and documentation, not the game (© 1996 Merit Studios), none of whose
+files are provided. The tools shipped in the releases keep their own licenses: SDL2 (zlib), zig (MIT),
+Capstone, built into the translator (BSD), and the Bangers font (SIL Open Font License).
 
 ☕ Enjoying the project? [Buy me a coffee](https://buymeacoffee.com/linkatplug).

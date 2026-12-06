@@ -129,16 +129,20 @@ The trap with the `.C` files: the game reads them **by fixed-width columns** and
 ## 5. How the recompilation works
 
 The game is **neither emulated nor rewritten**: its x86 code is **translated to C**, then compiled for
-Windows.
+Windows or Linux (x86_64 and 64-bit ARM).
 
 ```
-TUCKER.EXE (player's) ──► tools/le.py: reads the LE, relocations
-                      ──► tools/recomp.py: disassembly (Capstone), one C function per x86 function
+TUCKER.EXE (player's) ──► dtr-recomp (Rust, recomp/) or tools/le.py + tools/recomp.py (Python):
+                          reads the LE, relocations, disassembly (Capstone), one C function per x86 function
                       ──► build/gen_*/*.c  (never distributed)
-                      ──► MSVC + runtime/  ──► build/tucker.exe
+                      ──► zig (bundled), MSVC or gcc + runtime/  ──► build/tucker.exe
 ```
 
-### The translator (`tools/recomp.py`)
+### The translator (`recomp/`, `tools/recomp.py`)
+
+The translator exists in two versions that produce **the same C**, byte for byte, for the five game
+versions: `dtr-recomp` in Rust (shipped in the releases, no Python) and `tools/recomp.py` in Python (MSVC
+way).
 
 - **Code discovery** by recursive descent from the entry point, the call targets and **every relocated
   code address**. In an LE, a function pointer is necessarily a relocation: coverage is therefore
@@ -231,7 +235,7 @@ Survey of the available versions, 2026-12-05:
 
 | Addition | How | Docs |
 |---|---|---|
-| Modern rendering and filters | the game's 320×200 screen becomes an OpenGL texture, filtered by a shader | [Guide § 8](GUIDE.en.md#8-a-great-picture-on-a-big-screen) |
+| Modern rendering and filters | the game's 320×200 screen becomes an OpenGL texture, filtered by a shader | [Guide § 8](GUIDE.en.md#10-a-great-picture-on-a-big-screen) |
 | HD background pack | the engine recognises the displayed background (and its scroll) in the game screen, and shows the HD image wherever the game has drawn nothing on top; fades carried over | [TEXTURES.en.md](TEXTURES.en.md), [MODS.en.md](MODS.en.md) |
 | HD sprites (in progress) | the 3 RLE drawing routines and the sheet cutting are intercepted: for each frame we know which sprite is drawn, where it comes from and where it goes | `runtime/sprites.h` |
 | Mods | `dos.c` serves a mod's files instead of the originals (`files/`) | [MODS.en.md](MODS.en.md) |
