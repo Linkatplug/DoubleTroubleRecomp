@@ -5,6 +5,9 @@
 #   DoubleTroubleRecomp-vX.Y.Z-Linux-x64.tar.xz  Linux et Steam Deck : sources, zig allégé, en-têtes SDL2,
 #                                                bin/dtr-recomp, DoubleTroubleRecomp.sh (demande le CD, compile, lance)
 #   DoubleTroubleRecomp-vX.Y.Z-x86_64.AppImage   Linux et Steam Deck : la même chose en un seul fichier
+#   DoubleTroubleRecomp-vX.Y.Z-Linux-arm64.tar.xz, DoubleTroubleRecomp-vX.Y.Z-aarch64.AppImage
+#                                                Linux ARM 64 bits (ClockworkPi, Raspberry Pi) : les mêmes, fabriqués
+#                                                sur une machine ARM de GitHub (ubuntu-24.04-arm)
 # Rien du jeu dedans : le joueur fournit son CD, le jeu est généré et compilé chez lui.
 # Lancement à la main (workflow_dispatch, sur n'importe quelle branche) : mêmes fichiers, gardés comme
 # artefacts du run, sans Release.
@@ -24,12 +27,15 @@ env:
   ZIG_VERSION: "0.14.1"
   ZIG_WINDOWS_SHA256: 554f5378228923ffd558eac35e21af020c73789d87afeabf4bfd16f2e6feed2c
   ZIG_LINUX_SHA256: 24aeeec8af16c381934a6cd7d95c807a8cb2cf7df9fa40d359aa884195c4716c
+  ZIG_LINUX_AARCH64_SHA256: f7a654acc967864f7a050ddacfaa778c7504a0eca8d2b678839c21eea47c992b
   SDL2_VERSION: "2.32.10"
   SDL2_VC_SHA256: af347939395a58b365846aaea27391e69f9ec9d4dd650d6ac40802159b418a6e
   APPIMAGETOOL_VERSION: "1.9.1"
   APPIMAGETOOL_SHA256: ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0
+  APPIMAGETOOL_AARCH64_SHA256: f0837e7448a0c1e4e650a93bb3e85802546e60654ef287576f46c71c126a9158
   APPIMAGE_RUNTIME_VERSION: "20251108"
   APPIMAGE_RUNTIME_SHA256: 2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d
+  APPIMAGE_RUNTIME_AARCH64_SHA256: 00cbdfcf917cc6c0ff6d3347d59e0ca1f7f45a6df1a428a0d6d8a78664d87444
 
 jobs:
   windows:
@@ -76,9 +82,23 @@ jobs:
           name: ${{ env.NAME }}-windows
           path: dist/${{ env.NAME }}.zip
 
+  # x86_64 (PC, Steam Deck) et aarch64 (ClockworkPi, Raspberry Pi 64 bits) : chacun compilé sur sa propre
+  # machine, pour que dtr-recomp et les en-têtes SDL2 (_real_SDL_config.h) soient ceux de l'architecture
   linux:
     if: github.server_url == 'https://github.com'
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-latest
+            archive: Linux-x64
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+            archive: Linux-arm64
+    runs-on: ${{ matrix.runner }}
+    env:
+      ARCH: ${{ matrix.arch }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -101,33 +121,38 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends libsdl2-dev
           mkdir -p dl/sdl/include/SDL2
-          cp /usr/include/SDL2/* /usr/include/x86_64-linux-gnu/SDL2/_real_SDL_config.h dl/sdl/include/SDL2/
+          cp /usr/include/SDL2/* "/usr/include/$ARCH-linux-gnu/SDL2/_real_SDL_config.h" dl/sdl/include/SDL2/
           cp /usr/share/doc/libsdl2-dev/copyright dl/sdl/
           echo "SDL2 $(dpkg-query -W -f '${Version}' libsdl2-dev)"
 
       - name: Télécharger zig et appimagetool
         run: |
-          curl -sSfLo dl/zig.tar.xz "https://ziglang.org/download/$ZIG_VERSION/zig-x86_64-linux-$ZIG_VERSION.tar.xz"
-          curl -sSfLo dl/appimagetool "https://github.com/AppImage/appimagetool/releases/download/$APPIMAGETOOL_VERSION/appimagetool-x86_64.AppImage"
-          curl -sSfLo dl/runtime-x86_64 "https://github.com/AppImage/type2-runtime/releases/download/$APPIMAGE_RUNTIME_VERSION/runtime-x86_64"
-          echo "$ZIG_LINUX_SHA256  dl/zig.tar.xz" | sha256sum -c
-          echo "$APPIMAGETOOL_SHA256  dl/appimagetool" | sha256sum -c
-          echo "$APPIMAGE_RUNTIME_SHA256  dl/runtime-x86_64" | sha256sum -c
+          if [ "$ARCH" = aarch64 ]; then
+            zig_sha=$ZIG_LINUX_AARCH64_SHA256 outil_sha=$APPIMAGETOOL_AARCH64_SHA256 rt_sha=$APPIMAGE_RUNTIME_AARCH64_SHA256
+          else
+            zig_sha=$ZIG_LINUX_SHA256 outil_sha=$APPIMAGETOOL_SHA256 rt_sha=$APPIMAGE_RUNTIME_SHA256
+          fi
+          curl -sSfLo dl/zig.tar.xz "https://ziglang.org/download/$ZIG_VERSION/zig-$ARCH-linux-$ZIG_VERSION.tar.xz"
+          curl -sSfLo dl/appimagetool "https://github.com/AppImage/appimagetool/releases/download/$APPIMAGETOOL_VERSION/appimagetool-$ARCH.AppImage"
+          curl -sSfLo "dl/runtime-$ARCH" "https://github.com/AppImage/type2-runtime/releases/download/$APPIMAGE_RUNTIME_VERSION/runtime-$ARCH"
+          echo "$zig_sha  dl/zig.tar.xz" | sha256sum -c
+          echo "$outil_sha  dl/appimagetool" | sha256sum -c
+          echo "$rt_sha  dl/runtime-$ARCH" | sha256sum -c
           tar -xJf dl/zig.tar.xz -C dl
           chmod +x dl/appimagetool
 
       - name: Archive Linux et AppImage
         run: |
-          z="dl/zig-x86_64-linux-$ZIG_VERSION"
-          sh tools/paquet_release.sh linux dist "$NAME-Linux-x64" "$z" dl/sdl recomp/target/release/dtr-recomp
-          sh tools/paquet_appimage.sh dist "$NAME-x86_64" "$z" dl/sdl recomp/target/release/dtr-recomp dl/appimagetool dl/runtime-x86_64
+          z="dl/zig-$ARCH-linux-$ZIG_VERSION"
+          sh tools/paquet_release.sh linux dist "$NAME-${{ matrix.archive }}" "$z" dl/sdl recomp/target/release/dtr-recomp
+          sh tools/paquet_appimage.sh dist "$NAME-$ARCH" "$z" dl/sdl recomp/target/release/dtr-recomp dl/appimagetool "dl/runtime-$ARCH"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ env.NAME }}-linux
+          name: ${{ env.NAME }}-linux-${{ matrix.arch }}
           path: |
-            dist/${{ env.NAME }}-Linux-x64.tar.xz
-            dist/${{ env.NAME }}-x86_64.AppImage
+            dist/${{ env.NAME }}-${{ matrix.archive }}.tar.xz
+            dist/${{ env.NAME }}-${{ matrix.arch }}.AppImage
 
   publier:
     needs: [windows, linux]
