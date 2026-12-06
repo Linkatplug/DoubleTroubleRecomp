@@ -12,6 +12,7 @@ set ARG1=%~1
 set VER=fr
 cd /d "%~dp0"
 set ZIG=third_party\zig\zig.exe
+if defined DTR_ZIG set "ZIG=%DTR_ZIG%"
 set RECOMP=recomp\target\release\dtr-recomp.exe
 set SDL=third_party\SDL2-2.32.10
 if not exist %ZIG% ( echo zig introuvable : %ZIG% & exit /b 1 )
