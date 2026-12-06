@@ -62,8 +62,8 @@ Pour nommer une sauvegarde : Steam + X ouvre le clavier.
 - **Fichiers.** Le jeu compilé et les sauvegardes vont dans `~/.local/share/DoubleTroubleRecomp`, les réglages
   dans `~/.config/DoubleTroubleRecomp`. `--recompiler` force une nouvelle compilation.
 - **ARM 64 bits** (ClockworkPi, Raspberry Pi). Prenez les fichiers `aarch64` / `arm64` ; `uname -m` doit
-  afficher `aarch64` (un système 32 bits ne convient pas). Il faut un système récent : Raspberry Pi OS Bookworm
-  (Debian 12) ou plus. Le jeu utilise OpenGL ES 3.0 quand OpenGL 3.3 manque.
+  afficher `aarch64` (un système 32 bits ne convient pas) : Raspberry Pi OS 64 bits, Bullseye (Debian 11) ou plus
+  récent. Le jeu utilise OpenGL ES 3.0 quand OpenGL 3.3 manque.
   La compilation prend plus de temps que sur un PC. Si le jeu est lent, essayez les filtres « Net » ou « Lissé »
   (F12) et coupez le pack HD.
 
@@ -147,8 +147,8 @@ To name a save: Steam + X opens the keyboard.
 - **Files.** The built game and the saves go to `~/.local/share/DoubleTroubleRecomp`, the settings to
   `~/.config/DoubleTroubleRecomp`. `--recompiler` forces a new build.
 - **64-bit ARM** (ClockworkPi, Raspberry Pi). Take the `aarch64` / `arm64` files; `uname -m` must print
-  `aarch64` (a 32-bit system won't do). You need a recent system: Raspberry Pi OS Bookworm (Debian 12) or later. The game uses OpenGL ES 3.0 when OpenGL 3.3 is missing. Building takes
-  longer than on a PC. If the game is slow, try the "Sharp" or "Smooth" filters (F12) and turn off the HD pack.
+  `aarch64` (a 32-bit system won't do): 64-bit Raspberry Pi OS, Bullseye (Debian 11) or later. The game uses
+  OpenGL ES 3.0 when OpenGL 3.3 is missing. Building takes longer than on a PC. If the game is slow, try the "Sharp" or "Smooth" filters (F12) and turn off the HD pack.
 
 **2c. Windows**
 
