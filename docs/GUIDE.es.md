@@ -485,16 +485,32 @@ informes:
 <p align="center"><img src="images/launcher-es-carte-rapports.jpg" alt="Tarjeta Informes de errores" width="720"></p>
 
 - **Volver a jugar** relanza el juego en la partida del informe, en el momento del error;
+- **Informar** abre el formulario de errores del proyecto en GitHub, ya rellenado con el informe
+  (tipo, comentario, lugar, versión), y muestra su zip en el Explorador: arrastra el zip al
+  formulario, revísalo, añade tu versión de Windows y tu tarjeta gráfica y publícalo;
 - **Zip** crea un zip para adjuntar a tu mensaje;
 - **Abrir** muestra la carpeta;
 - **Eliminar** mueve el informe a la papelera.
 
-Después abre una incidencia (issue) en el repositorio con el zip, tu versión de Windows y tu tarjeta
-gráfica. El contenido de la carpeta se detalla en [SETTINGS.en.md](SETTINGS.en.md#bug-reports).
+No se envía nada solo: publicar la incidencia requiere una cuenta de GitHub (gratuita), lo que evita
+el spam. Sin el launcher, abre
+[una nueva incidencia](https://github.com/Linkatplug/DoubleTroubleRecomp/issues/new?template=bug.yml),
+rellena el formulario y arrastra dentro el zip del informe (clic derecho en su carpeta →
+*Comprimir*). El contenido de la carpeta se detalla en [SETTINGS.en.md](SETTINGS.en.md#bug-reports).
 
 ## 14. Actualizar, desinstalar
 
-**Actualizar**:
+**Actualizar**: al arrancar, el launcher mira si hay novedades en la rama `main` del repositorio
+(tarjeta **Actualizaciones**, casilla **Comprobar al iniciar**). Dice qué ha cambiado, el launcher,
+el motor del juego o solo la documentación: uno puede cambiar sin el otro.
+
+1. **Actualizar** descarga las novedades (`git pull`);
+2. si el launcher ha cambiado: **Recompilar el launcher** (uno o dos minutos) y luego **Reiniciar el
+   launcher**;
+3. si el motor del juego ha cambiado: **Recompilar el juego**.
+
+El proyecto tiene que haberse obtenido con `git clone` (sección 3), sin archivos modificados a mano.
+Si no, a mano:
 
 ```powershell
 git pull

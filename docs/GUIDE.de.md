@@ -497,16 +497,33 @@ Im Launcher listet die Karte **Fehlerberichte** (unter Spielstände) die letzten
 <p align="center"><img src="images/launcher-de-carte-rapports.jpg" alt="Karte Fehlerberichte" width="720"></p>
 
 - **Nachspielen** startet das Spiel mit dem Spielstand des Berichts, im Moment des Fehlers;
+- **Melden** öffnet das Fehlerformular des Projekts auf GitHub, bereits mit dem Bericht ausgefüllt
+  (Typ, Kommentar, Ort, Version), und zeigt sein Zip im Explorer: Ziehen Sie das Zip in das Formular,
+  prüfen Sie es, ergänzen Sie Windows-Version und Grafikkarte und veröffentlichen Sie es;
 - **Zip** erstellt ein Zip zum Anhängen an Ihre Nachricht;
 - **Öffnen** zeigt den Ordner;
 - **Löschen** verschiebt den Bericht in den Papierkorb.
 
-Eröffnen Sie dann ein Issue im Repository, mit dem Zip, Ihrer Windows-Version und Ihrer
-Grafikkarte. Der Inhalt des Ordners ist in [SETTINGS.en.md](SETTINGS.en.md#bug-reports) beschrieben.
+Nichts wird von selbst gesendet: Zum Veröffentlichen braucht man ein (kostenloses) GitHub-Konto, das
+hält Spam fern. Ohne Launcher öffnen Sie
+[ein neues Issue](https://github.com/Linkatplug/DoubleTroubleRecomp/issues/new?template=bug.yml),
+füllen das Formular aus und ziehen das Zip des Berichts hinein (Rechtsklick auf seinen Ordner →
+*Komprimieren*). Der Inhalt des Ordners ist in [SETTINGS.en.md](SETTINGS.en.md#bug-reports) beschrieben.
 
 ## 14. Aktualisieren, deinstallieren
 
-**Aktualisieren**:
+**Aktualisieren**: Beim Start prüft der Launcher, ob es auf dem Zweig `main` des Repositorys
+Neuerungen gibt (Karte **Aktualisierungen**, Kästchen **Beim Start prüfen**). Er sagt, was sich
+geändert hat, der Launcher, die Spiel-Engine oder nur die Dokumentation: Das eine kann sich ohne das
+andere ändern.
+
+1. **Aktualisieren** holt die Neuerungen (`git pull`);
+2. wenn sich der Launcher geändert hat: **Launcher neu kompilieren** (ein bis zwei Minuten), dann
+   **Launcher neu starten**;
+3. wenn sich die Spiel-Engine geändert hat: **Spiel neu kompilieren**.
+
+Dazu muss das Projekt mit `git clone` geholt worden sein (Abschnitt 3), ohne von Hand geänderte
+Dateien. Sonst von Hand:
 
 ```powershell
 git pull

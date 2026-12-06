@@ -479,16 +479,32 @@ W launcherze karta **Raporty błędów** (pod Zapisy gry) pokazuje ostatnie rapo
 <p align="center"><img src="images/launcher-pl-carte-rapports.jpg" alt="Karta Raporty błędów" width="720"></p>
 
 - **Zagraj ponownie** uruchamia grę od zapisu z raportu, w chwili wystąpienia błędu;
+- **Zgłoś** otwiera formularz błędów projektu na GitHubie, już wypełniony raportem (typ, komentarz,
+  miejsce, wersja), i pokazuje jego zip w Eksploratorze: przeciągnij zip do formularza, sprawdź,
+  dopisz wersję Windows i kartę graficzną, potem opublikuj;
 - **Zip** tworzy plik zip do dołączenia do wiadomości;
 - **Otwórz** pokazuje folder;
 - **Usuń** przenosi raport do kosza.
 
-Następnie otwórz zgłoszenie (issue) w repozytorium z plikiem zip, wersją Windows i kartą graficzną.
+Nic nie jest wysyłane samo: opublikowanie zgłoszenia wymaga (darmowego) konta GitHub, co chroni
+przed spamem. Bez launchera otwórz
+[nowe zgłoszenie](https://github.com/Linkatplug/DoubleTroubleRecomp/issues/new?template=bug.yml),
+wypełnij formularz i przeciągnij do niego zip raportu (prawy klik na jego folderze → *Kompresuj*).
 Zawartość folderu jest opisana w [SETTINGS.en.md](SETTINGS.en.md#bug-reports).
 
 ## 14. Aktualizacja, odinstalowanie
 
-**Aktualizacja**:
+**Aktualizacja**: przy starcie launcher sprawdza, czy na gałęzi `main` repozytorium jest coś nowego
+(karta **Aktualizacje**, pole **Sprawdzaj przy starcie**). Mówi, co się zmieniło: launcher, silnik
+gry czy tylko dokumentacja; jedno może się zmienić bez drugiego.
+
+1. **Aktualizuj** pobiera zmiany (`git pull`);
+2. jeśli zmienił się launcher: **Skompiluj launcher ponownie** (minuta lub dwie), potem **Uruchom
+   launcher ponownie**;
+3. jeśli zmienił się silnik gry: **Skompiluj grę ponownie**.
+
+Projekt musi być pobrany przez `git clone` (rozdział 3), bez plików zmienionych ręcznie. W przeciwnym
+razie ręcznie:
 
 ```powershell
 git pull

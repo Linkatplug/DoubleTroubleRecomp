@@ -477,16 +477,32 @@ Dans le launcher, la carte **Rapports de bug** (sous Sauvegardes) liste les dern
 <p align="center"><img src="images/launcher-fr-carte-rapports.jpg" alt="Carte Rapports de bug" width="720"></p>
 
 - **Rejouer** relance le jeu sur la partie du rapport, au moment du bug ;
+- **Signaler** ouvre le formulaire de bug du projet sur GitHub, déjà rempli avec le rapport (type,
+  commentaire, lieu, version), et montre son zip dans l'Explorateur : glissez le zip dans le
+  formulaire, relisez, ajoutez votre version de Windows et votre carte graphique, puis publiez ;
 - **Zip** prépare un zip à joindre à votre message ;
 - **Ouvrir** montre le dossier ;
 - **Supprimer** met le rapport à la corbeille.
 
-Ouvrez ensuite un ticket sur le dépôt avec le zip, votre version de Windows et votre carte graphique.
+Rien n'est envoyé tout seul : publier le ticket demande un compte GitHub (gratuit), ce qui évite les
+envois en masse. Sans le launcher, ouvrez
+[un nouveau ticket](https://github.com/Linkatplug/DoubleTroubleRecomp/issues/new?template=bug.yml),
+remplissez le formulaire et glissez-y le zip du rapport (clic droit sur son dossier → *Compresser*).
 Le détail du contenu est dans [SETTINGS.md](SETTINGS.md#rapports-de-bug).
 
 ## 14. Mettre à jour, désinstaller
 
-**Mettre à jour** :
+**Mettre à jour** : le launcher regarde au démarrage s'il y a du nouveau sur la branche `main` du
+dépôt (carte **Mises à jour**, case **Vérifier au démarrage**). Il dit ce qui a changé, le launcher,
+le moteur du jeu, ou seulement la documentation : l'un peut changer sans l'autre.
+
+1. **Mettre à jour** récupère les nouveautés (`git pull`) ;
+2. si le launcher a changé : **Recompiler le launcher** (une à deux minutes), puis **Redémarrer le
+   launcher** ;
+3. si le moteur du jeu a changé : **Recompiler le jeu**.
+
+Il faut que le projet ait été récupéré avec `git clone` (section 3) et qu'aucun fichier n'ait été
+modifié à la main. Sinon, à la main :
 
 ```powershell
 git pull

@@ -18,6 +18,7 @@ mod preview;
 mod reports;
 mod saves;
 mod settings;
+mod updates;
 mod version;
 
 use eframe::egui::{self, Color32, CornerRadius, Rect, RichText, Stroke};
@@ -100,6 +101,8 @@ struct Config {
     music_volume: u32,
     /// taille de l'interface en % ; 0 = automatique (suit la taille de la fenêtre)
     ui_scale: u32,
+    /// chercher les mises à jour (branche main du dépôt) au démarrage
+    check_updates: bool,
 }
 
 impl Default for Config {
@@ -123,6 +126,7 @@ impl Default for Config {
             music_mute: false,
             music_volume: 50,
             ui_scale: 0,
+            check_updates: true,
         }
     }
 }
@@ -156,6 +160,7 @@ impl Config {
                 "preview_zoom" => c.preview_zoom = b,
                 "preview_compare" => c.preview_compare = b,
                 "music_mute" => c.music_mute = b,
+                "check_updates" => c.check_updates = b,
                 "ui_scale" => c.ui_scale = v.parse::<u32>().unwrap_or(0).min(300),
                 "music_volume" => c.music_volume = v.parse::<u32>().unwrap_or(50).min(100),
                 _ => {}
@@ -172,7 +177,7 @@ impl Config {
         let b = |x: bool| if x { "1" } else { "0" };
         let text = format!(
             "lang={}\ngame_path={}\ninstall_dir={}\nsound={}\nskip_intro={}\nresume={}\nresume_slot={}\nverbose={}\n\
-             window_width={}\nwindow_height={}\nmaximized={}\nwindow_x={}\nwindow_y={}\npreview_zoom={}\npreview_compare={}\nmusic_mute={}\nmusic_volume={}\nui_scale={}\n",
+             window_width={}\nwindow_height={}\nmaximized={}\nwindow_x={}\nwindow_y={}\npreview_zoom={}\npreview_compare={}\nmusic_mute={}\nmusic_volume={}\nui_scale={}\ncheck_updates={}\n",
             self.lang.code(),
             self.game_path,
             self.install_dir,
@@ -190,7 +195,8 @@ impl Config {
             b(self.preview_compare),
             b(self.music_mute),
             self.music_volume,
-            self.ui_scale
+            self.ui_scale,
+            b(self.check_updates)
         );
         let _ = std::fs::write(f, text);
     }
@@ -381,6 +387,7 @@ enum Msg {
     Picked(Pick, String),
     TaskDone { ok: bool },
     GameExited(i32),
+    Updates(updates::Info),
 }
 
 #[derive(Clone, Copy)]
@@ -418,6 +425,8 @@ fn run_streamed(ui: &Ui, cwd: &Path, line: &str) -> bool {
         .env("VSLANG", "1033")
         .env("PYTHONUTF8", "1")
         .env("PYTHONIOENCODING", "utf-8")
+        // git ne doit jamais attendre un identifiant (fenêtre cachée)
+        .env("GIT_TERMINAL_PROMPT", "0")
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
@@ -871,6 +880,15 @@ struct App {
     saves: saves::Listing,
     /// sauvegardes des autres versions du jeu (saves_xx), pour les voir, les jouer ou les copier
     other_saves: Vec<(Lang, saves::Listing)>,
+    /// mises à jour : dernier état connu, vérification en cours, lancée au démarrage
+    updates: Option<updates::Info>,
+    updates_busy: bool,
+    updates_started: bool,
+    /// launcher en cours de recompilation : l'ancien exécutable, renommé (rendu si la compilation échoue)
+    launcher_old: Option<PathBuf>,
+    /// nouveau launcher compilé : bouton Redémarrer
+    restart_ready: bool,
+    update_msg: Option<(bool, String)>,
     save_confirm: Option<u32>,
     restore_confirm: Option<PathBuf>,
     save_msg: Option<(bool, String)>,
@@ -1056,6 +1074,10 @@ fn to_image(img: &art::Rgba) -> egui::ColorImage {
 impl App {
     fn new(cc: &eframe::CreationContext<'_>) -> Self {
         setup_theme(&cc.egui_ctx);
+        // ancien exécutable laissé par une mise à jour du launcher
+        if let Ok(exe) = std::env::current_exe() {
+            let _ = std::fs::remove_file(exe.with_file_name("DoubleTroubleLauncher.old.exe"));
+        }
         let (tx, rx) = channel();
         let cfg = Config::load();
         // la version suit la langue du launcher : VF en français, VUS en anglais
@@ -1081,6 +1103,12 @@ impl App {
             config_open: None,
             saves: saves::Listing { saves: Vec::new(), auto: None, last_used: 0, backups: Vec::new() },
             other_saves: Vec::new(),
+            updates: None,
+            updates_busy: false,
+            updates_started: false,
+            launcher_old: None,
+            restart_ready: false,
+            update_msg: None,
             save_confirm: None,
             restore_confirm: None,
             save_msg: None,
@@ -2270,11 +2298,12 @@ impl App {
         let lang = self.cfg.lang;
         let tr = |fr: &'static str, e: &'static str| i18n::tr(lang, fr, e);
         const SHOWN: usize = 5;
-        let rows: Vec<(PathBuf, String, String, String, Option<u32>, Option<PathBuf>)> = self
+        let game = self.checks.game_version().map(|v| v.name()).unwrap_or("?");
+        let rows: Vec<(PathBuf, String, String, String, Option<u32>, Option<PathBuf>, String)> = self
             .reports
             .iter()
             .take(SHOWN)
-            .map(|r| (r.path.clone(), r.date.clone(), r.kind.clone(), r.comment.clone(), r.location, r.save.clone()))
+            .map(|r| (r.path.clone(), r.date.clone(), r.kind.clone(), r.comment.clone(), r.location, r.save.clone(), reports::issue_url(r, game)))
             .collect();
         let more = self.reports.len().saturating_sub(SHOWN);
         let thumbs: Vec<Option<egui::TextureHandle>> = rows.iter().map(|r| r.4.and_then(|l| self.thumb(l))).collect();
@@ -2284,6 +2313,8 @@ impl App {
         enum Act {
             Replay(PathBuf),
             Zip(PathBuf),
+            /// zip montré dans l'Explorateur + formulaire d'issue GitHub pré-rempli, dans le navigateur
+            Issue(PathBuf, String),
             Open(PathBuf),
             Ask(PathBuf),
             Cancel,
@@ -2295,8 +2326,8 @@ impl App {
         card(ui, |ui| {
             title(ui, tr("Rapports de bug", "Bug reports"));
             ui.label(RichText::new(tr(
-                "En jeu : F12, puis « Signaler un bug ». Rien n'est envoyé : joignez le dossier (ou son zip) à votre message.",
-                "In game: F12, then “Report a bug”. Nothing is sent: attach the folder (or its zip) to your message.",
+                "En jeu : F12, puis « Signaler un bug ». Rien n'est envoyé tout seul : « Signaler » ouvre le formulaire de bug du projet sur GitHub, déjà rempli, et prépare le zip à y glisser. Vous relisez et publiez avec votre compte GitHub.",
+                "In game: F12, then “Report a bug”. Nothing is sent by itself: “Report” opens the project's bug form on GitHub, already filled in, and prepares the zip to drop into it. You review it and post it with your GitHub account.",
             )).weak());
             ui.checkbox(&mut self.gs.crash_report, tr("Rapport automatique si le jeu plante", "Automatic report if the game crashes"))
                 .on_hover_text(tr(
@@ -2306,7 +2337,7 @@ impl App {
             if rows.is_empty() {
                 ui.label(RichText::new(tr("Aucun rapport.", "No report.")).weak());
             }
-            for ((path, date, kind, comment, loc, has_save), tex) in rows.iter().zip(&thumbs) {
+            for ((path, date, kind, comment, loc, has_save, issue), tex) in rows.iter().zip(&thumbs) {
                 ui.horizontal(|ui| {
                     let (r, _) = ui.allocate_exact_size(egui::vec2(96.0, 50.0), egui::Sense::hover());
                     match tex {
@@ -2342,6 +2373,16 @@ impl App {
                             }
                             if ui.small_button(tr("Ouvrir", "Open")).clicked() {
                                 act = Some(Act::Open(path.clone()));
+                            }
+                            if ui
+                                .small_button(tr("Signaler", "Report"))
+                                .on_hover_text(tr(
+                                    "Ouvre le formulaire de bug du projet sur GitHub, pré-rempli avec ce rapport, et montre son zip : glissez-le dans le formulaire, relisez, publiez. Il faut un compte GitHub (gratuit).",
+                                    "Opens the project's bug form on GitHub, prefilled with this report, and shows its zip: drop it into the form, review, post. A (free) GitHub account is needed.",
+                                ))
+                                .clicked()
+                            {
+                                act = Some(Act::Issue(path.clone(), issue.clone()));
                             }
                             if ui
                                 .small_button("Zip")
@@ -2406,6 +2447,22 @@ impl App {
                         reports::reveal(&z);
                         ui.log(format!("zip : {}", z.display()));
                     }
+                    Err(e) => ui.log(format!("!! zip : {e}")),
+                });
+            }
+            Act::Issue(path, url) => {
+                ui.ctx().open_url(egui::OpenUrl::new_tab(url));
+                self.report_msg = Some((
+                    true,
+                    tr(
+                        "Formulaire ouvert dans le navigateur. Glissez-y le zip qui s'affiche dans l'Explorateur.",
+                        "Form opened in the browser. Drop into it the zip shown in Explorer.",
+                    )
+                    .to_string(),
+                ));
+                let ui = self.ui_handle();
+                thread::spawn(move || match reports::zip(&path) {
+                    Ok(z) => reports::reveal(&z),
                     Err(e) => ui.log(format!("!! zip : {e}")),
                 });
             }
@@ -2495,6 +2552,8 @@ impl App {
         match name {
             "hd" => self.t("Création du pack HD…", "Creating the HD pack…"),
             "hd-export" => self.t("Export des images…", "Exporting pictures…"),
+            "update" => self.t("Mise à jour…", "Updating…"),
+            "launcher" => self.t("Compilation du launcher…", "Building the launcher…"),
             _ => self.t("Compilation en cours…", "Working…"),
         }
     }
@@ -2643,6 +2702,11 @@ impl App {
                     self.checks = c;
                     self.reload_saves();
                     self.art.hd_key.clear();
+                    // au démarrage : interroger le dépôt (si l'option est cochée), sinon l'état local seul
+                    if !self.updates_started {
+                        self.updates_started = true;
+                        self.check_updates(self.cfg.check_updates);
+                    }
                     if self.busy == Busy::Checking {
                         self.busy = Busy::No;
                     }
@@ -2659,14 +2723,23 @@ impl App {
                     self.recheck();
                 }
                 Msg::TaskDone { ok } => {
+                    let task = match self.busy {
+                        Busy::Task(t) => t,
+                        _ => "",
+                    };
                     self.progress = None;
                     self.last_ok = Some(ok);
                     self.busy = Busy::No;
+                    self.task_finished(task, ok);
                     if let Some(d) = self.open_after.take().filter(|_| ok) {
                         saves::open_folder(&d);
                     }
                     self.reload_mods();
                     self.recheck();
+                }
+                Msg::Updates(info) => {
+                    self.updates = Some(info);
+                    self.updates_busy = false;
                 }
                 Msg::GameExited(code) => {
                     self.game_running = false;
@@ -2842,6 +2915,10 @@ impl App {
             ui.label(RichText::new("•").weak());
             dot(ui, c.built);
             ui.label(if c.built { self.t("Build prêt", "Build ready") } else { self.t("Pas encore compilé", "Not built yet") });
+            if self.update_pending() {
+                ui.label(RichText::new("•").weak());
+                ui.label(RichText::new(self.t("Mise à jour disponible", "Update available")).color(ACCENT).strong());
+            }
             if let Busy::Task(name) = self.busy {
                 ui.label(RichText::new("•").weak());
                 ui.spinner();
@@ -3023,6 +3100,12 @@ impl App {
                     self.config_open = Some(true);
                 }
             });
+            // une mise à jour à faire : la carte monte sous Installation, sinon elle reste en bas
+            let pending = self.update_pending();
+            if pending {
+                ui.add_space(10.0);
+                self.updates_card(ui);
+            }
             ui.add_space(10.0);
             self.preview_card(ui);
             ui.add_space(10.0);
@@ -3031,6 +3114,10 @@ impl App {
             self.parties_card(ui);
             ui.add_space(10.0);
             self.reports_card(ui);
+            if !pending {
+                ui.add_space(10.0);
+                self.updates_card(ui);
+            }
             return;
         }
 
@@ -3146,6 +3233,197 @@ impl App {
             });
             ui.horizontal(|ui| status(ui, c.built, self.t("Jeu compilé", "Game built"), &c.exe_label()));
         });
+        ui.add_space(10.0);
+        self.updates_card(ui);
+    }
+
+    /// une mise à jour à récupérer, un launcher ou un jeu à recompiler
+    fn update_pending(&self) -> bool {
+        self.restart_ready
+            || self.updates.as_ref().is_some_and(|u| (u.behind > 0 && u.branch == "main") || u.launcher_stale || u.engine_stale)
+    }
+
+    /// vérifie les mises à jour en arrière-plan ; `fetch` : interroger le dépôt (réseau)
+    fn check_updates(&mut self, fetch: bool) {
+        let Some(root) = self.root.clone() else { return };
+        if self.updates_busy {
+            return;
+        }
+        self.updates_busy = true;
+        let build_dir = self.checks.build_dir.clone();
+        let ui = self.ui_handle();
+        thread::spawn(move || ui.send(Msg::Updates(updates::check(&root, &build_dir, fetch))));
+    }
+
+    /// après une tâche : commit du jeu compilé, launcher recompilé, état des mises à jour
+    fn task_finished(&mut self, task: &str, ok: bool) {
+        let Some(root) = self.root.clone() else { return };
+        match task {
+            "build" | "build-nogen" if ok => updates::stamp_build(&root, &self.checks.build_dir),
+            "launcher" => {
+                if ok {
+                    self.restart_ready = true;
+                } else if let Some(old) = self.launcher_old.take() {
+                    // compilation ratée : on remet l'ancien exécutable s'il n'a pas été remplacé
+                    if let Ok(exe) = std::env::current_exe() {
+                        if !exe.is_file() {
+                            let _ = std::fs::rename(&old, &exe);
+                        }
+                    }
+                }
+            }
+            _ => {}
+        }
+        if matches!(task, "build" | "build-nogen" | "update" | "launcher") {
+            self.update_msg = None;
+            self.check_updates(false);
+        }
+    }
+
+    /// le launcher qui tourne est celui que cargo compile dans le projet (sinon pas de mise à jour par lui-même)
+    fn self_exe(&self) -> Option<PathBuf> {
+        let root = self.root.as_ref()?;
+        let built = root.join("launcher").join("target").join("release").join("DoubleTroubleLauncher.exe");
+        let exe = std::env::current_exe().ok()?;
+        let same = match (std::fs::canonicalize(&exe), std::fs::canonicalize(&built)) {
+            (Ok(a), Ok(b)) => a == b,
+            _ => false,
+        };
+        same.then_some(exe)
+    }
+
+    /// récupère les nouveautés de main (git pull, seulement en avance rapide)
+    fn pull_updates(&mut self) {
+        self.start_task("update", vec!["git pull --ff-only -q origin main".into()]);
+    }
+
+    /// recompile le launcher : l'exécutable qui tourne est renommé (Windows le permet), cargo écrit le nouveau
+    fn rebuild_launcher(&mut self) {
+        let lang = self.cfg.lang;
+        let Some(exe) = self.self_exe() else { return };
+        let old = exe.with_file_name("DoubleTroubleLauncher.old.exe");
+        let _ = std::fs::remove_file(&old);
+        if let Err(e) = std::fs::rename(&exe, &old) {
+            self.update_msg = Some((false, format!("{} {e}", i18n::tr(lang, "Impossible de remplacer le launcher :", "Can't replace the launcher:"))));
+            return;
+        }
+        self.launcher_old = Some(old);
+        self.start_task("launcher", vec!["cd launcher && cargo build --release".into()]);
+    }
+
+    /// lance le nouveau launcher et ferme celui-ci
+    fn restart_launcher(&mut self) {
+        let Some(root) = self.root.clone() else { return };
+        let exe = root.join("launcher").join("target").join("release").join("DoubleTroubleLauncher.exe");
+        self.cfg.save();
+        if Command::new(&exe).current_dir(root.join("launcher")).spawn().is_ok() {
+            std::process::exit(0);
+        }
+    }
+
+    /// carte Mises à jour : nouveautés de main, launcher et jeu à recompiler
+    fn updates_card(&mut self, ui: &mut egui::Ui) {
+        let lang = self.cfg.lang;
+        let tr = |fr: &'static str, e: &'static str| i18n::tr(lang, fr, e);
+        let busy = self.busy != Busy::No || self.game_running;
+        let u = self.updates.clone();
+        let can_self = self.self_exe().is_some();
+        let mut act = 0;
+        card(ui, |ui| {
+            ui.horizontal(|ui| {
+                title(ui, tr("Mises à jour", "Updates"));
+                if self.updates_busy {
+                    ui.spinner();
+                } else if ui
+                    .add_enabled(u.as_ref().is_some_and(|u| u.git), egui::Button::new(tr("Vérifier", "Check")))
+                    .on_hover_text(tr("Interroge le dépôt du projet (branche main).", "Asks the project's repository (main branch)."))
+                    .clicked()
+                {
+                    act = 1;
+                }
+            });
+            let Some(u) = u else {
+                ui.label(RichText::new("…").weak());
+                return;
+            };
+            if !u.git {
+                ui.label(RichText::new(tr(
+                    "Projet installé sans Git (archive ZIP) : pas de mise à jour automatique. Téléchargez la nouvelle version, ou installez le projet avec git clone (guide, section 3).",
+                    "Project installed without Git (ZIP archive): no automatic update. Download the new version, or install the project with git clone (guide, section 3).",
+                )).weak());
+                return;
+            }
+            ui.label(RichText::new(format!("{} {} · {}", tr("Branche", "Branch"), u.branch, u.head)).weak().small());
+            if let Some(e) = &u.error {
+                ui.label(RichText::new(format!("{} {e}", tr("Dépôt injoignable :", "Repository unreachable:"))).color(BAD).small());
+            }
+            let on_main = u.branch == "main";
+            if u.behind > 0 && on_main {
+                ui.label(RichText::new(tr("Mise à jour disponible : {n} changement(s) sur main.", "Update available: {n} change(s) on main.").replace("{n}", &u.behind.to_string())).color(ACCENT).strong());
+                if u.launcher_up {
+                    ui.label(format!("• {}", tr("le launcher (à recompiler ensuite, en un clic)", "the launcher (to rebuild afterwards, in one click)")));
+                }
+                if u.engine_up {
+                    ui.label(format!("• {}", tr("le moteur du jeu (à recompiler ensuite)", "the game engine (to rebuild afterwards)")));
+                }
+                if !u.launcher_up && !u.engine_up {
+                    ui.label(format!("• {}", tr("documentation et outils : rien à recompiler", "documentation and tools: nothing to rebuild")));
+                }
+                if u.dirty {
+                    ui.label(RichText::new(tr(
+                        "Des fichiers du projet ont été modifiés à la main : mise à jour automatique impossible (voir git status).",
+                        "Some project files were changed by hand: automatic update impossible (see git status).",
+                    )).color(BAD));
+                } else if ui.add_enabled(!busy, egui::Button::new(RichText::new(tr("Mettre à jour", "Update")).strong())).clicked() {
+                    act = 2;
+                }
+            } else if u.behind > 0 {
+                ui.label(RichText::new(tr(
+                    "Branche de travail : main a des nouveautés, à fusionner avec Git.",
+                    "Work branch: main has new changes, to merge with Git.",
+                )).weak());
+            }
+            if self.restart_ready {
+                ui.label(RichText::new(tr("Nouveau launcher compilé.", "New launcher built.")).color(OK));
+                if ui.button(RichText::new(tr("Redémarrer le launcher", "Restart the launcher")).strong()).clicked() {
+                    act = 4;
+                }
+            } else if u.launcher_stale {
+                ui.label(RichText::new(tr("Le launcher a été mis à jour : recompilez-le.", "The launcher was updated: rebuild it.")).color(ACCENT));
+                if can_self {
+                    if ui
+                        .add_enabled(!busy, egui::Button::new(tr("Recompiler le launcher", "Rebuild the launcher")))
+                        .on_hover_text(tr("Une à deux minutes, puis le launcher redémarre.", "One or two minutes, then the launcher restarts."))
+                        .clicked()
+                    {
+                        act = 3;
+                    }
+                } else {
+                    ui.label(RichText::new(tr("Dans le dossier launcher : cargo build --release", "In the launcher folder: cargo build --release")).monospace().small());
+                }
+            }
+            if u.engine_stale {
+                ui.label(RichText::new(tr("Le moteur du jeu a changé depuis la dernière compilation.", "The game engine changed since the last build.")).color(ACCENT));
+                if ui.add_enabled(!busy && self.checks.can_build(), egui::Button::new(tr("Recompiler le jeu", "Rebuild the game"))).clicked() {
+                    act = 5;
+                }
+            }
+            if !self.update_pending() && u.error.is_none() {
+                ui.label(RichText::new(tr("Tout est à jour.", "Everything is up to date.")).color(OK));
+            }
+            if let Some((ok, m)) = &self.update_msg {
+                ui.label(RichText::new(m).color(if *ok { OK } else { BAD }));
+            }
+            ui.checkbox(&mut self.cfg.check_updates, tr("Vérifier au démarrage", "Check at startup"));
+        });
+        match act {
+            1 => self.check_updates(true),
+            2 => self.pull_updates(),
+            3 => self.rebuild_launcher(),
+            4 => self.restart_launcher(),
+            5 => self.build(true),
+            _ => {}
+        }
     }
 
     /// carte Compilation : version du jeu choisi, reconnue d'après TUCKER.EXE et INTRO.EXE

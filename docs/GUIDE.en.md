@@ -463,16 +463,32 @@ In the launcher, the **Bug reports** card (under Saved games) lists the latest r
 <p align="center"><img src="images/launcher-en-carte-rapports.jpg" alt="Bug reports card" width="720"></p>
 
 - **Replay** starts the game again on the report's save, at the moment of the bug;
+- **Report** opens the project's bug form on GitHub, already filled in with the report (type,
+  comment, location, version), and shows its zip in Explorer: drop the zip into the form, review it,
+  add your Windows version and graphics card, then post it;
 - **Zip** makes a zip to attach to your message;
 - **Open** shows the folder;
 - **Delete** moves the report to the recycle bin.
 
-Then open an issue on the repository with the zip, your Windows version and your graphics card.
+Nothing is sent by itself: posting the issue needs a (free) GitHub account, which keeps spam away.
+Without the launcher, open
+[a new issue](https://github.com/Linkatplug/DoubleTroubleRecomp/issues/new?template=bug.yml), fill in
+the form and drop the report's zip into it (right-click its folder → *Compress*).
 The folder's contents are detailed in [SETTINGS.en.md](SETTINGS.en.md#bug-reports).
 
 ## 14. Update, uninstall
 
-**Update**:
+**Update**: at startup the launcher checks whether the repository's `main` branch has something new
+(**Updates** card, **Check at startup** box). It says what changed, the launcher, the game engine, or
+only the documentation: one can change without the other.
+
+1. **Update** fetches the changes (`git pull`);
+2. if the launcher changed: **Rebuild the launcher** (one or two minutes), then **Restart the
+   launcher**;
+3. if the game engine changed: **Rebuild the game**.
+
+The project must have been fetched with `git clone` (section 3), with no file changed by hand.
+Otherwise, by hand:
 
 ```powershell
 git pull

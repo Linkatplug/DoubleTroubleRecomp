@@ -12,6 +12,8 @@ pub struct Report {
     pub kind: String,
     pub comment: String,
     pub location: Option<u32>,
+    /// ligne Version du rapport : commit du jeu et date de compilation
+    pub version: String,
     /// la partie à cet instant (SAVEGM.98 ; SAVEGM.99 dans les premiers rapports) : de quoi retomber sur le bug
     pub save: Option<PathBuf>,
 }
@@ -56,6 +58,7 @@ pub fn list_in(d: &Path) -> Vec<Report> {
                         kind: field(&text, "Type").unwrap_or("?").to_string(),
                         comment: field(&text, "Commentaire").filter(|c| *c != "(aucun)").unwrap_or("").to_string(),
                         location: field(&text, "Lieu").and_then(|l| l.parse().ok()),
+                        version: field(&text, "Version").unwrap_or("").to_string(),
                         save,
                         path,
                     })
@@ -81,6 +84,38 @@ pub fn zip(report: &Path) -> Result<PathBuf, String> {
         .status()
         .is_ok_and(|s| s.success());
     if ok && out.is_file() { Ok(out) } else { Err("Compress-Archive a échoué".into()) }
+}
+
+/// dépôt du projet, où les bugs se signalent (issues)
+pub const ISSUES: &str = "https://github.com/Linkatplug/DoubleTroubleRecomp/issues";
+
+/// encodage d'une valeur de paramètre d'URL
+fn encode(s: &str) -> String {
+    s.bytes()
+        .map(|b| match b {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => (b as char).to_string(),
+            _ => format!("%{b:02X}"),
+        })
+        .collect()
+}
+
+/// page « nouvelle issue » de GitHub, formulaire de bug (.github/ISSUE_TEMPLATE/bug.yml) pré-rempli avec le
+/// rapport. Rien n'est envoyé tout seul : la personne relit, joint le zip et publie avec son compte GitHub.
+pub fn issue_url(r: &Report, game: &str) -> String {
+    let comment: String = r.comment.chars().take(1500).collect();
+    let short: String = r.comment.chars().take(60).collect();
+    let title = if short.is_empty() { r.kind.clone() } else { format!("{} : {short}", r.kind) };
+    let fields = [
+        ("title", title),
+        ("type", r.kind.clone()),
+        ("comment", comment),
+        ("location", r.location.map(|l| l.to_string()).unwrap_or_default()),
+        ("version", r.version.clone()),
+        ("game", game.to_string()),
+        ("date", r.date.clone()),
+    ];
+    let q: Vec<String> = fields.iter().filter(|(_, v)| !v.is_empty()).map(|(k, v)| format!("{k}={}", encode(v))).collect();
+    format!("{ISSUES}/new?template=bug.yml&labels=bug&{}", q.join("&"))
 }
 
 /// envoie le dossier du rapport à la corbeille (récupérable)
@@ -125,6 +160,9 @@ mod tests {
         assert_eq!(l[0].comment, "");
         assert_eq!(l[0].location, Some(32));
         assert!(l[0].save.is_some());
+        let u = issue_url(&l[0], "fr");
+        assert!(u.contains("template=bug.yml") && u.contains("type=Graphismes%20HD") && u.contains("location=32"));
+        assert!(!u.contains("comment="));
         let _ = std::fs::remove_dir_all(&base);
     }
 }
