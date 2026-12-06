@@ -48,6 +48,13 @@ fonctionne quite a installe des truc au besoin avec confirmation ».
 
 ## Décisions et raisons
 
+- **64 bits seulement** (décision de l'utilisateur, 2026-12-06, transmise par une autre session). Ses mots :
+  « ok on reste en 64 Wi, Linux Steam Deck et Arm c deja + que bien pour un jeux dos ».
+  - **Cibles.** Windows x64, Linux x86_64 (Steam Deck compris) et Linux aarch64. Pas de version 32 bits
+    (armv7l, i686).
+  - **Machines 32 bits.** Un message clair suffit, qui conseille l'OS 64 bits. C'est déjà le cas dans
+    `AppRun` et `build_zig.sh` (commits `9694096` et `b14a7ad`), y compris pour un système 32 bits sur noyau
+    64 bits.
 - **Détection du contexte.** `gfx_init` lit `GL_VERSION` : un contexte ES commence par « OpenGL ES ». Ainsi,
   `gfx.h` ne change pas.
 - **Fenêtre recréée.** Si le contexte 3.3 core échoue, la fenêtre est détruite et recréée avec les attributs
