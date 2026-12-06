@@ -57,7 +57,8 @@ fonctionne quite a installe des truc au besoin avec confirmation ».
 | Compatibilité : erreur OpenGL | `3396476` | fenêtre d'erreur traduite sans OpenGL 3.3 ni GLES 3.0 ; marque `fenêtre d'erreur impossible` si SDL ne peut pas l'afficher |
 | Compatibilité : `AppRun` | `9694096` | système 32 bits et mauvaise architecture refusés clairement ; SDL2 et libGL proposés à l'installation, après confirmation ; `jeu.log` |
 | Compatibilité : `build_zig.sh` | `b14a7ad` | refuse un système 32 bits sur noyau 64 bits |
-| Compatibilité : `dtr-recomp` statique | `fdab365` | musl (x86_64, aarch64) dans `release.yml` : plus de glibc demandée ; pas encore lancé |
+| Compatibilité : `dtr-recomp` statique | `fdab365` | musl (x86_64, aarch64) dans `release.yml` : plus de glibc demandée ; pas encore lancé en CI |
+| Essais locaux musl | `b43598a` | `tools/dtr_recomp_musl.sh` ; C identique sur 5 versions (x86_64, et aarch64 sous qemu) ; paquets x86_64 complets |
 
 ## Décisions et raisons
 
@@ -71,8 +72,10 @@ fonctionne quite a installe des truc au besoin avec confirmation ».
     - `cargo build --target`.
   - **Contrôles.** Le run échoue si le binaire n'est pas statique (`file`), ou s'il ne se lance pas
     (`--version-jeu` sur un dossier absent, code ≥ 126).
-  - **Pas d'essai local.** WSL n'a pas Rust, et installer rustup serait un téléchargement de plus : c'est le
-    run GitHub qui sert d'essai.
+  - **Essais en local.** L'utilisateur préfère tout essayer sur son PC, la CI étant trop lente : « install rust
+    tampi dans wsl pour faire tout les test en loc ». Rust est installé dans WSL (rustup, profil minimal, 1 Go
+    dans `/root/.rustup`), avec les cibles musl x86_64 et aarch64 et `musl-tools`. Le script
+    `tools/dtr_recomp_musl.sh` (commit `b43598a`) refait les deux compilations.
 
 - **64 bits seulement** (décision de l'utilisateur, 2026-12-06, transmise par une autre session). Ses mots :
   « ok on reste en 64 Wi, Linux Steam Deck et Arm c deja + que bien pour un jeux dos ».
@@ -164,6 +167,21 @@ Méthode : on relève les appels `SDL_*` de `runtime/` (66 fonctions) et, pour c
 compilé avec les en-têtes SDL 2.30 tourne donc avec une SDL 2.0.14 ou plus récente, dont celle du ClockworkPi
 (2.26.5). À refaire si le runtime appelle une nouvelle fonction SDL.
 
+### `dtr-recomp` musl et paquets en local (WSL2, Rust 1.100.1, 2026-12-06)
+
+| Essai | Résultat |
+|---|---|
+| `dtr-recomp` musl x86_64 (`musl-gcc`, comme la CI) | 10 s ; `static-pie linked`, 3,0 Mo ; se lance (code 1, « TUCKER.EXE introuvable ») |
+| `dtr-recomp` musl aarch64, croisé avec zig | 17 s ; `statically linked`, 2,8 Mo. Trois écueils, contournés dans le script : `--target=` de cc-rs, `--fix-cortex-a53-843419`, `_start` en double |
+| C produit, comparé au `dtr-recomp` glibc du premier run | **0 différence** sur 158 fichiers (FR, EN, DE, ES, PL), en x86_64 (3 s) comme en aarch64 sous qemu (8 s) |
+| Archive et AppImage x86_64, depuis un clone, traducteur musl | 53 Mo et 55 Mo |
+| Premier lancement de cette AppImage (données vierges) | traduction, compilation (`OK … x86_64, glibc 2.28`), puis jeu en OpenGL 4.5 ; `appimage.txt` = `fb1d122 fr` ; fermé au bout de 150 s |
+
+**Paquet aarch64 local : pas fait.** Les en-têtes SDL2 de `third_party/SDL2-linux` viennent d'Ubuntu x86_64.
+Leur `_real_SDL_config.h` définit `HAVE_IMMINTRIN_H`, et une compilation sur ARM échouerait. La CI prend ceux de
+la machine ARM. Il faudrait aussi `libSDL2` et `libGL` arm64 pour lier et lancer le jeu sous qemu : c'est une
+question pour l'utilisateur (voir plus bas).
+
 ## Reste à faire (dans l'ordre)
 
 1. ~~Rendu GLES, essai dans WSL~~ (fait).
@@ -215,6 +233,20 @@ vérification d'architecture. Le vrai `dtr-recomp` aarch64 viendra du run GitHub
 
 ## Pièges rencontrés
 
+- **Lenteur des essais dans WSL** (demande de l'utilisateur, transmise par une autre session). Ce qui coûte,
+  ce sont les copies entre WSL et H: : zig fait 300 Mo en milliers de petits fichiers, et sa copie vers
+  `/mnt/h` traînait à 5 % du processeur. WSL a 20 cœurs et 14 Go libres. **Règle :**
+  - ne pas recopier zig : le lire en place (`third_party/zig-linux`), ou faire l'allègement sur une copie dans
+    `/root` ;
+  - mettre paquets, AppDir, caches de zig et cibles de cargo dans `/root/…` (clone `/root/dtr`, cache
+    `/root/zig-cache`) ;
+  - lire le jeu et H: par `/mnt/h/…`, sans les copier ;
+  - ne recopier sur H: que ce qu'il faut garder, et supprimer les dossiers d'essai à la fin.
+  - **Ménage du 2026-12-06.** `build/arm` est passé de 1,6 Go à 2,3 Mo. Il reste les scripts d'essai, le
+    lanceur qemu et `tucker_headless_musl`. Dans `/root`, il reste `dtr` et `zig-cache`. `usbboot` et `snap`
+    ne viennent pas de ce chantier : ne pas y toucher. `build/arm/essai_apprun.sh` pointe vers un AppDir
+    supprimé ; il faudra le refaire dans `/root` pour s'en resservir.
+
 - **Heredoc de Git Bash.** Dans un script Python passé par heredoc, `'\\n'` devient un saut de ligne. Écrire
   les scripts dans le scratchpad avec l'outil d'écriture (voir le prompt du chantier).
 - **`sed '/A/,/B/d'`** sur un bloc ajouté laisse la ligne vide qui le suivait : contrôler `git diff` avant de
@@ -232,6 +264,11 @@ vérification d'architecture. Le vrai `dtr-recomp` aarch64 viendra du run GitHub
   écrire.
 
 ## Questions en attente pour l'utilisateur
+
+- **Jeu ARM complet en local ?** Il faudrait ajouter l'architecture arm64 à apt dans WSL (dépôt
+  ports.ubuntu.com), puis installer `libsdl2-dev:arm64`, `libgl1:arm64` et `libgl1-mesa-dri:arm64` (environ
+  150 Mo). On pourrait alors lier le jeu aarch64 et le lancer sous qemu : rendu GLES par llvmpipe, lent mais
+  complet. Ça modifie la configuration d'apt de WSL : accord à demander.
 
 - ~~Modèle et système du ClockworkPi~~ : reçus (voir « Machine de l'utilisateur »).
 - **Run GitHub.** L'utilisateur doit le lancer à la main : Actions → Release → *Run workflow* → `portable`.
