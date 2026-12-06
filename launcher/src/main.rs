@@ -735,6 +735,9 @@ enum SaveAct {
     Restore(PathBuf),
     OpenFolder,
     Play(u32),
+    /// sauvegarde d'une autre version : jouée sans être copiée (emplacement 97), ou copiée sous un nouveau n°
+    PlayOther(PathBuf),
+    CopyOther(PathBuf),
 }
 
 // heure locale : décalage du fuseau Windows (bias, en minutes, UTC = local + bias)
@@ -866,6 +869,8 @@ struct App {
     show_log: bool,
     config_open: Option<bool>,
     saves: saves::Listing,
+    /// sauvegardes des autres versions du jeu (saves_xx), pour les voir, les jouer ou les copier
+    other_saves: Vec<(Lang, saves::Listing)>,
     save_confirm: Option<u32>,
     restore_confirm: Option<PathBuf>,
     save_msg: Option<(bool, String)>,
@@ -1075,6 +1080,7 @@ impl App {
             show_log: false,
             config_open: None,
             saves: saves::Listing { saves: Vec::new(), auto: None, last_used: 0, backups: Vec::new() },
+            other_saves: Vec::new(),
             save_confirm: None,
             restore_confirm: None,
             save_msg: None,
@@ -1233,8 +1239,8 @@ impl App {
             self.art.dir,
             self.hd_active(),
             self.gs.mods_disabled,
-            self.mods.iter().map(|m| format!("{}:{}", m.id, m.hd_images)).collect::<Vec<_>>().join(",")
-        );
+            self.mods.iter().map(|m| format!("{}:{}:{}", m.id, m.hd_images, m.game)).collect::<Vec<_>>().join(",")
+        ) + self.game_lang().code();
         if key == self.art.hd_key {
             return;
         }
@@ -1242,13 +1248,14 @@ impl App {
         self.art.preview_key = None;
         let active = self.hd_active();
         let disabled = self.gs.mods_disabled.clone();
+        let game = self.game_lang().code();
         self.art.hd_raw = self
             .art
             .names
             .iter()
             .map(|n| {
                 active
-                    .then(|| mods::hd_image(&self.mods, &disabled, n))
+                    .then(|| mods::hd_image(&self.mods, &disabled, game, n))
                     .flatten()
                     .and_then(|p| mods::load_png(&p))
                     .map(|img| img.top(140, 200))
@@ -1275,12 +1282,14 @@ impl App {
         }
         let first = parts[0].1.clone();
         let same = parts.iter().all(|(_, m)| *m == first);
-        let target = target.unwrap_or_else(|| mdir.join(if same { mods::pack_id(&first) } else { mods::MIXED_PACK.to_string() }));
+        // un pack par version du jeu : ses images (textes dessinés) diffèrent d'une version à l'autre
+        let g = self.game_lang().code();
+        let target = target.unwrap_or_else(|| mdir.join(if same { mods::pack_id(&first, g) } else { mods::mixed_pack(g) }));
         if same {
-            mods::write_mod_ini(&target, &first);
+            mods::write_mod_ini(&target, &first, g);
         } else {
             let desc: Vec<String> = parts.iter().map(|(i, m)| format!("{} {m}", PACK_PARTS[*i].2)).collect();
-            mods::write_mod_ini_mixed(&target, &desc.join(", "));
+            mods::write_mod_ini_mixed(&target, &desc.join(", "), g);
         }
         let base = format!("python -I tools\\hd_export.py \"{}\" \"{}\"", game.display(), target.join("hd").display());
         let bin = self.upscayl.as_ref().map(|b| format!(" --upscayl-bin \"{}\"", b.display())).unwrap_or_default();
@@ -1362,8 +1371,26 @@ impl App {
                 if self.mods.is_empty() {
                     ui.label(RichText::new(tr("Aucun mod installé.", "No mod installed.")).weak());
                 }
+                let cur = self.game_lang().code();
                 ui.add_enabled_ui(self.gs.mods_enabled, |ui| {
                     for m in &self.mods {
+                        // fait avec une autre version du jeu : ses images montreraient les textes d'une autre langue
+                        if m.game != cur {
+                            ui.horizontal(|ui| {
+                                let mut off = false;
+                                ui.add_enabled(false, egui::Checkbox::new(&mut off, RichText::new(&m.name).strong()));
+                                ui.label(
+                                    RichText::new(tr("autre version du jeu : {v}", "other game version: {v}").replace("{v}", Lang::from_code(&m.game).name()))
+                                        .color(BAD)
+                                        .small(),
+                                )
+                                .on_hover_text(tr(
+                                    "Les images du jeu diffèrent d'une version à l'autre (textes dessinés dans les décors, journaux, cartes, barre d'actions) : un pack ne sert qu'à la version dont il vient. Créez-en un avec le jeu choisi.",
+                                    "The game's pictures differ from one version to another (text drawn in backgrounds, newspapers, maps, action bar): a pack only works with the version it comes from. Create one with the chosen game.",
+                                ));
+                            });
+                            continue;
+                        }
                         let mut on = !self.gs.mods_disabled.contains(&m.id);
                         ui.horizontal(|ui| {
                             if ui.checkbox(&mut on, RichText::new(&m.name).strong()).changed() {
@@ -1496,7 +1523,8 @@ impl App {
                         let w = ui.available_width();
                         self.progress_bar(ui, w);
                     }
-                    let folder = if self.pack_same_model { mods::pack_id(&self.upscayl_model) } else { mods::MIXED_PACK.to_string() };
+                    let g = self.game_lang().code();
+                    let folder = if self.pack_same_model { mods::pack_id(&self.upscayl_model, g) } else { mods::mixed_pack(g) };
                     ui.label(RichText::new(format!(
                         "{} mods\\{folder}",
                         tr(
@@ -1546,7 +1574,7 @@ impl App {
                         "Décors, cinématiques et barre d'actions (148 PNG 320×200), puis personnages et objets (sous-dossiers SHEETS et SPRITES, 2 à 3 min), à agrandir avec l'outil de votre choix. Dossier :",
                         "Backgrounds, cutscenes and action bar (148 320×200 PNGs), then characters and objects (SHEETS and SPRITES subfolders, 2-3 min), to upscale with any tool. Folder:",
                     ),
-                    mods::EXPORT_DIR
+                    mods::export_dir(self.game_lang().code())
                 )).weak().small());
                 ui.horizontal(|ui| {
                     ui.add(egui::TextEdit::singleline(&mut self.new_mod_name).hint_text(tr("Nom du mod", "Mod name")).desired_width(200.0));
@@ -1630,7 +1658,7 @@ impl App {
             ui.label(format!(
                 "{} mods\\{}{}",
                 tr("Rien n'est agrandi : ce sont les images à retoucher ou agrandir avec l'outil de votre choix. Elles vont dans", "Nothing is upscaled: these are the pictures to retouch or upscale with any tool. They go to"),
-                mods::EXPORT_DIR,
+                mods::export_dir(self.game_lang().code()),
                 tr(
                     " (ignoré par le jeu), qui s'ouvrira à la fin. Le bouton Arrêter interrompt l'export à tout moment.",
                     " (ignored by the game), which opens at the end. The Stop button interrupts the export at any time.",
@@ -1658,7 +1686,7 @@ impl App {
     /// personnages et objets dans SHEETS/ et SPRITES/ ; ouvre le dossier à la fin
     fn export_originals(&mut self) {
         let (Some(game), Some(mdir)) = (self.checks.game_dir.clone(), self.mods_dir()) else { return };
-        let out = mdir.join(mods::EXPORT_DIR);
+        let out = mdir.join(mods::export_dir(self.game_lang().code()));
         let base = format!("python -I tools\\hd_export.py \"{}\" \"{}\"", game.display(), out.display());
         // décors d'abord (quelques secondes), puis planches PCX et fichiers SPR (2 à 3 minutes)
         let steps = vec![base.clone(), format!("{base} --sans-decors --planches --sprites")];
@@ -1670,7 +1698,7 @@ impl App {
     fn new_mod(&mut self) {
         let Some(mdir) = self.mods_dir() else { return };
         let lang = self.cfg.lang;
-        self.mod_msg = Some(match mods::create_mod(&mdir, &self.new_mod_name) {
+        self.mod_msg = Some(match mods::create_mod(&mdir, &self.new_mod_name, self.game_lang().code()) {
             Ok(hd) => {
                 saves::open_folder(&hd);
                 self.new_mod_name.clear();
@@ -1681,14 +1709,30 @@ impl App {
         });
     }
 
+    /// version du jeu choisi (française tant qu'elle n'est pas reconnue)
+    fn game_lang(&self) -> Lang {
+        self.checks.game_version().unwrap_or(Lang::Fr)
+    }
+
+    /// sauvegardes de la version du jeu choisi : saves (FR) ou saves_xx
     fn saves_dir(&self) -> Option<PathBuf> {
-        self.root.as_ref().map(|r| r.join("saves"))
+        self.root.as_ref().map(|r| version::saves_dir(r, self.game_lang()))
     }
 
     fn reload_saves(&mut self) {
         if let Some(d) = self.saves_dir() {
             self.saves = saves::list(&d);
         }
+        let cur = self.game_lang();
+        self.other_saves = match &self.root {
+            Some(r) => Lang::ALL
+                .into_iter()
+                .filter(|&v| v != cur)
+                .map(|v| (v, saves::list(&version::saves_dir(r, v))))
+                .filter(|(_, l)| !l.saves.is_empty() || l.auto.is_some())
+                .collect(),
+            None => Vec::new(),
+        };
         self.parties = parties::list();
     }
 
@@ -1876,6 +1920,20 @@ impl App {
                 self.play_slot(Some(s));
                 return;
             }
+            SaveAct::PlayOther(p) => {
+                let dst = dir.join(format!("SAVEGM.{}", saves::MENU_SLOT));
+                match std::fs::create_dir_all(&dir).and_then(|_| std::fs::copy(&p, &dst)) {
+                    Ok(_) => {
+                        self.save_msg = None;
+                        self.play_slot(Some(saves::MENU_SLOT));
+                        return;
+                    }
+                    Err(e) => Err(e),
+                }
+            }
+            SaveAct::CopyOther(p) => saves::import(&dir, &p).map(|n| {
+                i18n::tr(lang, "Copiée ici sous le n° {n}.", "Copied here as save {n}.").replace("{n}", &n.to_string())
+            }),
             SaveAct::Delete(s) => saves::delete(&dir, s).map(|_| {
                 i18n::tr(lang, "Partie {s} retirée (une copie est gardée dans backups).", "Save {s} removed (a copy was kept in backups).")
                     .replace("{s}", &s.to_string())
@@ -2025,6 +2083,19 @@ impl App {
         let restore_confirm = self.restore_confirm.clone();
         let msg = self.save_msg.clone();
         let can_play = self.checks.can_load && self.checks.built && self.checks.game_dir.is_some() && self.busy == Busy::No;
+        // sauvegardes des autres versions : (version, libellé, lieu, date, fichier)
+        let others: Vec<(Lang, String, u32, String, PathBuf)> = self
+            .other_saves
+            .iter()
+            .flat_map(|(v, l)| {
+                let date = |s: &saves::Save| s.modified.map(|m| stamp(m, false)).unwrap_or_default();
+                l.auto
+                    .iter()
+                    .map(|a| (*v, tr("Sauvegarde automatique", "Automatic save").to_string(), a.location, date(a), a.path.clone()))
+                    .chain(l.saves.iter().map(|s| (*v, format!("{} {}", tr("Partie", "Save"), s.slot), s.location, date(s), s.path.clone())))
+                    .collect::<Vec<_>>()
+            })
+            .collect();
         let mut act: Option<SaveAct> = None;
         card(ui, |ui| {
             title(ui, tr("Sauvegardes", "Saved games"));
@@ -2117,6 +2188,47 @@ impl App {
                         "Le jeu sauvegarde tout seul en quittant chaque lieu, à part de vos parties (il ne les remplace jamais). Aussi dans F12, onglet Jeu.",
                         "The game saves by itself when leaving each location, apart from your saves (it never replaces them). Also in F12, Game tab.",
                     ));
+                if !others.is_empty() {
+                    egui::CollapsingHeader::new(format!("{} ({})", tr("Sauvegardes des autres versions", "Saves from other versions"), others.len()))
+                        .id_salt("other_saves")
+                        .show(ui, |ui| {
+                            ui.label(RichText::new(tr(
+                                "Chaque version du jeu a ses propres sauvegardes, pour ne pas écraser celles d'une autre. Une sauvegarde d'une autre version se charge quand même : le jeu peut d'abord afficher le titre du chapitre.",
+                                "Each version of the game has its own saves, so as not to overwrite another's. A save from another version still loads: the game may first show the chapter title.",
+                            )).weak().small());
+                            for (v, label, loc, date, path) in &others {
+                                ui.horizontal(|ui| {
+                                    let (r, _) = ui.allocate_exact_size(egui::vec2(22.0, 14.0), egui::Sense::hover());
+                                    paint_flag(ui.painter(), r, v.index());
+                                    ui.label(RichText::new(label).strong()).on_hover_text(v.name());
+                                    ui.label(RichText::new(format!("{} {loc} · {date}", tr("Lieu", "Location"))).weak());
+                                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                        if can_play
+                                            && ui
+                                                .button(tr("Jouer", "Play"))
+                                                .on_hover_text(tr(
+                                                    "Lance le jeu sur cette sauvegarde sans la copier dans vos parties.",
+                                                    "Starts the game on this save without copying it to your saves.",
+                                                ))
+                                                .clicked()
+                                        {
+                                            act = Some(SaveAct::PlayOther(path.clone()));
+                                        }
+                                        if ui
+                                            .small_button(tr("Copier ici", "Copy here"))
+                                            .on_hover_text(tr(
+                                                "Ajoute une copie à vos parties de cette version, sous un nouveau numéro : rien n'est écrasé.",
+                                                "Adds a copy to this version's saves, under a new number: nothing is overwritten.",
+                                            ))
+                                            .clicked()
+                                        {
+                                            act = Some(SaveAct::CopyOther(path.clone()));
+                                        }
+                                    });
+                                });
+                            }
+                        });
+                }
                 if !backups.is_empty() {
                     egui::CollapsingHeader::new(format!("{} ({})", tr("Copies de sécurité", "Backups"), backups.len()))
                         .id_salt("backups")
@@ -2475,7 +2587,7 @@ impl App {
         let (Some(root), Some(dir)) = (self.root.clone(), self.checks.game_dir.clone()) else { return };
         let hd = self.install_dir(&dir);
         let hd_root = hd.parent().map(Path::to_path_buf).unwrap_or_else(|| hd.clone());
-        let saves = root.join("saves");
+        let saves = version::saves_dir(&root, self.game_lang());
         let _ = std::fs::create_dir_all(&saves);
         let mut cmd = hidden(&self.checks.build_dir.join("tucker.exe").to_string_lossy());
         cmd.current_dir(&root)
@@ -2527,7 +2639,10 @@ impl App {
                     }
                 }
                 Msg::Checks(c) => {
+                    // la version du jeu a pu changer : ses sauvegardes et ses packs HD
                     self.checks = c;
+                    self.reload_saves();
+                    self.art.hd_key.clear();
                     if self.busy == Busy::Checking {
                         self.busy = Busy::No;
                     }

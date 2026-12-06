@@ -323,6 +323,12 @@ Ihrer Kopie** erstellt: Nichts wird heruntergeladen oder verbreitet.
    (entfernen Sie vorerst das Häkchen bei **Figuren und Objekte**: siehe Kasten oben), dann spielen.
    Jedes Kästchen lässt sich einzeln abschalten, im Spiel auch mit F12.
 
+**Ein Paket pro Spielversion**: Die Bilder sind nicht in jeder Version gleich (in Hintergründe,
+Zeitungen, Karten und Aktionsleiste gezeichnete Texte: von 28 Bildern auf Englisch bis fast 80 auf
+Deutsch und Polnisch). Ein Paket funktioniert daher nur mit der Version, aus der es stammt: Der
+Launcher graut es bei einem anderen Spiel aus („andere Spielversion“) und legt die Pakete der anderen
+Versionen in eigenen Ordnern an (`hd_upscayl_de`…).
+
 Die Modelle ergeben unterschiedliche Looks; Sie können mehrere erstellen und mit dem Kästchen jedes
 Mods wechseln:
 
@@ -421,6 +427,14 @@ Launchers listet sie auf (neueste zuerst), mit diesem Bild, dem Ort und dem Datu
 das Spiel damit, **Löschen** verschiebt die Datei nach einer Bestätigung in den Papierkorb. Sie
 liegen in `%APPDATA%\DoubleTroubleRecomp\parties`, getrennt von den Spielständen des Originalspiels;
 zum Laden nutzt der Launcher (wie das F12-Menü) den reservierten Platz `SAVEGM.97`.
+
+**Jede Spielversion hat ihre Spielstände**: Jede Version hat ihren Ordner, damit keine die
+Spielstände einer anderen überschreibt: `saves\` für die französische, `saves_en\`, `saves_de\`,
+`saves_es\`, `saves_pl\` für die anderen. Der Launcher zeigt die des gewählten Spiels. Die der
+anderen Versionen stehen im eingeklappten Abschnitt **Spielstände anderer Versionen**: **Spielen**
+startet das Spiel damit, ohne ihn zu kopieren, **Hierher kopieren** fügt ihn Ihren Spielständen unter
+einer neuen Nummer hinzu (nichts wird überschrieben). Ein Spielstand einer anderen Version lässt sich
+laden; das Spiel zeigt eventuell zuerst den Kapiteltitel.
 
 Das Laden beim Start (diese Schaltfläche und **Mein Spiel fortsetzen**) braucht eine Engine, die die
 Option `--charger` kennt: Ist das kompilierte Spiel älter, sagt der Launcher es Ihnen; kompilieren

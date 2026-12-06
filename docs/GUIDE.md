@@ -310,6 +310,12 @@ créées **sur votre PC à partir de votre copie** : rien n'est téléchargé ni
 3. Vérifiez que **Activer les mods**, **Pack HD** et **Décors** sont cochés (pour le moment,
    décochez **Personnages et objets** : voir l'encadré ci-dessus), puis jouez. Chaque case se coupe à part, aussi en jeu avec F12.
 
+**Un pack par version du jeu** : les images ne sont pas les mêmes d'une version à l'autre (textes
+dessinés dans les décors, journaux, cartes, barre d'actions : de 28 images en anglais à près de 80 en
+allemand et en polonais). Un pack ne sert donc qu'à la version dont il vient : le launcher le grise
+avec un autre jeu (« autre version du jeu »), et crée les packs des autres versions dans leur propre
+dossier (`hd_upscayl_en`…).
+
 Les modèles donnent des rendus différents ; vous pouvez en créer plusieurs et basculer avec les
 cases de chaque mod :
 
@@ -403,6 +409,13 @@ cette image, le lieu et la date : **Jouer** lance le jeu dessus, **Supprimer** m
 corbeille après confirmation. Elles sont rangées dans `%APPDATA%\DoubleTroubleRecomp\parties`, à
 part des sauvegardes du jeu d'origine ; pour en charger une, le launcher (comme le menu F12) passe
 par l'emplacement réservé `SAVEGM.97`.
+
+**Une version du jeu, ses sauvegardes** : chaque version a son dossier, pour qu'aucune n'écrase les
+parties d'une autre : `saves\` pour la française, `saves_en\`, `saves_de\`, `saves_es\`, `saves_pl\`
+pour les autres. Le launcher montre celles du jeu choisi. Celles des autres versions sont dans la
+section repliée **Sauvegardes des autres versions** : **Jouer** lance le jeu dessus sans la copier,
+**Copier ici** l'ajoute à vos parties sous un nouveau numéro (rien n'est écrasé). Une sauvegarde d'une
+autre version se charge, le jeu peut seulement afficher d'abord le titre du chapitre.
 
 Le chargement au démarrage (ce bouton et **Reprendre ma partie**) demande un moteur qui connaît
 l'option `--charger` : si le jeu compilé est plus ancien, le launcher le signale, et il suffit de le

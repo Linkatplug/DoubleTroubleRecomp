@@ -303,6 +303,12 @@ The action bar (verbs and background) goes HD too; texts stay the game's own. Th
 3. Make sure **Enable mods**, **HD pack** and **Backgrounds** are ticked (for now, untick
    **Characters and objects**: see the box above), then play. Each box can be turned off separately, in game too with F12.
 
+**One pack per game version**: the pictures are not the same from one version to another (text drawn
+in backgrounds, newspapers, maps, action bar: from 28 pictures in English to nearly 80 in German and
+Polish). So a pack only works with the version it comes from: the launcher greys it out with another
+game ("other game version"), and creates the other versions' packs in their own folder
+(`hd_upscayl_en`…).
+
 Models give different looks; you can create several and switch with each mod's checkbox:
 
 | Model | Look |
@@ -392,6 +398,13 @@ The launcher's **F12 menu saves** card lists them (newest first) with that pictu
 the date: **Play** starts the game on it, **Delete** moves the file to the bin after a confirmation.
 They're kept in `%APPDATA%\DoubleTroubleRecomp\parties`, apart from the original game's saves; to
 load one, the launcher (like the F12 menu) goes through the reserved slot `SAVEGM.97`.
+
+**One game version, its own saves**: each version has its folder, so that none overwrites another's
+games: `saves\` for the French one, `saves_en\`, `saves_de\`, `saves_es\`, `saves_pl\` for the
+others. The launcher shows those of the chosen game. The other versions' saves are in the collapsed
+**Saves from other versions** section: **Play** starts the game on one without copying it, **Copy
+here** adds it to your saves under a new number (nothing is overwritten). A save from another version
+loads; the game may just show the chapter title first.
 
 Loading at startup (that button and **Resume my game**) needs an engine that knows the `--charger`
 option: if the compiled game is older, the launcher says so; just rebuild it after updating the

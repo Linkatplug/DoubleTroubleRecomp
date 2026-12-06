@@ -1,6 +1,8 @@
 //! Mods et pack HD, côté launcher : voir docs/MODS.md.
 //! - un mod = un sous-dossier de mods/ (ignoré s'il commence par « _ » ou « . ») ;
-//! - mod.ini [mod] name / author / description, lu seulement par le launcher ;
+//! - mod.ini [mod] name / author / description, lu seulement par le launcher ; game= : version du jeu
+//!   dont viennent ses images (fr, en, de, es, pl ; fr si absente) : les images diffèrent d'une version à
+//!   l'autre (textes dessinés), un mod ne sert qu'à sa version ;
 //! - hd/*.png : décors HD ; hd/SHEETS/*.png, hd/SPRITES/*.png : sprites HD ; files/** : fichiers remplacés.
 //! Les mods s'appliquent dans l'ordre alphabétique : pour un même fichier, le dernier l'emporte.
 
@@ -22,6 +24,13 @@ pub struct Mod {
     /// barre d'actions en HD (hd/PANEL1.png) : absente des packs créés avant qu'elle soit prise en charge
     pub has_panel: bool,
     pub files: usize,
+    /// version du jeu du mod (mod.ini game=, « fr » si absente : mods faits avant les autres versions)
+    pub game: String,
+}
+
+/// suffixe des dossiers créés par le launcher pour une version autre que la française (« _en »…)
+fn suffix(game: &str) -> String {
+    if game == "fr" { String::new() } else { format!("_{game}") }
 }
 
 /// dossier des mods : clé [mods] dir, sinon mods/ à la racine du projet (comme le jeu lancé depuis build\)
@@ -54,8 +63,9 @@ fn count_png(d: &Path) -> usize {
         .unwrap_or(0)
 }
 
-fn read_ini(path: &Path) -> (String, String, String, String) {
-    let (mut name, mut author, mut desc, mut model) = (String::new(), String::new(), String::new(), String::new());
+fn read_ini(path: &Path) -> (String, String, String, String, String) {
+    let (mut name, mut author, mut desc, mut model, mut game) =
+        (String::new(), String::new(), String::new(), String::new(), String::new());
     if let Ok(text) = std::fs::read_to_string(path) {
         let mut in_mod = false;
         for line in text.lines() {
@@ -73,16 +83,18 @@ fn read_ini(path: &Path) -> (String, String, String, String) {
                     "author" => author = v.trim().to_string(),
                     "description" => desc = v.trim().to_string(),
                     "model" => model = v.trim().to_string(),
+                    "game" => game = v.trim().to_ascii_lowercase(),
                     _ => {}
                 }
             }
         }
     }
-    (name, author, desc, model)
+    (name, author, desc, model, game)
 }
 
 /// modèle d'un pack créé par le launcher, d'après son nom de dossier
 fn model_from_id(id: &str) -> Option<String> {
+    let id = ["_en", "_de", "_es", "_pl"].iter().find_map(|s| id.strip_suffix(s)).unwrap_or(id);
     if id == "hd_upscayl" {
         return Some(DEFAULT_MODEL.into());
     }
@@ -100,7 +112,7 @@ pub fn list(mods_dir: &Path) -> Vec<Mod> {
                         return None;
                     }
                     let path = e.path();
-                    let (name, author, description, model) = read_ini(&path.join("mod.ini"));
+                    let (name, author, description, model, game) = read_ini(&path.join("mod.ini"));
                     Some(Mod {
                         name: if name.is_empty() { id.clone() } else { name },
                         author,
@@ -112,6 +124,7 @@ pub fn list(mods_dir: &Path) -> Vec<Mod> {
                         model: if model.is_empty() { model_from_id(&id) } else { Some(model) },
                         has_panel: path.join("hd").join("PANEL1.png").is_file(),
                         files: count_files(&path.join("files")),
+                        game: if game.is_empty() { "fr".into() } else { game },
                         id,
                         path,
                     })
@@ -124,10 +137,10 @@ pub fn list(mods_dir: &Path) -> Vec<Mod> {
 }
 
 /// image HD d'un PCX (nom sans extension) fournie par le dernier mod actif qui l'a
-pub fn hd_image(mods: &[Mod], disabled: &[String], pcx: &str) -> Option<PathBuf> {
+pub fn hd_image(mods: &[Mod], disabled: &[String], game: &str, pcx: &str) -> Option<PathBuf> {
     mods.iter()
         .rev()
-        .filter(|m| !disabled.contains(&m.id))
+        .filter(|m| !disabled.contains(&m.id) && m.game == game)
         .find_map(|m| {
             let hd = m.path.join("hd");
             std::fs::read_dir(&hd).ok()?.flatten().map(|e| e.path()).find(|p| {
@@ -212,7 +225,10 @@ pub const DEFAULT_MODEL: &str = "digital-art-4x";
 pub const SPR_FILES: usize = 654;
 
 /// dossier des décors d'origine exportés en PNG : commence par « _ », donc ignoré par le jeu
-pub const EXPORT_DIR: &str = "_decors_originaux";
+/// dossier des images d'origine exportées (ignoré par le jeu) : _decors_originaux[_xx]
+pub fn export_dir(game: &str) -> String {
+    format!("_decors_originaux{}", suffix(game))
+}
 
 /// nom de dossier d'un mod tiré du nom affiché : lettres, chiffres, « - » et « _ »
 pub fn id_from_name(name: &str) -> String {
@@ -237,7 +253,7 @@ pub fn id_from_name(name: &str) -> String {
 }
 
 /// crée mods/<id>/hd/ et son mod.ini ; renvoie le dossier hd
-pub fn create_mod(mods_dir: &Path, name: &str) -> Result<PathBuf, String> {
+pub fn create_mod(mods_dir: &Path, name: &str, game: &str) -> Result<PathBuf, String> {
     let id = id_from_name(name);
     if id.is_empty() {
         return Err("nom vide / empty name".into());
@@ -250,7 +266,7 @@ pub fn create_mod(mods_dir: &Path, name: &str) -> Result<PathBuf, String> {
     std::fs::create_dir_all(&hd).map_err(|e| e.to_string())?;
     std::fs::write(
         dir.join("mod.ini"),
-        format!("[mod]\nname={}\nauthor=\ndescription=Décors HD : déposez les PNG dans hd\\ (même nom que le PCX, ratio 16:10)\n", name.trim()),
+        format!("[mod]\nname={}\nauthor=\ngame={game}\ndescription=Décors HD : déposez les PNG dans hd\\ (même nom que le PCX, ratio 16:10)\n", name.trim()),
     )
     .map_err(|e| e.to_string())?;
     Ok(hd)
@@ -266,17 +282,21 @@ mod tests {
     }
 }
 
-/// dossier du mod créé pour un modèle : hd_upscayl pour le modèle par défaut, hd_upscayl_<modèle> sinon
-pub fn pack_id(model: &str) -> String {
-    if model == DEFAULT_MODEL { "hd_upscayl".into() } else { format!("hd_upscayl_{model}") }
+/// dossier du mod créé pour un modèle : hd_upscayl pour le modèle par défaut, hd_upscayl_<modèle> sinon,
+/// suivi de _xx pour une version autre que la française (hd_upscayl_en)
+pub fn pack_id(model: &str, game: &str) -> String {
+    let base = if model == DEFAULT_MODEL { "hd_upscayl".into() } else { format!("hd_upscayl_{model}") };
+    base + &suffix(game)
 }
 
-/// dossier du pack composé (un modèle par partie)
-pub const MIXED_PACK: &str = "hd_perso";
+/// dossier du pack composé (un modèle par partie) : hd_perso[_xx]
+pub fn mixed_pack(game: &str) -> String {
+    format!("hd_perso{}", suffix(game))
+}
 
 /// mod.ini d'un pack composé, réécrit à chaque création : pas de clé model= (Réparer et « + sprites » ne savent
 /// pas quel modèle reprendre), les modèles de chaque partie sont dans la description
-pub fn write_mod_ini_mixed(mod_dir: &Path, parts: &str) {
+pub fn write_mod_ini_mixed(mod_dir: &Path, parts: &str, game: &str) {
     let _ = std::fs::create_dir_all(mod_dir);
     let _ = std::fs::write(
         mod_dir.join("mod.ini"),
@@ -284,14 +304,15 @@ pub fn write_mod_ini_mixed(mod_dir: &Path, parts: &str) {
             "[mod]
 name=Pack HD composé (Upscayl)
 author=créé par le launcher
-             description=Agrandi ×4 avec Upscayl, un modèle par partie : {parts}
+game={game}
+description=Agrandi ×4 avec Upscayl, un modèle par partie : {parts}
 "
         ),
     );
 }
 
 /// écrit mod.ini s'il n'existe pas encore
-pub fn write_mod_ini(mod_dir: &Path, model: &str) {
+pub fn write_mod_ini(mod_dir: &Path, model: &str, game: &str) {
     let p = mod_dir.join("mod.ini");
     if p.exists() {
         return;
@@ -300,8 +321,36 @@ pub fn write_mod_ini(mod_dir: &Path, model: &str) {
     let _ = std::fs::write(
         p,
         format!(
-            "[mod]\nname=Pack HD (Upscayl, {model})\nauthor=créé par le launcher\nmodel={model}\n\
+            "[mod]\nname=Pack HD (Upscayl, {model})\nauthor=créé par le launcher\nmodel={model}\ngame={game}\n\
              description=Images du jeu agrandies ×4 avec Upscayl (Real-ESRGAN, modèle {model})\n"
         ),
     );
+}
+
+#[cfg(test)]
+mod version_tests {
+    use super::*;
+
+    #[test]
+    fn names_by_version() {
+        assert_eq!(pack_id(DEFAULT_MODEL, "fr"), "hd_upscayl");
+        assert_eq!(pack_id(DEFAULT_MODEL, "en"), "hd_upscayl_en");
+        assert_eq!(pack_id("remacri-4x", "de"), "hd_upscayl_remacri-4x_de");
+        assert_eq!(model_from_id("hd_upscayl_en").as_deref(), Some(DEFAULT_MODEL));
+        assert_eq!(model_from_id("hd_upscayl_remacri-4x_pl").as_deref(), Some("remacri-4x"));
+        assert_eq!(mixed_pack("es"), "hd_perso_es");
+        assert_eq!(export_dir("fr"), "_decors_originaux");
+    }
+
+    #[test]
+    fn game_of_mod() {
+        let d = std::env::temp_dir().join(format!("dtr_mods_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        write_mod_ini(&d.join("hd_upscayl_en"), DEFAULT_MODEL, "en");
+        std::fs::create_dir_all(d.join("ancien")).unwrap();
+        std::fs::write(d.join("ancien").join("mod.ini"), "[mod]\nname=Ancien\n").unwrap();
+        let l = list(&d);
+        assert_eq!(l.iter().map(|m| (m.id.as_str(), m.game.as_str())).collect::<Vec<_>>(), [("ancien", "fr"), ("hd_upscayl_en", "en")]);
+        let _ = std::fs::remove_dir_all(&d);
+    }
 }

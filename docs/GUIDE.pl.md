@@ -312,6 +312,11 @@ kopii**: nic nie jest pobierane ani rozpowszechniane.
    **Postacie i przedmioty**: patrz ramka wyżej), i graj. Każde pole można wyłączyć osobno, w grze
    także klawiszem F12.
 
+**Jeden pakiet na wersję gry**: obrazy nie są takie same w każdej wersji (teksty narysowane na tłach,
+w gazetach, na mapach, na pasku akcji: od 28 obrazów po angielsku do prawie 80 po niemiecku
+i polsku). Pakiet działa więc tylko z wersją, z której pochodzi: launcher wyszarza go przy innej grze
+(„inna wersja gry”) i tworzy pakiety pozostałych wersji we własnych folderach (`hd_upscayl_pl`…).
+
 Modele dają różny wygląd; możesz utworzyć kilka i przełączać je polem wyboru każdego moda:
 
 | Model | Wygląd |
@@ -407,6 +412,13 @@ miejscem i datą: **Graj** uruchamia od niego grę, **Usuń** przenosi plik do k
 Są przechowywane w `%APPDATA%\DoubleTroubleRecomp\parties`, osobno od zapisów oryginalnej gry; aby
 wczytać jeden z nich, launcher (podobnie jak menu F12) korzysta z zarezerwowanego miejsca
 `SAVEGM.97`.
+
+**Każda wersja gry ma własne zapisy**: każda wersja ma swój folder, żeby żadna nie nadpisywała zapisów
+innej: `saves\` dla francuskiej, `saves_en\`, `saves_de\`, `saves_es\`, `saves_pl\` dla
+pozostałych. Launcher pokazuje zapisy wybranej gry. Zapisy innych wersji są w zwiniętej sekcji
+**Zapisy z innych wersji**: **Graj** uruchamia od niego grę bez kopiowania, **Kopiuj tutaj** dodaje go
+do twoich zapisów pod nowym numerem (nic nie zostaje nadpisane). Zapis z innej wersji się wczyta; gra
+może tylko najpierw pokazać tytuł rozdziału.
 
 Wczytywanie przy starcie (ten przycisk i **Wznów moją grę**) wymaga silnika znającego opcję
 `--charger`: jeśli skompilowana gra jest starsza, launcher o tym powie; wystarczy ją ponownie

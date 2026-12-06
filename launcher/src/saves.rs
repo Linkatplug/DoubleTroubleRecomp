@@ -128,6 +128,26 @@ pub fn restore(dir: &Path, from: &Path) -> std::io::Result<()> {
     Ok(())
 }
 
+/// copie une sauvegarde (d'une autre version du jeu, par exemple) dans `dir`, au n° qui suit le plus grand :
+/// rien n'est écrasé. NOFILES.DTA est mis à jour (plus grand n°, dernière utilisée) ; renvoie le n°
+pub fn import(dir: &Path, src: &Path) -> std::io::Result<u32> {
+    std::fs::create_dir_all(dir)?;
+    let listing = list(dir);
+    let n = listing.saves.iter().map(|s| s.slot).max().unwrap_or(0) + 1;
+    if n >= MENU_SLOT {
+        return Err(std::io::Error::other("plus de numéro libre / no free slot"));
+    }
+    std::fs::copy(src, dir.join(slot_name(n)))?;
+    let nf = dir.join(NOFILES);
+    // octet 8 à 1 comme dans les NOFILES.DTA écrits par le jeu
+    let mut data = std::fs::read(&nf).unwrap_or_else(|_| vec![0, 0, 0, 0, 0, 0, 0, 0, 1, 0]);
+    data.resize(10.max(data.len()), 0);
+    data[0] = n as u8;
+    data[4] = n as u8;
+    std::fs::write(nf, data)?;
+    Ok(n)
+}
+
 /// retire une sauvegarde (mise de côté dans backups/), renumérote les suivantes et met NOFILES.DTA à jour
 pub fn delete(dir: &Path, slot: u32) -> std::io::Result<()> {
     backup(dir, &format!("avant-suppression-{slot:02}"))?;
@@ -225,5 +245,23 @@ mod tests {
         assert_eq!(l.saves.len(), 3);
         assert_eq!(l.backups.len(), 2);
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn import_never_overwrites() {
+        let base = std::env::temp_dir().join(format!("dtr-import-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        let (from, to) = (base.join("saves"), base.join("saves_en"));
+        std::fs::create_dir_all(&from).unwrap();
+        std::fs::write(from.join("SAVEGM.04"), save(12)).unwrap();
+        // dossier vide : n° 1, NOFILES.DTA créé
+        assert_eq!(import(&to, &from.join("SAVEGM.04")).unwrap(), 1);
+        std::fs::write(to.join("SAVEGM.02"), save(5)).unwrap();
+        assert_eq!(import(&to, &from.join("SAVEGM.04")).unwrap(), 3);
+        let l = list(&to);
+        assert_eq!(l.saves.iter().map(|s| (s.slot, s.location)).collect::<Vec<_>>(), vec![(1, 12), (2, 5), (3, 12)]);
+        let nf = std::fs::read(to.join(NOFILES)).unwrap();
+        assert_eq!((nf[0], nf[4], nf[8]), (3, 3, 1));
+        let _ = std::fs::remove_dir_all(&base);
     }
 }

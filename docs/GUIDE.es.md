@@ -314,6 +314,12 @@ partir de tu copia**: no se descarga ni se distribuye nada.
    desmarca **Personajes y objetos**: ver el recuadro de arriba) y juega. Cada casilla se puede
    desactivar por separado, también en el juego con F12.
 
+**Un pack por versión del juego**: las imágenes no son las mismas de una versión a otra (textos
+dibujados en los fondos, periódicos, mapas, barra de acciones: de 28 imágenes en inglés a casi 80 en
+alemán y polaco). Así que un pack solo sirve para la versión de la que viene: el launcher lo atenúa
+con otro juego («otra versión del juego») y crea los packs de las demás versiones en su propia
+carpeta (`hd_upscayl_es`…).
+
 Los modelos dan aspectos distintos; puedes crear varios y cambiar con la casilla de cada mod:
 
 | Modelo | Aspecto |
@@ -410,6 +416,13 @@ recientes primero) con esa imagen, el lugar y la fecha: **Jugar** lanza el juego
 **Eliminar** mueve el archivo a la papelera tras una confirmación. Se guardan en
 `%APPDATA%\DoubleTroubleRecomp\parties`, aparte de las partidas del juego original; para cargar una,
 el launcher (como el menú F12) pasa por la ranura reservada `SAVEGM.97`.
+
+**Cada versión del juego, sus partidas**: cada versión tiene su carpeta, para que ninguna sobrescriba
+las partidas de otra: `saves\` para la francesa, `saves_en\`, `saves_de\`, `saves_es\`,
+`saves_pl\` para las demás. El launcher muestra las del juego elegido. Las de las otras versiones
+están en la sección plegada **Partidas de otras versiones**: **Jugar** lanza el juego en ella sin
+copiarla, **Copiar aquí** la añade a tus partidas con un número nuevo (no se sobrescribe nada). Una
+partida de otra versión se carga; el juego solo puede mostrar antes el título del capítulo.
 
 La carga al arrancar (ese botón y **Continuar mi partida**) necesita un motor que conozca la opción
 `--charger`: si el juego compilado es más antiguo, el launcher te lo dice; basta con recompilarlo

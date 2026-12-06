@@ -43,6 +43,12 @@ pub fn build_dir(root: &Path, v: Lang) -> PathBuf {
     root.join(if v == Lang::Fr { "build".to_string() } else { format!("build_{}", v.code()) })
 }
 
+/// sauvegardes de la version : saves pour la française (comme avant), saves_xx pour les autres,
+/// pour qu'une version n'écrase pas les parties d'une autre
+pub fn saves_dir(root: &Path, v: Lang) -> PathBuf {
+    root.join(if v == Lang::Fr { "saves".to_string() } else { format!("saves_{}", v.code()) })
+}
+
 fn hex(d: &[u8; 16]) -> String {
     d.iter().map(|b| format!("{b:02x}")).collect()
 }
