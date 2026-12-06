@@ -600,8 +600,13 @@ contextes.
   faut le faire à la main, en root, jusqu'au redémarrage de WSL :
   `grep -v '^#' /usr/lib/binfmt.d/qemu-aarch64.conf > /proc/sys/fs/binfmt_misc/register`. Sans cela, zig
   aarch64 ne peut pas relancer ses sous-processus, et `qemu-aarch64 BINAIRE` reste la seule voie.
-- **Limite.** Le jeu SDL n'a pas pu être lié ni lancé : il faudrait `libSDL2` et `libGL` aarch64. C'est le rôle
-  du run GitHub (machine ARM) et de l'essai sur le ClockworkPi.
+- **Jeu complet sous qemu.** Les bibliothèques arm64 sont installées dans WSL (multiarch apt), et un faux
+  `uname` répond `aarch64`.
+  - **Premier lancement.** L'AppImage aarch64 (traducteur musl, en-têtes SDL2 arm64) traduit et compile le jeu
+    en 76 s, avec son zig ARM. Le jeu démarre en OpenGL 4.5 (Mesa llvmpipe arm64).
+  - **OpenGL limité à 3.1**, comme le CM5. Le jeu passe en OpenGL ES 3.2, et les shaders compilent.
+  - **Lancement.** L'AppImage se lance par `qemu-aarch64 X.AppImage` : sa signature dans l'en-tête ELF empêche
+    binfmt de la reconnaître. Le détail est dans [SUIVI_ARM.md](SUIVI_ARM.md).
 
 ---
 
