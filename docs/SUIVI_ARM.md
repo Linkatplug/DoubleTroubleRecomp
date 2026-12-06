@@ -6,11 +6,11 @@ launcher devra reprendre va dans [LAUNCHER_A_ADAPTER.md](LAUNCHER_A_ADAPTER.md).
 
 ## État
 
-**Étapes 1 à 4 sur 7 terminées** : rendu GLES, scripts, essai sous qemu, matrice de `release.yml`.
+**Étapes 1 à 6 sur 7 terminées** : rendu GLES, scripts, essai sous qemu, matrice de `release.yml`, run
+GitHub validé (commit `a143039`), documentation.
 **Le jeu marche sur le ClockworkPi de l'utilisateur** (AppImage aarch64 fabriquée en local, 2026-12-06 : « j'ai
 test ça marche top »).
-**Prochaine : le run GitHub**, que l'utilisateur doit lancer à la main (voir « Questions en attente »), puis
-son accord pour `v0.2.0-test.2`.
+**Prochaine : l'accord de l'utilisateur pour le tag `v0.2.0-test.2`.**
 
 **Origine.** L'utilisateur a essayé la pré-release `v0.2.0-test.1` sur son **ClockworkPi**. L'AppImage x86_64 y
 donne « Erreur de format pour exec ».
@@ -207,32 +207,43 @@ sur une machine ARM. Le C qu'il produit est identique.
 à 10 de l'en-tête ELF, que le motif binfmt de qemu exige nuls. Il faut la lancer par `qemu-aarch64 X.AppImage`.
 Ses sous-processus (AppRun, zig, le jeu) passent ensuite par binfmt. Sur un vrai Pi, la question ne se pose pas.
 
+### Run GitHub (lancé à la main sur `portable`, commit `a143039`, 2026-12-06)
+
+Les trois jobs ont produit leurs fichiers (Windows, Linux x86_64, Linux aarch64). Artefacts dans `build/ci`,
+inspectés et essayés dans `/root/ci` (WSL), puis supprimés de WSL.
+
+| Contrôle | x86_64 | aarch64 |
+|---|---|---|
+| Fichiers | `…-Linux-x64.tar.xz` 54 Mo, `…-x86_64.AppImage` 55 Mo | `…-Linux-arm64.tar.xz` 49 Mo, `…-aarch64.AppImage` 52 Mo |
+| `dtr-recomp` | `static-pie linked` (musl, `musl-gcc` de la CI) | `statically linked` (musl, machine ARM) |
+| Même `dtr-recomp` dans l'archive et l'AppImage | oui | oui |
+| zig, en-têtes libc gardés | x86_64 ; `x86_64-linux-gnu`, `x86-linux-any`… | aarch64 ; `aarch64-linux-gnu`, `aarch64-linux-any`… |
+| `_real_SDL_config.h` | `HAVE_IMMINTRIN_H 1` | `HAVE_IMMINTRIN_H` non défini |
+| `VERSION` | `v0.2.0-test.1-33-ga143039` | idem |
+| C produit, 5 versions du jeu | 158 fichiers, **0 différence** | 158 fichiers, **0 différence** (sous qemu) |
+| AppImage de bout en bout, données vierges | compilation en 6 s, jeu en OpenGL 4.5 | sous qemu, OpenGL limité à 3.1 : compilation en 74 s, jeu en **OpenGL ES 3.2** |
+
+Zip Windows du même run : launcher, `DoubleTroubleRecomp.bat`, zig, SDL2, `bin/dtr-recomp.exe`, même `VERSION`.
+Les craintes d'avant le run sont levées : `rustup` et `cargo` existent sur `ubuntu-24.04-arm`, et capstone
+compile avec `musl-gcc`.
+
 ## Reste à faire (dans l'ordre)
 
 1. ~~Rendu GLES, essai dans WSL~~ (fait).
 2. ~~Scripts~~ (fait).
 3. ~~headless aarch64 sous qemu : 191 identiques~~ (fait).
-4. ~~Matrice ARM dans `release.yml`~~ (fait, pas encore lancée).
-5. **Run lancé à la main** par l'utilisateur : Actions → Release → *Run workflow* → branche `portable`.
-   - **Artefacts.** Il les dépose dans `build/ci`.
-   - **Contrôles.**
-     - le job aarch64 est vert ;
-     - `cargo` existe bien sur `ubuntu-24.04-arm` (à vérifier dans le journal) ;
-     - `dtr-recomp` est compilé en musl et statique (ligne `file` du journal), sur les deux machines ;
-     - les fichiers sont aarch64 (`file`), et l'AppImage s'extrait sous qemu.
-   - **Essai réel.** C'est l'utilisateur qui le fait, sur le ClockworkPi.
-6. **Documentation.** PORTABLE.md et LAUNCHER_A_ADAPTER.md sont à jour jusqu'à l'étape 4. Il restera à y
-   noter les résultats du run et du ClockworkPi.
+4. ~~Matrice ARM dans `release.yml`~~ (fait).
+5. ~~Run lancé à la main, artefacts essayés~~ (fait : voir « Run GitHub » ci-dessus).
+6. ~~Documentation~~ (fait).
 7. **Accord de l'utilisateur** avant le tag `v0.2.0-test.2`.
+   - **Tag.** Sur la tête de `portable`, poussé sur GitHub ; le workflow fabrique alors la pré-release, car le
+     tag a un tiret.
+   - **Après la publication.** Vérifier la page de la pré-release (5 fichiers, notes de test), puis
+     l'AppImage aarch64 publiée sur le ClockworkPi.
 
 ### Risques à surveiller sur le ClockworkPi
 
-- **Compilation musl de `dtr-recomp`.** Elle n'a jamais tourné : c'est le premier run qui le dira.
-  - **Si `cargo` ou `rustup` manquent** sur `ubuntu-24.04-arm`, il faudra les installer dans le job. C'est
-    une dépendance de plus, à demander.
-  - **Si capstone ne compile pas avec `musl-gcc`**, lire le journal : options de `cc`, en-têtes.
-  - **Après le run.** Vérifier dans le journal la ligne `file` (« statically linked » ou « static-pie
-    linked »).
+- ~~Compilation musl de `dtr-recomp` en CI~~ : réussie au premier run (voir « Run GitHub »).
 - ~~SDL2 du système plus ancienne que les en-têtes~~ : vérifié, sans risque jusqu'à SDL 2.0.14 (voir Essais).
 - **`libGL.so.1`.** `build_zig.sh` l'exige pour lier. Le ClockworkPi l'a. Il pourrait manquer sur un système
   GLES seul, sans GLVND ; `AppRun` propose alors d'installer `libgl1`. Autre voie : charger les fonctions
@@ -327,5 +338,5 @@ vérification d'architecture. Le vrai `dtr-recomp` aarch64 viendra du run GitHub
     puis une passe « lissé ». Sur un GPU de Pi, un rendu ×2, ou un avertissement dans le menu F12, l'allégerait.
     **Refusé par l'utilisateur** (2026-12-06 : « Non, ça ira ») : xBR reste tel quel.
 - ~~Modèle et système du ClockworkPi~~ : reçus (voir « Machine de l'utilisateur »).
-- **Run GitHub.** L'utilisateur doit le lancer à la main : Actions → Release → *Run workflow* → `portable`.
-  Il dépose ensuite les artefacts dans `build/ci`.
+- ~~Run GitHub~~ : lancé, artefacts validés.
+- **Tag `v0.2.0-test.2`** : en attente de l'accord de l'utilisateur.

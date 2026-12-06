@@ -652,4 +652,7 @@ contextes.
       Raspberry Pi OS Bookworm, Wayland. Le jeu marche (AppImage fabriquée en local, commit `f1ba58f`).
       Première compilation en 51 s ; OpenGL ES 3.1 (V3D 7.1) ; Net, Lissé et CRT fluides, xBR un peu lent ;
       pack HD pas encore essayé
-- [ ] Run GitHub avec la matrice ARM et `dtr-recomp` musl, puis pré-release `v0.2.0-test.2` (accord de l'utilisateur)
+- [x] Run GitHub avec la matrice ARM et `dtr-recomp` musl (commit `a143039`). Les 3 jobs ont produit leurs
+      fichiers ; les traducteurs sont statiques et donnent un C identique sur les 5 versions ; les AppImage
+      x86_64 et aarch64 (sous qemu, GLES) marchent de bout en bout
+- [ ] Pré-release `v0.2.0-test.2` (accord de l'utilisateur)
