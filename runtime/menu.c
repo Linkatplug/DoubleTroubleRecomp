@@ -11,6 +11,7 @@
 #include "report.h"
 #include "saves.h"
 #include "rt.h"
+#include "addr.h"
 #ifdef _WIN32
 #include <direct.h>
 #define MKDIR(d) _mkdir(d)
@@ -38,6 +39,7 @@ void settings_defaults(void) {
     settings.autosave = 1;
     settings.skip_speech = 0;
     settings.walk_speed = 0;
+    settings.subtitles = 0;
     settings.hd_pack = 1;
     settings.hd_decors = 1;
     settings.hd_sprites = 1;
@@ -50,6 +52,7 @@ void settings_defaults(void) {
 static int clampi(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v; }
 
 static const char *const walk_names[3] = {"normal", "fast", "faster"};   /* valeurs de la clé walk_speed */
+static const char *const subs_names[3] = {"auto", "on", "off"};          /* valeurs de la clé subtitles */
 
 /* une entrée par clé du fichier ; names : valeurs textuelles (sinon entier) ; str : clé texte libre */
 static const struct {
@@ -72,6 +75,7 @@ static const struct {
     {"game", "autosave", &settings.autosave, 0, 1, NULL},
     {"game", "skip_speech", &settings.skip_speech, 0, 1, NULL},
     {"game", "walk_speed", &settings.walk_speed, 0, 2, walk_names},
+    {"game", "subtitles", &settings.subtitles, 0, 2, subs_names},
     {"debug", "crash_report", &settings.crash_report, 0, 1, NULL},
     {"display", "hd_pack", &settings.hd_pack, 0, 1, NULL},
     {"display", "hd_decors", &settings.hd_decors, 0, 1, NULL},
@@ -424,6 +428,9 @@ typedef struct { const char *label; int type; int *val; int lo, hi, step; const 
 
 static const char *const filter_labels[FILTER_COUNT] = {"Net", "Lissé", "xBR", "CRT"};
 static const char *const walk_labels[3] = {"Normale", "× 1,5", "× 2"};
+#ifdef ADR_SOUSTITRES
+static const char *const subs_labels[3] = {"Auto", "Oui", "Non"};
+#endif
 
 /* tailles de fenêtre proposées : résolutions courantes qui tiennent à l'écran, celle de l'écran, et la taille
  * actuelle si elle n'en fait pas partie (menu_open) */
@@ -450,6 +457,9 @@ static Item items[] = {
     {"     Barre d'actions HD", IT_SWITCH, &settings.hd_panel, 0, 1, 1, NULL},
     {"Passer les dialogues au clic", IT_SWITCH, &settings.skip_speech, 0, 1, 1, NULL},
     {"Vitesse de marche de Bud", IT_CHOICE, &settings.walk_speed, 0, 2, 1, walk_labels},
+#ifdef ADR_SOUSTITRES                    /* la version française affiche toujours le texte : pas de réglage */
+    {"Sous-titres (F2)", IT_CHOICE, &settings.subtitles, 0, 2, 1, subs_labels},
+#endif
     {"Sauvegarde automatique", IT_SWITCH, &settings.autosave, 0, 1, 1, NULL},
     {"Sauvegarder la partie", IT_ACTION, NULL, 0, 0, 0, NULL},
     {"Parties sauvegardées", IT_ACTION, NULL, 0, 0, 0, NULL},
@@ -461,8 +471,13 @@ static Item items[] = {
 #define ITEM_HD 11
 #define ITEM_HD_LAST 14                  /* Décors, personnages et objets, barre d'actions : sous l'interrupteur du pack */
 #define FIRST_GAME 15
+#ifdef ADR_SOUSTITRES
+#define ITEM_SAVE_NOW 19
+#define ITEM_SAVES 20
+#else
 #define ITEM_SAVE_NOW 18
 #define ITEM_SAVES 19
+#endif
 
 /* onglets : chacun montre une suite d'éléments ; la rangée des boutons est commune */
 #define N_TABS 3
@@ -819,6 +834,9 @@ void menu_draw(uint32_t *px) {
     if (tab == 2)
         wrap_text(PANEL_X0 + 44, row_y(tab_first[3] - 1) + ROW_H + 18, PANEL_X1 - PANEL_X0 - 88,
                   "La marche accélérée ne joue que sur les déplacements demandés, pas sur les scènes. "
+#ifdef ADR_SOUSTITRES
+                  "Sous-titres : Auto les affiche quand le jeu n'a pas de voix ; F2 les montre ou les cache en jeu. "
+#endif
                   "La sauvegarde automatique est écrite à chaque changement de lieu, dans un emplacement à part : "
                   "elle ne remplace aucune de vos parties. Les parties sauvegardées ici sont en nombre illimité, "
                   "chacune avec sa miniature, dans le dossier \"parties\" à côté des réglages ; celles du jeu "

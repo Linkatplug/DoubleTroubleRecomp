@@ -71,13 +71,13 @@ Rapport du traducteur, mêmes chiffres partout sauf les instructions non traduit
 |---|---|---|---|---|---|
 | Démarrage, chambre de Bud (lieu 1), textes dans la langue | ok | ok | ok | ok | ok |
 | Zones cliquables lues (13 dans la chambre) | ok | ok | ok | ok | ok |
-| « Regarder » : voix et bulle | ok | ok | bulle de 3 images, pas de voix | ok | ok |
+| « Regarder » : voix et bulle | ok | ok | pas de voix ; texte affiché (réglage Sous-titres) | ok | ok |
 | Sauvegarde du menu F12, puis rechargement | ok | ok | ok | ok | ok |
 | Sauvegarde française `SAVEGM.07` chargée | ok | titre « PART TWO » d'abord | ok, cuisine | titre « TEIL II » d'abord | |
 
 ## Reste à faire
 
-- **Version espagnole sans voix.** Le jeu fait durer la bulle tant que la voix joue. Sans fichier de voix, la réplique disparaît au bout de 3 images et devient illisible. Il faut chercher comment le jeu d'origine gérait l'absence de voix : l'octet 0 de `TUCKER.CFG` vaut 0 en ES et 1 ou 4 ailleurs. À défaut, il faudra une durée calculée sur la longueur du texte. Ce chantier rejoint « Sous-titres toujours affichés » de la feuille de route.
+- **Sous-titres (EN, ES, PL, DE) : fait.** Ces quatre versions ont une touche F2, absente de la version française, qui affiche ou cache le texte des répliques. Au démarrage, le texte est caché : seule la voix passe. F2 l'affiche, au moins 70 tours de jeu (environ 3 secondes), et tant que la voix dure. Sans voix, la version espagnole n'affichait donc rien avant F2. Le réglage `game.subtitles` (menu F12, onglet Jeu, « Sous-titres (F2) » ; absent de la version française) fixe l'état de départ : `auto` affiche le texte quand il n'y a pas de voix (`SPEECH\SAM0000.WAV` introuvable) ou que le volume des voix est nul. Adresses dans `runtime/addr.h` : drapeau `0x467b8` et durée `0x420b8` en ES et PL, `0x46698` et `0x420b0` en EN, `0x46838` et `0x42138` en DE. Essai sans fenêtre de la touche : `--touche 300,0x3c`.
 - **Pack HD.** Les images y sont associées par leur nom. Les images avec du texte (barre d'actions, journaux, notes, carte…) diffèrent selon la langue : le pack français y montrerait du texte en français. Il faut un pack par langue pour ces images, ou une vérification de l'image d'origine avant de la remplacer.
 - **Un seul exécutable pour toutes les versions**, plutôt qu'une compilation par version, pour le launcher et le Steam Deck. Il faudrait des adresses variables plutôt que des constantes, et le code généré de chaque version dans le même exécutable.
 - **Launcher.** Il doit reconnaître la version et lancer le bon `build_xx`. C'est le domaine de l'autre session.

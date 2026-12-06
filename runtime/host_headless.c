@@ -33,6 +33,10 @@ static unsigned frame, max_frames = 700, every = 70;
 static const char *outdir = "frames";
 static int mx = 160, my = 100, mb;
 static struct { unsigned at; int x, y; } clicks[64];
+static struct { unsigned at; unsigned sc; } keys[16];
+static int nkeys;
+static uint8_t keyq[8];
+static int keyq_n;
 static int nclicks;
 static FILE *wav_out;
 static uint32_t wav_bytes;
@@ -79,6 +83,10 @@ int host_init(int argc, char **argv) {
             static const uint8_t hdr[44] = {0};
             wav_out = fopen(argv[i + 1], "wb");
             if (wav_out) fwrite(hdr, 1, 44, wav_out);
+        }
+        else if (!strcmp(argv[i], "--touche") && nkeys < 16) {   /* --touche IMAGE,CODE (code clavier PC, ex. 0x3c pour F2) */
+            sscanf(argv[i + 1], "%u,%i", &keys[nkeys].at, (int *)&keys[nkeys].sc);
+            nkeys++;
         }
         else if (!strcmp(argv[i], "--clic") && nclicks < 64) {
             sscanf(argv[i + 1], "%u,%d,%d", &clicks[nclicks].at, &clicks[nclicks].x, &clicks[nclicks].y);
@@ -193,6 +201,9 @@ void host_frame(void) {
     audio_mix(snd, AUDIO_RATE / 70);   /* fait avancer les sons au rythme du jeu */
     if (wav_out) { fwrite(snd, 4, AUDIO_RATE / 70, wav_out); wav_bytes += 4 * (AUDIO_RATE / 70); }
     mb = 0;
+    for (i = 0; i < nkeys; i++)
+        if ((frame == keys[i].at || frame == keys[i].at + 5) && keyq_n < (int)sizeof keyq)   /* appui, relâchement 5 images plus tard */
+            keyq[keyq_n++] = (uint8_t)(frame == keys[i].at ? keys[i].sc : keys[i].sc | 0x80);
     for (i = 0; i < nclicks; i++) {
         if (frame >= clicks[i].at && frame <= clicks[i].at + 8) { mx = clicks[i].x; my = clicks[i].y; }
         if (frame > clicks[i].at && frame <= clicks[i].at + 8) mb = 1;   /* bouton tenu 8 images */
@@ -249,6 +260,11 @@ void host_pump(void) {}
 void host_sleep_us(uint64_t us) { vtime += us; }   /* temps virtuel : l'attente est instantanée */
 void host_audio_lock(void) {}
 void host_audio_unlock(void) {}
-int host_key_pop(uint8_t *sc) { (void)sc; return 0; }
-int host_key_peek(uint8_t *sc) { (void)sc; return 0; }
+int host_key_pop(uint8_t *sc) {
+    if (!keyq_n) return 0;
+    *sc = keyq[0];
+    memmove(keyq, keyq + 1, (size_t)--keyq_n);
+    return 1;
+}
+int host_key_peek(uint8_t *sc) { if (!keyq_n) return 0; *sc = keyq[0]; return 1; }
 void host_mouse(int *x, int *y, int *b) { *x = mx; *y = my; *b = mb; }

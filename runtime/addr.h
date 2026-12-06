@@ -17,6 +17,22 @@
 #include "addr_fr.h"
 #endif
 
+/* Sous-titres : touche F2 des versions anglaise, espagnole, polonaise et allemande, absente de la version
+ * française (qui affiche toujours le texte). ADR_SOUSTITRES vaut 1 si le texte des répliques est affiché ;
+ * ADR_TEXTE_DUREE est alors la durée minimale d'une réplique (TUCKER_TEXTE_DUREE tours de jeu), sinon 1.
+ * Adresses trouvées par le motif de la touche F2 (docs/VERSIONS.md), pas par port_addr.py. */
+#if defined(DTR_ADDR_EN)
+#define ADR_SOUSTITRES  0x46698
+#define ADR_TEXTE_DUREE 0x420b0
+#elif defined(DTR_ADDR_ES)
+#define ADR_SOUSTITRES  0x467b8
+#define ADR_TEXTE_DUREE 0x420b8
+#elif defined(DTR_ADDR_DE)
+#define ADR_SOUSTITRES  0x46838
+#define ADR_TEXTE_DUREE 0x42138
+#endif
+#define TUCKER_TEXTE_DUREE 70
+
 /* fonction d'origine d'une fonction remplacée : ORIG(FN_COPIE_ECRAN) -> F_00010d88_orig */
 #define ORIG(f) ORIG_(f)
 #define ORIG_(f) f##_orig

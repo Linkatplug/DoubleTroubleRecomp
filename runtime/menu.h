@@ -26,6 +26,7 @@ typedef struct {
     int autosave;           /* 0/1 : sauvegarde automatique (SAVEGM.99) à chaque changement de lieu */
     int skip_speech;        /* 0/1 : un clic pendant une réplique la passe */
     int walk_speed;         /* 0 normale, 1 ×1,5, 2 ×2 : marche de Bud demandée par le joueur */
+    int subtitles;          /* 0 auto (affichés si le jeu n'a pas de voix), 1 oui, 2 non ; versions EN/ES/PL/DE */
     int hd_pack;            /* 0/1 : pack HD des mods (interrupteur général des trois suivants) */
     int hd_decors;          /* 0/1 : décors HD */
     int hd_sprites;         /* 0/1 : personnages et objets HD (sprites) */
