@@ -115,10 +115,33 @@ static float pad_axis(SDL_GameControllerAxis a) {
 
 static int pad_held(SDL_GameControllerButton b) { return pad && SDL_GameControllerGetButton(pad, b); }
 
+static int pad_fam = PAD_XBOX;              /* famille de la manette ouverte, pour le nom des boutons */
+static int help_pending, help_seen;         /* carte d'aide des boutons à montrer (première manette de la session) */
+static int help_held, help_auto;            /* carte d'aide affichée : Select maintenu / 5 s à la détection */
+
+static int pad_family(SDL_GameController *c) {
+    switch (SDL_GameControllerGetType(c)) {
+    case SDL_CONTROLLER_TYPE_PS3: case SDL_CONTROLLER_TYPE_PS4: case SDL_CONTROLLER_TYPE_PS5: return PAD_PLAYSTATION;
+    case SDL_CONTROLLER_TYPE_NINTENDO_SWITCH_PRO: return PAD_NINTENDO;
+#if SDL_VERSION_ATLEAST(2, 24, 0)
+    case SDL_CONTROLLER_TYPE_NINTENDO_SWITCH_JOYCON_LEFT: case SDL_CONTROLLER_TYPE_NINTENDO_SWITCH_JOYCON_RIGHT:
+    case SDL_CONTROLLER_TYPE_NINTENDO_SWITCH_JOYCON_PAIR: return PAD_NINTENDO;
+#endif
+    default: return PAD_XBOX;                /* Xbox, Steam Deck (manette de Steam), inconnues */
+    }
+}
+
+/* dernière entrée du joueur : manette (1) ou clavier et souris (0) ; les aides du menu F12 suivent */
+static void input_from(int from_pad) { menu_pad_family = from_pad && pad ? pad_fam : -1; }
+
 static void pad_open(int index) {
     if (pad || !SDL_IsGameController(index)) return;
     pad = SDL_GameControllerOpen(index);
-    if (pad && rt_cfg.verbose) fprintf(stderr, "[manette] %s\n", SDL_GameControllerName(pad));
+    if (!pad) return;
+    pad_fam = pad_family(pad);
+    input_from(1);
+    if (!help_seen) help_seen = help_pending = 1;
+    if (rt_cfg.verbose) fprintf(stderr, "[manette] %s\n", SDL_GameControllerName(pad));
 }
 
 static void pad_close(SDL_JoystickID id) {
@@ -126,6 +149,7 @@ static void pad_close(SDL_JoystickID id) {
     if (!pad || SDL_JoystickInstanceID(SDL_GameControllerGetJoystick(pad)) != id) return;
     SDL_GameControllerClose(pad);
     pad = NULL; pad_mb = 0;
+    input_from(0);
     for (i = 0; i < SDL_NumJoysticks(); i++) pad_open(i);   /* une autre manette branchée prend le relais */
 }
 
@@ -148,6 +172,7 @@ static int pad_menu_dir(int *dirty) {
     next = now + (d == last ? 90 : 400);
     last = d;
     *dirty = 1;
+    input_from(1);
     return menu_key((MenuKey)d);
 }
 
@@ -573,7 +598,7 @@ void host_frame(void) {
         if (t >= FADE_S) fade_t0 = 0;
         gfx_snapshot_alpha(fade_t0 ? (float)(1.0 - t / FADE_S) : 0.f);
     }
-    present(0, zones_held ? 1.f : toast);
+    present(0, zones_held || help_held ? 1.f : toast);
 }
 
 void host_toast(const char *msg) {
@@ -582,6 +607,25 @@ void host_toast(const char *msg) {
     gfx_set_overlay(ovl_px, MENU_W, MENU_H);
     toast_t0 = SDL_GetPerformanceCounter() - freq * 5 / 2;   /* bulle : 1,5 s, puis fondu d'1 s */
     redraw = 1;
+}
+
+/* carte d'aide des boutons de la manette : 5 s à la première manette de la session (un appui la ferme),
+ * ou tant que Select est maintenu ; le jeu continue dessous */
+static Uint32 back_down;                    /* Select enfoncé depuis (SDL_GetTicks), 0 : relâché */
+
+static void pad_help(int held) {
+    if (!ovl_px) return;
+    menu_draw_pad_help(ovl_px);
+    gfx_set_overlay(ovl_px, MENU_W, MENU_H);
+    zones_held = 0;
+    help_held = held; help_auto = !held;
+    toast_t0 = held ? 0 : SDL_GetPerformanceCounter();    /* 4 s, puis fondu d'1 s, comme la bulle F12 */
+    redraw = 1;
+}
+
+static void pad_help_hide(void) {
+    if (help_held || (help_auto && toast_t0)) { toast_t0 = 0; redraw = 1; }
+    help_held = help_auto = 0;
 }
 
 /* F10 : pack HD activé / désactivé en jeu (même réglage que « Pack HD (mods) » dans F12), avec un fondu */
@@ -645,6 +689,7 @@ static void menu_modal(void) {
     }
     toast_t0 = 0;
     zones_held = 0;
+    help_held = help_auto = 0; back_down = 0;     /* carte d'aide de la manette fermée */
     host_audio_lock(); audio_hold = 1; host_audio_unlock();
     SDL_ShowCursor(SDL_ENABLE);
     SDL_StartTextInput();                                 /* commentaire du rapport de bug */
@@ -656,6 +701,7 @@ static void menu_modal(void) {
             case SDL_KEYDOWN: {
                 SDL_Scancode s = e.key.keysym.scancode;
                 dirty = 1;
+                input_from(0);
                 if (is_fullscreen_key(&e.key)) { settings.fullscreen ^= 1; r |= MENU_DISPLAY; break; }
                 if (menu_text_wanted() && (s == SDL_SCANCODE_SPACE || s == SDL_SCANCODE_KP_2 || s == SDL_SCANCODE_KP_4 ||
                                            s == SDL_SCANCODE_KP_6 || s == SDL_SCANCODE_KP_8))
@@ -687,6 +733,7 @@ static void menu_modal(void) {
                 r |= menu_mouse(pmx, pmy, 0, 0, 0); dirty = 1;
                 break;
             case SDL_MOUSEBUTTONDOWN: case SDL_MOUSEBUTTONUP:
+                input_from(0);
                 menu_mouse_pos(e.button.x, e.button.y, &pmx, &pmy);
                 if (e.button.button == SDL_BUTTON_LEFT)
                     r |= menu_mouse(pmx, pmy, e.type == SDL_MOUSEBUTTONDOWN, e.type == SDL_MOUSEBUTTONUP, 0);
@@ -702,8 +749,10 @@ static void menu_modal(void) {
             case SDL_CONTROLLERDEVICEADDED: pad_open(e.cdevice.which); break;
             case SDL_CONTROLLERDEVICEREMOVED: pad_close(e.cdevice.which); break;
             case SDL_CONTROLLERBUTTONDOWN:
+                input_from(1);
                 switch (e.cbutton.button) {
                 case SDL_CONTROLLER_BUTTON_A: r |= menu_key(MK_OK); break;
+                case SDL_CONTROLLER_BUTTON_X: r |= menu_key(MK_ERASE); break;   /* comme Retour arrière */
                 case SDL_CONTROLLER_BUTTON_B: r |= menu_key(MK_BACK); break;
                 case SDL_CONTROLLER_BUTTON_LEFTSHOULDER: r |= menu_key(MK_PREV_TAB); break;
                 case SDL_CONTROLLER_BUTTON_RIGHTSHOULDER: r |= menu_key(MK_NEXT_TAB); break;
@@ -796,6 +845,7 @@ static void wheel_modal(void) {
     if (cur < 0 || cur >= VERBS) cur = -1;
     toast_t0 = 0;
     zones_held = 0;
+    help_held = help_auto = 0; back_down = 0;     /* carte d'aide de la manette fermée */
     host_audio_lock(); audio_hold = 1; host_audio_unlock();
     while (open && !host_quit) {
         while (SDL_PollEvent(&e)) {
@@ -865,17 +915,25 @@ static void pad_inventory(int dir) {
 /* ------------------------------------------------------------------ manette en jeu (voir plus haut) */
 static void pad_button(const SDL_ControllerButtonEvent *b) {
     int down = b->state == SDL_PRESSED, bit;
+    if (down) input_from(1);
+    if (down && help_auto && b->button != SDL_CONTROLLER_BUTTON_BACK) pad_help_hide();   /* un appui ferme l'aide */
     switch (b->button) {
     case SDL_CONTROLLER_BUTTON_A: bit = 1; break;
     case SDL_CONTROLLER_BUTTON_B: bit = 2; break;
     case SDL_CONTROLLER_BUTTON_X:
+        if (help_held) return;
         if (settings.hotspots && down != zones_held) { zones_held = down; zones_n = -1; redraw = 1; }
         return;
     case SDL_CONTROLLER_BUTTON_Y: if (down) wheel_modal(); return;
     case SDL_CONTROLLER_BUTTON_LEFTSHOULDER: if (down) pad_inventory(-1); return;
     case SDL_CONTROLLER_BUTTON_RIGHTSHOULDER: if (down) pad_inventory(1); return;
     case SDL_CONTROLLER_BUTTON_START: if (down) menu_modal(); return;
-    case SDL_CONTROLLER_BUTTON_BACK: key_push(down ? 0x01 : 0x81); return;
+    case SDL_CONTROLLER_BUTTON_BACK:                    /* appui court : Échap ; maintenu : carte d'aide */
+        if (down) { back_down = SDL_GetTicks() | 1; return; }
+        if (help_held) pad_help_hide();
+        else if (back_down) { key_push(0x01); key_push(0x81); }
+        back_down = 0;
+        return;
     default: return;
     }
     if (down) { pad_mb |= bit; press_until[bit >> 1] = host_time_us() + 80000; }
@@ -920,12 +978,14 @@ void host_pump(void) {
         case SDL_MOUSEBUTTONDOWN: case SDL_MOUSEBUTTONUP: {
             int bit = e.button.button == SDL_BUTTON_LEFT ? 1 : e.button.button == SDL_BUTTON_RIGHT ? 2 : 4;
             game_mouse(e.button.x, e.button.y);
+            if (e.type == SDL_MOUSEBUTTONDOWN) input_from(0);
             if (e.type == SDL_MOUSEBUTTONDOWN) { mb |= bit; press_until[bit >> 1] = host_time_us() + 80000; }
             else mb &= ~bit;
             break;
         }
         case SDL_KEYDOWN: case SDL_KEYUP: {
             uint8_t sc;
+            if (e.type == SDL_KEYDOWN) input_from(0);
             if (e.type == SDL_KEYDOWN && is_fullscreen_key(&e.key)) {
                 settings.fullscreen = !(SDL_GetWindowFlags(win) & SDL_WINDOW_FULLSCREEN_DESKTOP);
                 full_wait = 0;
@@ -958,6 +1018,8 @@ void host_pump(void) {
         }
     }
     pad_move();
+    if (back_down && !help_held && SDL_GetTicks() - back_down >= 350) pad_help(1);
+    if (help_pending) { help_pending = 0; pad_help(0); }
     verb_check();
     if (mx < 0) mx = 0; if (mx > 319) mx = 319;
     if (my < 0) my = 0; if (my > 199) my = 199;
