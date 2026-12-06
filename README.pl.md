@@ -13,6 +13,8 @@ na mody, bez modyfikowania i rozpowszechniania oryginalnych plików gry.
 
 > 💿 **Obecnie obsługiwana wersja: francuskie CD jako obraz ISO**, ta z [tej strony Abandonware France](https://www.abandonware-france.org/ltf_abandon/ltf_jeu.php?id=662&fic=liens) (sekcja „Version ISO”, tam wszystko jest wyjaśnione). Jak sprawdzić: `TUCKER\TUCKER.EXE` ma **284 677 bajtów**. Wersje angielską, niemiecką, hiszpańską i polską launcher rozpoznaje i kompiluje, ale są jeszcze w testach (hiszpańska nie ma głosów: jej kwestie zostają na ekranie na tyle długo, by je przeczytać) ([szczegóły, po angielsku](docs/TECHNIQUE.en.md#7-game-versions)). Wersje angielską (USA), niemiecką, hiszpańską i polską znajdziesz na [tej stronie MyAbandonware](https://www.myabandonware.com/game/bud-tucker-in-double-trouble-bov#downloads). **Archiwum (`.zip`, `.rar`, `.7z`) nie zadziała bezpośrednio: najpierw je rozpakuj** (prawy klik → *Wyodrębnij wszystkie* albo 7-Zip). Bezpośrednio działa tylko obraz `.iso`.
 
+> 📦 **Wersja gotowa do użycia**: [Release v0.1.0](https://github.com/Linkatplug/DoubleTroubleRecomp/releases) zawiera projekt z już skompilowanym launcherem (nie trzeba instalować Rusta). To migawka obecnego stanu, stabilna, ale bez automatycznych aktualizacji: po nowości pobierz kolejną Release. Python, Build Tools i SDL2 są nadal potrzebne do skompilowania gry (launcher się tym zajmie).
+
 > ⚠️ **Na razie: tła HD tak, sprite'y HD nie.** Tła HD wyglądają dobrze, ale postacie i przedmioty HD
 > (sprite'y) wciąż mają błędy: ucięte obrazki, niektóre postacie się nie pojawiają. Zalecamy grać
 > z pakietem HD **z odznaczonym „Postacie i przedmioty”** (w launcherze lub w grze klawiszem F12).

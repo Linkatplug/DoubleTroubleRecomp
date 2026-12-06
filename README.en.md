@@ -13,6 +13,8 @@ SDL2. The goal is to bring the game back to life: sharp and smooth on big screen
 
 > 💿 **Supported version for now: the French CD, as an ISO image**, the one on [this Abandonware France page](https://www.abandonware-france.org/ltf_abandon/ltf_jeu.php?id=662&fic=liens) ("ISO version" section, everything is explained there). How to check: `TUCKER\TUCKER.EXE` is **284,677 bytes**. The English, German, Spanish and Polish versions are recognised by the launcher and can be built, but are still being tested (the Spanish one has no voices: its lines stay on screen long enough to read them) ([details](docs/TECHNIQUE.en.md#7-game-versions)). The English (US), German, Spanish and Polish versions are on [this MyAbandonware page](https://www.myabandonware.com/game/bud-tucker-in-double-trouble-bov#downloads). **An archive (`.zip`, `.rar`, `.7z`) does not work as is: extract it first** (right-click → *Extract all*, or 7-Zip). Only an `.iso` image can be used directly.
 
+> 📦 **Ready-to-use version**: the [v0.1.0 Release](https://github.com/Linkatplug/DoubleTroubleRecomp/releases) contains the project with the launcher already built (no need to install Rust). It is a snapshot of the current state, stable, but without automatic updates: for new features, download the next Release. Python, the Build Tools and SDL2 are still needed to build your game (the launcher handles it).
+
 > ⚠️ **For now: HD backgrounds yes, HD sprites no.** HD backgrounds look good, but HD characters
 > and objects (sprites) are still buggy: cut-off pictures, some characters don't show up. It is
 > recommended to play with an HD pack **with "Characters and objects" unticked** (in the launcher,

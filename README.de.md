@@ -14,6 +14,8 @@ verändern oder weiterzugeben.
 
 > 💿 **Derzeit unterstützte Version: die französische CD als ISO-Abbild**, die auf [dieser Abandonware-France-Seite](https://www.abandonware-france.org/ltf_abandon/ltf_jeu.php?id=662&fic=liens) (Abschnitt „Version ISO“, dort ist alles erklärt). So prüfen Sie es: `TUCKER\TUCKER.EXE` ist **284 677 Bytes** groß. Die englische, deutsche, spanische und polnische Version erkennt der Launcher und kompiliert sie, sie sind aber noch im Test (die spanische hat keine Sprachausgabe: Ihre Dialogzeilen bleiben lange genug zum Lesen stehen) ([Details, auf Englisch](docs/TECHNIQUE.en.md#7-game-versions)). Die englische (US), deutsche, spanische und polnische Version finden Sie auf [dieser MyAbandonware-Seite](https://www.myabandonware.com/game/bud-tucker-in-double-trouble-bov#downloads). **Ein Archiv (`.zip`, `.rar`, `.7z`) funktioniert so nicht: Entpacken Sie es zuerst** (Rechtsklick → *Alle extrahieren* oder 7-Zip). Nur ein `.iso`-Abbild lässt sich direkt verwenden.
 
+> 📦 **Fertige Version**: Die [Release v0.1.0](https://github.com/Linkatplug/DoubleTroubleRecomp/releases) enthält das Projekt mit bereits kompiliertem Launcher (Rust muss nicht installiert werden). Sie ist eine Momentaufnahme des aktuellen Stands, stabil, aber ohne automatische Aktualisierung: Für Neuerungen laden Sie die nächste Release herunter. Python, die Build Tools und SDL2 werden weiterhin zum Kompilieren Ihres Spiels gebraucht (der Launcher kümmert sich darum).
+
 > ⚠️ **Derzeit: HD-Hintergründe ja, HD-Sprites nein.** Die HD-Hintergründe sehen gut aus, aber
 > HD-Figuren und -Objekte (Sprites) sind noch fehlerhaft: abgeschnittene Bilder, manche Figuren
 > erscheinen nicht. Es wird empfohlen, mit einem HD-Paket **ohne Häkchen bei „Figuren und
