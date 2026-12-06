@@ -19,7 +19,7 @@ donne « Erreur de format pour exec ».
 | Modèle | Raspberry Pi Compute Module 5 Lite Rev 1.0 | GPU V3D 7.1 : OpenGL 3.1 et GLES 3.1, donc le repli GLES servira |
 | Mémoire | 7,9 Gio (7,0 Gio disponibles) | le pack HD (949 Mo) tient en mémoire |
 | Architecture | `aarch64` | fichiers `aarch64` / `Linux-arm64` |
-| glibc | 2.36 (Debian 12, Raspberry Pi OS Bookworm) | `dtr-recomp` compilé sur Ubuntu 24.04 passe s'il demande au plus `GLIBC_2.34` (à confirmer dans le journal du run) |
+| glibc | 2.36 (Debian 12, Raspberry Pi OS Bookworm) | sans objet pour `dtr-recomp`, désormais statique (musl) ; le jeu demande `GLIBC_2.17` |
 | Session | Wayland | SDL passe par EGL ; fenêtres d'erreur SDL par zenity |
 | SDL2 | `libSDL2-2.0.so.0.2600.5` (2.26.5) | suffit : le runtime n'appelle rien de plus récent que SDL 2.0.14 (voir Essais) |
 | OpenGL | `libGL.so.1` et `libGLESv2.so.2` présents | `build_zig.sh` trouve `libGL.so.1` ; aucune installation à proposer |
@@ -57,14 +57,22 @@ fonctionne quite a installe des truc au besoin avec confirmation ».
 | Compatibilité : erreur OpenGL | `3396476` | fenêtre d'erreur traduite sans OpenGL 3.3 ni GLES 3.0 ; marque `fenêtre d'erreur impossible` si SDL ne peut pas l'afficher |
 | Compatibilité : `AppRun` | `9694096` | système 32 bits et mauvaise architecture refusés clairement ; SDL2 et libGL proposés à l'installation, après confirmation ; `jeu.log` |
 | Compatibilité : `build_zig.sh` | `b14a7ad` | refuse un système 32 bits sur noyau 64 bits |
+| Compatibilité : `dtr-recomp` statique | `fdab365` | musl (x86_64, aarch64) dans `release.yml` : plus de glibc demandée ; pas encore lancé |
 
 ## Décisions et raisons
 
-- **Pas de `dtr-recomp` en musl** (décision de l'utilisateur, 2026-12-06 : « laisse tomber note les
-  limitation dans le md debi 11 c vieux tampi »). Le traducteur reste compilé sur les machines Ubuntu 24.04 de
-  GitHub. Limite acceptée et documentée : il faut une glibc 2.34 ou plus. Ça couvre Debian 12, Raspberry Pi OS
-  Bookworm, Ubuntu 22.04, SteamOS 3, et les versions plus récentes. Debian 11, Raspberry Pi OS Bullseye et plus
-  ancien ne sont pas pris en charge.
+- **`dtr-recomp` en musl statique** (accord de l'utilisateur, 2026-12-06 : « ok on le fait alors »). Il était
+  d'abord écarté (« laisse tomber… debi 11 c vieux »), puis repris : peu de travail, et c'est le seul blocage
+  pour Debian 11, puisque le jeu demande `GLIBC_2.17` et SDL 2.0.14.
+  - **Dans `release.yml`** (commit `fdab365`) :
+    - `musl-tools` (apt) ;
+    - `rustup target add <arch>-unknown-linux-musl` ;
+    - `CC_<cible>=musl-gcc` pour capstone ;
+    - `cargo build --target`.
+  - **Contrôles.** Le run échoue si le binaire n'est pas statique (`file`), ou s'il ne se lance pas
+    (`--version-jeu` sur un dossier absent, code ≥ 126).
+  - **Pas d'essai local.** WSL n'a pas Rust, et installer rustup serait un téléchargement de plus : c'est le
+    run GitHub qui sert d'essai.
 
 - **64 bits seulement** (décision de l'utilisateur, 2026-12-06, transmise par une autre session). Ses mots :
   « ok on reste en 64 Wi, Linux Steam Deck et Arm c deja + que bien pour un jeux dos ».
@@ -167,7 +175,7 @@ compilé avec les en-têtes SDL 2.30 tourne donc avec une SDL 2.0.14 ou plus ré
    - **Contrôles.**
      - le job aarch64 est vert ;
      - `cargo` existe bien sur `ubuntu-24.04-arm` (à vérifier dans le journal) ;
-     - la glibc demandée par `dtr-recomp` aarch64 est affichée dans le journal ;
+     - `dtr-recomp` est compilé en musl et statique (ligne `file` du journal), sur les deux machines ;
      - les fichiers sont aarch64 (`file`), et l'AppImage s'extrait sous qemu.
    - **Essai réel.** C'est l'utilisateur qui le fait, sur le ClockworkPi.
 6. **Documentation.** PORTABLE.md et LAUNCHER_A_ADAPTER.md sont à jour jusqu'à l'étape 4. Il restera à y
@@ -176,10 +184,12 @@ compilé avec les en-têtes SDL 2.30 tourne donc avec une SDL 2.0.14 ou plus ré
 
 ### Risques à surveiller sur le ClockworkPi
 
-- **glibc de `dtr-recomp`.** Compilé sur Ubuntu 24.04 ARM, il demandera sans doute `GLIBC_2.34` ou plus,
-  comme sur x86 : à lire dans le journal du run. Le ClockworkPi a 2.36 : il passe. **Limite acceptée** :
-  Debian 11 et plus ancien ne sont pas pris en charge, et musl est abandonné (voir Décisions). Le jeu, lui, ne
-  demande que `GLIBC_2.17`.
+- **Compilation musl de `dtr-recomp`.** Elle n'a jamais tourné : c'est le premier run qui le dira.
+  - **Si `cargo` ou `rustup` manquent** sur `ubuntu-24.04-arm`, il faudra les installer dans le job. C'est
+    une dépendance de plus, à demander.
+  - **Si capstone ne compile pas avec `musl-gcc`**, lire le journal : options de `cc`, en-têtes.
+  - **Après le run.** Vérifier dans le journal la ligne `file` (« statically linked » ou « static-pie
+    linked »).
 - ~~SDL2 du système plus ancienne que les en-têtes~~ : vérifié, sans risque jusqu'à SDL 2.0.14 (voir Essais).
 - **`libGL.so.1`.** `build_zig.sh` l'exige pour lier. Le ClockworkPi l'a. Il pourrait manquer sur un système
   GLES seul, sans GLVND ; `AppRun` propose alors d'installer `libgl1`. Autre voie : charger les fonctions
