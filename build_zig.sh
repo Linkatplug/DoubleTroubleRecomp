@@ -10,10 +10,17 @@
 #   SDL2       : en-têtes third_party/SDL2-linux/include/SDL2 (release), sinon pkg-config sdl2 ;
 #                bibliothèques du système libSDL2-2.0.so.0 et libGL.so.1 (SteamOS et distributions de bureau)
 # Le binaire vise glibc 2.28 : il tourne sur le Steam Deck et toute distribution récente. Voir docs/PORTABLE.md.
+# Architecture : celle de la machine (uname -m), x86_64 ou aarch64 (ClockworkPi, Raspberry Pi 64 bits).
 set -eu
 cd "$(dirname "$0")"
 
 err() { echo "$*" >&2; exit 1; }
+
+case $(uname -m) in
+    x86_64|amd64) ARCH=x86_64 ;;
+    aarch64|arm64) ARCH=aarch64 ;;
+    *) err "architecture non prise en charge : $(uname -m) (x86_64 ou aarch64 ; un système ARM 32 bits ne convient pas)" ;;
+esac
 
 ZIG=${DTR_ZIG:-}
 if [ -z "$ZIG" ]; then
@@ -65,14 +72,14 @@ fi
 if [ -f third_party/SDL2-linux/include/SDL2/SDL.h ]; then
     SDL_INC="-Ithird_party/SDL2-linux/include/SDL2 -Ithird_party/SDL2-linux/include"
 elif SDL_INC=$(pkg-config --cflags sdl2 2>/dev/null); then
-    SDL_INC="$SDL_INC -idirafter /usr/include/x86_64-linux-gnu"
+    SDL_INC="$SDL_INC -idirafter /usr/include/$ARCH-linux-gnu"
 else
     err "en-têtes SDL2 introuvables (third_party/SDL2-linux, ou paquet de développement de SDL2)"
 fi
 
 # bibliothèques du système, liées par leur nom versionné (pas besoin des paquets -dev)
 find_lib() {
-    for d in /usr/lib/x86_64-linux-gnu /lib/x86_64-linux-gnu /usr/lib64 /lib64 /usr/lib /lib; do
+    for d in /usr/lib/$ARCH-linux-gnu /lib/$ARCH-linux-gnu /usr/lib64 /lib64 /usr/lib /lib; do
         [ -e "$d/$1" ] && { echo "$d/$1"; return 0; }
     done
     command -v ldconfig >/dev/null 2>&1 && ldconfig -p 2>/dev/null | awk -v n="$1" '$1 == n { print $NF; exit }' | grep . && return 0
@@ -102,9 +109,10 @@ done
 JEU="$JEU $(ls "$B"/gen_tucker/*.c "$B"/gen_intro/*.c | tr '\n' ' ')"
 
 # -fwrapv -fno-strict-aliasing : le C traduit suppose l'arithmétique et la mémoire « à la x86 », comme MSVC ;
-# -Wno-date-time : zig refuse __DATE__/__TIME__ par défaut (date de compilation des rapports de bug)
-ZFLAGS="-target x86_64-linux-gnu.2.28 -O ReleaseFast -fstrip -lc -lm -lpthread"
-CFLAGS="-std=gnu11 -fwrapv -fno-strict-aliasing -Wno-date-time -Wno-comment -w"
+# -Wno-date-time : zig refuse __DATE__/__TIME__ par défaut (date de compilation des rapports de bug) ;
+# -fsigned-char : char est signé sur x86 mais pas sur ARM (le runtime le suppose signé, comme MSVC)
+ZFLAGS="-target $ARCH-linux-gnu.2.28 -O ReleaseFast -fstrip -lc -lm -lpthread"
+CFLAGS="-std=gnu11 -fwrapv -fno-strict-aliasing -fsigned-char -Wno-date-time -Wno-comment -w"
 INC="-Iruntime -I$B/gen_tucker -I$B/gen_intro $DEF -DDTR_COMMIT=\"$COMMIT\""
 
 # shellcheck disable=SC2086
@@ -112,4 +120,4 @@ INC="-Iruntime -I$B/gen_tucker -I$B/gen_intro $DEF -DDTR_COMMIT=\"$COMMIT\""
 # shellcheck disable=SC2086
 "$ZIG" build-exe $ZFLAGS --name tucker -femit-bin="$B/tucker" -cflags $CFLAGS -- \
     runtime/host_sdl.c runtime/gfx_gl.c runtime/hd_sprites.c runtime/dxt.c $JEU $INC $SDL_INC -L"$LIBDIR" -lSDL2 -lGL
-echo "OK : $B/tucker et $B/tucker_headless (version $VER, zig, glibc 2.28)"
+echo "OK : $B/tucker et $B/tucker_headless (version $VER, zig, $ARCH, glibc 2.28)"

@@ -26,12 +26,13 @@ O := $(B)/obj-unix
 # version inscrite dans les rapports de bug (commit, suivi de + si runtime/ a des modifications non commitées)
 COMMIT := $(shell git rev-parse --short HEAD 2>/dev/null || echo inconnu)$(shell git diff --quiet HEAD -- runtime 2>/dev/null || echo +)
 
+# -fsigned-char : char est signé sur x86 mais pas sur ARM (le runtime le suppose signé, comme MSVC)
 # -fwrapv et -fno-strict-aliasing : le C traduit suppose l'arithmétique et la mémoire « à la x86 »,
 # comme MSVC qui n'exploite ni le débordement signé ni l'aliasing strict
 CFLAGS ?= -O2
 # -Wno-date-time : zig cc refuse __DATE__/__TIME__ par défaut (date de compilation des rapports de bug)
 # (override : un CFLAGS donné en ligne de commande s'ajoute à ces options au lieu de les remplacer)
-override CFLAGS += -std=gnu11 -fwrapv -fno-strict-aliasing -Wno-unused-result -Wno-date-time -Wno-comment -Iruntime -I$(B)/gen_tucker -I$(B)/gen_intro \
+override CFLAGS += -std=gnu11 -fwrapv -fno-strict-aliasing -fsigned-char -Wno-unused-result -Wno-date-time -Wno-comment -Iruntime -I$(B)/gen_tucker -I$(B)/gen_intro \
           $(DEF) -DDTR_COMMIT=\"$(COMMIT)\"
 SDL_CFLAGS := $(shell $(PKG_CONFIG) --cflags sdl2)
 SDL_LIBS := $(shell $(PKG_CONFIG) --libs sdl2)
