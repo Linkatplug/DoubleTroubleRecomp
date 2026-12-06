@@ -71,6 +71,9 @@
 /* souris */
 #define ADR_SOURIS_X              0x46880u     /* position lue par int 33h fonction 3, en pixels 320×200 (pour mémoire) */
 #define ADR_SOURIS_Y              0x46882u
+/* verbe de la barre d'actions (0x15670) : 0..8 = lignes 2 à 10 de INFOBAR.TXT (Aller, Regarder, Parler, Ouvrir,
+ * Fermer, Donner, Prendre, Déplacer, Utiliser) ; le clic droit le fait passer au suivant et le fige */
+#define ADR_VERBE                 0x472c8u     /* dword : verbe courant */
 /* zones cliquables du lieu courant (tables remplies au chargement du lieu, lues par les tests « sous la souris »
  * 0x1631c, 0x16450 et 0x206dc ; dword par entrée ; x en coordonnées de la pièce, écran = x - ADR_DEFILEMENT ;
  * le jeu ne cherche rien sous la ligne TUCKER_ZONES_Y_MAX) */
