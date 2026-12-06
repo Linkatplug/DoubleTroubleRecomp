@@ -436,6 +436,24 @@ static int on_steam_deck(void) {
     return 0;
 }
 
+/* fenêtre et contexte OpenGL 3.3 core (es = 0) ou OpenGL ES 3.0 (es = 1) ; en cas d'échec, rien ne reste ouvert */
+static int create_gl_window(int es) {
+    int w, h;
+    SDL_GL_ResetAttributes();
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, es ? 0 : 3);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, es ? SDL_GL_CONTEXT_PROFILE_ES : SDL_GL_CONTEXT_PROFILE_CORE);
+    SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
+    window_size(&w, &h);                                 /* corrigée par apply_display si l'écran est haute densité */
+    win = SDL_CreateWindow("Bud Tucker in Double Trouble (recomp)  —  F12 : réglages", SDL_WINDOWPOS_CENTERED,
+                           SDL_WINDOWPOS_CENTERED, w, h, SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI);
+    if (!win) return 0;
+    glctx = SDL_GL_CreateContext(win);
+    if (!glctx) { SDL_DestroyWindow(win); win = NULL; return 0; }
+    set_window_icon();
+    return 1;
+}
+
 int host_init(int argc, char **argv) {
     int i, deck = on_steam_deck();
     const char *cfg = NULL;
@@ -459,19 +477,19 @@ int host_init(int argc, char **argv) {
         fprintf(stderr, "SDL : pas de manette (%s)\n", SDL_GetError());
     if (settings.window_scale > max_scale()) settings.window_scale = max_scale();
     game_h = settings.aspect_43 ? 240 : 200;
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
-    SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
+    /* OpenGL 3.3 core, sinon OpenGL ES 3.0 (GPU ARM : Raspberry Pi V3D, Mali Panfrost n'offrent qu'OpenGL 3.1
+     * ou GLES 3). DTR_GLES=1 force GLES (essais). La fenêtre est recréée pour GLES : sous X11, SDL choisit
+     * EGL ou GLX au moment de créer la fenêtre. */
     {
-        int w, h;
-        window_size(&w, &h);                             /* corrigée par apply_display si l'écran est haute densité */
-        win = SDL_CreateWindow("Bud Tucker in Double Trouble (recomp)  —  F12 : réglages", SDL_WINDOWPOS_CENTERED,
-                               SDL_WINDOWPOS_CENTERED, w, h, SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI);
+        const char *e = getenv("DTR_GLES");
+        if (!(e && e[0] == '1') && !create_gl_window(0)) {
+            fprintf(stderr, "OpenGL 3.3 indisponible (%s) : essai d'OpenGL ES 3.0\n", SDL_GetError());
+        }
+        if (!glctx && !create_gl_window(1)) {
+            fprintf(stderr, "OpenGL 3.3 et OpenGL ES 3.0 indisponibles : %s\n", SDL_GetError());
+            return 0;
+        }
     }
-    if (win) set_window_icon();
-    glctx = win ? SDL_GL_CreateContext(win) : NULL;
-    if (!glctx) { fprintf(stderr, "OpenGL 3.3 indisponible : %s\n", SDL_GetError()); return 0; }
     if (!gfx_init()) { fprintf(stderr, "initialisation du rendu OpenGL impossible\n"); return 0; }
     ovl_px = (uint32_t *)malloc((size_t)MENU_W * MENU_H * 4);
     if (!ovl_px) return 0;

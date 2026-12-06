@@ -1,4 +1,6 @@
-/* Rendu OpenGL 3.3 core (portable vers WebGL 2 / GLES 3 : mêmes shaders, autre en-tête #version).
+/* Rendu OpenGL 3.3 core, ou OpenGL ES 3.0 (GPU ARM : Raspberry Pi, Mali) : mêmes shaders, autre en-tête
+ * #version. En GLES, pas de GL_BGRA : les images ARGB sont envoyées en GL_RGBA, et la texture échange rouge et
+ * bleu à la lecture (swizzle). Rien ne change en OpenGL 3.3.
  *
  * Passes :
  *   net    : un pixel source = un bloc de pixels de sortie (texelFetch)
@@ -10,6 +12,7 @@
  * jeu, dont le canal alpha vaut 0 là où le décor ou un sprite d'origine est visible. Le CRT ignore le pack HD.
  * Puis voile (menu) et surimpression. Toutes les couleurs passent par la palette VGA déjà convertie par l'hôte. */
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <SDL.h>
 #include <SDL_opengl.h>
@@ -272,9 +275,27 @@ static int has_dxt;                      /* GL_EXT_texture_compression_s3tc */
 static GfxSprite spr_list[GFX_SPR_MAX];
 static int spr_n;
 static GLint spr_u_rect, spr_u_uv, spr_u_mrect, spr_u_mask;
+static int gl_es;                        /* contexte OpenGL ES 3.0 (GL_VERSION commence par « OpenGL ES ») */
+
+#ifndef GL_TEXTURE_SWIZZLE_R
+#define GL_TEXTURE_SWIZZLE_R 0x8E42
+#define GL_TEXTURE_SWIZZLE_B 0x8E44
+#endif
+
+/* format des envois de pixels ARGB (uint32_t en mémoire petit-boutiste : B, G, R, A) */
+static GLenum argb_fmt(void) { return gl_es ? GL_RGBA : GL_BGRA; }
+
+/* GLES : texture remplie de données ARGB envoyées en GL_RGBA, donc rouge et bleu échangés à la lecture.
+ * Pas pour les cibles de FBO (tex_xbr, tex_snap) : le shader y écrit des couleurs déjà dans l'ordre. */
+static void argb_swizzle(void) {
+    if (!gl_es) return;
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_R, GL_BLUE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_B, GL_RED);
+}
 
 static GLuint compile(GLenum type, const char *body) {
-    const char *src[2] = {"#version 330 core\nprecision highp float;\n", body};
+    const char *src[2] = {gl_es ? "#version 300 es\nprecision highp float;\nprecision highp int;\nprecision highp sampler2D;\n"
+                                : "#version 330 core\nprecision highp float;\n", body};
     GLuint s = p_glCreateShader(type);
     GLint ok = 0;
     p_glShaderSource(s, 2, src, NULL);
@@ -316,7 +337,8 @@ static int make_prog(Prog *p, const char *vs, const char *fs) {
     return 1;
 }
 
-static GLuint make_tex(int w, int h, GLint filter) {
+/* argb : texture remplie ensuite de données ARGB (swizzle en GLES) ; 0 pour une cible de FBO */
+static GLuint make_tex(int w, int h, GLint filter, int argb) {
     GLuint t;
     glGenTextures(1, &t);
     glBindTexture(GL_TEXTURE_2D, t);
@@ -324,13 +346,16 @@ static GLuint make_tex(int w, int h, GLint filter) {
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, filter);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_BGRA, GL_UNSIGNED_BYTE, NULL);
+    if (argb) argb_swizzle();
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, argb_fmt(), GL_UNSIGNED_BYTE, NULL);
     return t;
 }
 
 int gfx_init(void) {
     const char *const fs[PG_COUNT] = {FS_NEAREST, FS_SMOOTH, FS_XBR, FS_CRT, FS_OVERLAY, FS_SOLID, FS_HD, FS_SPR, FS_BACKDROP};
+    const char *ver = (const char *)glGetString(GL_VERSION);
     int i;
+    gl_es = ver && !strncmp(ver, "OpenGL ES", 9);
 #define X(type, name) \
     if (!(p_##name = (type)SDL_GL_GetProcAddress(#name))) { fprintf(stderr, "[gfx] fonction GL absente : %s\n", #name); return 0; }
     GL_FUNCS
@@ -342,10 +367,10 @@ int gfx_init(void) {
     spr_u_mrect = p_glGetUniformLocation(prog[PG_SPR].id, "u_mrect");
     spr_u_mask = p_glGetUniformLocation(prog[PG_SPR].id, "u_mask");
     p_glGenVertexArrays(1, &vao);
-    tex_game = make_tex(game_w, game_h, GL_LINEAR);
-    tex_ovl = make_tex(MENU_W, MENU_H, GL_LINEAR);
-    tex_bg = make_tex(BG_W, BG_H, GL_LINEAR);
-    tex_xbr = make_tex(game_w * XBR_SCALE, game_h * XBR_SCALE, GL_LINEAR);
+    tex_game = make_tex(game_w, game_h, GL_LINEAR, 1);
+    tex_ovl = make_tex(MENU_W, MENU_H, GL_LINEAR, 1);
+    tex_bg = make_tex(BG_W, BG_H, GL_LINEAR, 1);
+    tex_xbr = make_tex(game_w * XBR_SCALE, game_h * XBR_SCALE, GL_LINEAR, 0);
     glGenTextures(1, &tex_mask);
     glBindTexture(GL_TEXTURE_2D, tex_mask);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
@@ -421,13 +446,13 @@ static void update_backdrop(const uint32_t *argb, int w, int h) {
             out[y * BG_W + x] = v;
         }
     glBindTexture(GL_TEXTURE_2D, tex_bg);
-    glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, BG_W, BG_H, GL_BGRA, GL_UNSIGNED_BYTE, out);
+    glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, BG_W, BG_H, argb_fmt(), GL_UNSIGNED_BYTE, out);
     bg_ok = 1;
 }
 
 void gfx_set_game(const uint32_t *argb, int w, int h) {
     glBindTexture(GL_TEXTURE_2D, tex_game);
-    glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, w, h, GL_BGRA, GL_UNSIGNED_BYTE, argb);
+    glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, w, h, argb_fmt(), GL_UNSIGNED_BYTE, argb);
     if (bg_on) update_backdrop(argb, w, h);
 }
 
@@ -454,7 +479,7 @@ static void draw_backdrop(int out_w, int out_h, int game_aspect_h) {
 
 void gfx_set_overlay(const uint32_t *argb, int w, int h) {
     glBindTexture(GL_TEXTURE_2D, tex_ovl);
-    glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, w, h, GL_BGRA, GL_UNSIGNED_BYTE, argb);
+    glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, w, h, argb_fmt(), GL_UNSIGNED_BYTE, argb);
 }
 
 /* image HD plein écran (décor, planche de la barre) → texture avec mipmaps ; 0 si trop grande */
@@ -468,7 +493,8 @@ static int upload_hd(GLuint *tex, const uint32_t *argb, int w, int h) {
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_BGRA, GL_UNSIGNED_BYTE, argb);
+    argb_swizzle();
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, argb_fmt(), GL_UNSIGNED_BYTE, argb);
     p_glGenerateMipmap(GL_TEXTURE_2D);
     return 1;
 }
@@ -560,7 +586,8 @@ int gfx_spr_tex_load(const uint32_t *argb, int w, int h) {
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_BGRA, GL_UNSIGNED_BYTE, argb);
+    argb_swizzle();
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, argb_fmt(), GL_UNSIGNED_BYTE, argb);
     p_glGenerateMipmap(GL_TEXTURE_2D);
     return i + 1;
 }
@@ -724,7 +751,7 @@ int gfx_snapshot(int out_w, int out_h, int filter, int game_aspect_h) {
     if (!tex_snap || snap_w != out_w || snap_h != out_h) {
         if (!tex_snap) p_glGenFramebuffers(1, &fbo_snap);
         else glDeleteTextures(1, &tex_snap);
-        tex_snap = make_tex(out_w, out_h, GL_NEAREST);
+        tex_snap = make_tex(out_w, out_h, GL_NEAREST, 0);
         p_glBindFramebuffer(GL_FRAMEBUFFER, fbo_snap);
         p_glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, tex_snap, 0);
         snap_w = out_w; snap_h = out_h;
@@ -749,7 +776,16 @@ int gfx_capture(int out_w, int out_h, int filter, int game_aspect_h, uint8_t *rg
     if (!gfx_snapshot(out_w, out_h, filter, game_aspect_h)) return 0;   /* même image que l'écran, sans menu */
     p_glBindFramebuffer(GL_FRAMEBUFFER, fbo_snap);
     glPixelStorei(GL_PACK_ALIGNMENT, 1);
-    glReadPixels(0, 0, out_w, out_h, GL_RGB, GL_UNSIGNED_BYTE, rgb);
+    if (gl_es) {
+        /* GLES ne garantit que GL_RGBA / GL_UNSIGNED_BYTE pour glReadPixels : lecture en RGBA, puis RGB */
+        uint8_t *rgba = (uint8_t *)malloc((size_t)out_w * out_h * 4);
+        size_t i, n = (size_t)out_w * out_h;
+        if (!rgba) { p_glBindFramebuffer(GL_FRAMEBUFFER, 0); return 0; }
+        glReadPixels(0, 0, out_w, out_h, GL_RGBA, GL_UNSIGNED_BYTE, rgba);
+        for (i = 0; i < n; i++) { rgb[i * 3] = rgba[i * 4]; rgb[i * 3 + 1] = rgba[i * 4 + 1]; rgb[i * 3 + 2] = rgba[i * 4 + 2]; }
+        free(rgba);
+    } else
+        glReadPixels(0, 0, out_w, out_h, GL_RGB, GL_UNSIGNED_BYTE, rgb);
     err = glGetError();
     p_glBindFramebuffer(GL_FRAMEBUFFER, 0);
     return err == GL_NO_ERROR;
