@@ -314,7 +314,8 @@ et DE (voir docs/VERSIONS.md).
 - [x] Traducteur en Rust (`capstone`), C produit identique à `recomp.py` sur les 5 versions
 - [x] Reconnaissance de la version sans Python : `dtr-recomp --version-jeu DOSSIER [addr]`
 - [x] `zig cc` sous Windows (`build_zig.bat`) : images identiques, temps mesurés
-- [ ] Le launcher propose `build_zig.bat` (ou appelle zig et `dtr_recomp` lui-même) quand MSVC ou Python manquent
+- [ ] Le launcher propose `build_zig.bat` (ou appelle zig et `dtr_recomp` lui-même) quand MSVC ou Python manquent :
+      tout ce qu'il faudra y adapter est dans [LAUNCHER_A_ADAPTER.md](LAUNCHER_A_ADAPTER.md)
 - [x] zig sous Linux (`make CC="zig cc"`) et binaire portable glibc 2.28 : images identiques
 - [ ] Compiler sur le Steam Deck lui-même : livrer les en-têtes SDL2 pour Linux, se lier aux `.so` du système sans
       paquets de développement

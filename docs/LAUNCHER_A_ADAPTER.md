@@ -1,0 +1,132 @@
+# Launcher : ce qu'il faudra adapter (compilation autonome, Linux, Steam Deck)
+
+Le chantier « portable » (branche `portable`, détail dans [PORTABLE.md](PORTABLE.md)) n'a **rien changé dans
+`launcher/`**. Le launcher est entre les mains d'une autre session sur `main`. Cette page liste ce qu'il faudra y
+reprendre, pour que le travail se fasse en une fois et sans conflit.
+
+- **Versions du jeu.** Tout vaut pour les cinq versions (FR, EN, ES, DE, PL) : les outils ci-dessous prennent
+  la version en argument ou la reconnaissent eux-mêmes.
+- **Références.** Les numéros de ligne renvoient à `launcher/src` tel qu'il est sur `main` au commit `80e5893`.
+
+---
+
+## 1. Ce que la branche `portable` fournit déjà
+
+| Outil | Rôle | Interface |
+|---|---|---|
+| `build_zig.bat` (Windows) | compile sans MSVC ni Python | **mêmes arguments et sorties que `build.bat`** : `build_zig.bat DOSSIER` (traduit puis compile), `build_zig.bat nogen [VER]` (compile seulement) ; sortie dans `build\` ou `build_<ver>\` ; code de sortie ≠ 0 en cas d'échec ; écrit `Version du jeu : xx` puis `OK : …` |
+| `Makefile` (Linux, Steam Deck) | même chose avec `make` | `make gen CD=DOSSIER VER=xx RECOMP=recomp/target/release/dtr-recomp` (traduit puis compile), `make VER=xx` (compile seulement), `CC="zig cc"` facultatif ; sortie `build/tucker` et `build/tucker_headless`, **sans `.exe`** |
+| `dtr-recomp` (Rust, `recomp/`) | traducteur, remplace `tools/recomp.py` + capstone | `dtr-recomp EXE DOSSIER [module] [préfixe] [version]`, mêmes arguments que `recomp.py` |
+| `dtr-recomp --version-jeu DOSSIER [addr]` | reconnaît la version du jeu | affiche `fr`, `en`, `es`, `pl` ou `de` (avec `addr` : le jeu d'adresses, `pl` → `es`) ; code 1 et message si inconnue |
+| `third_party\zig\` | compilateur zig 0.14.1 (MIT) | Windows : 82 Mo en zip, 327 Mo décompressé ; Linux : 49 Mo (`third_party/zig-linux`) |
+| `third_party\SDL2-2.32.10\` | SDL2 (zlib) | inchangé : la même archive `-VC` que `build.bat` |
+
+Le jeu, de son côté, a reçu des nouveautés que le launcher doit connaître :
+- **Steam Deck.** Il reconnaît la machine et y prend d'autres valeurs par défaut (section 4).
+- **Manette.** Elle est gérée, avec une carte d'aide des boutons en jeu.
+- **Réglages.** Il n'y a **aucune nouvelle clé** dans `settings.ini`.
+
+---
+
+## 2. Windows : compiler sans MSVC, Python ni capstone
+
+| Où | Aujourd'hui | À faire |
+|---|---|---|
+| `main.rs:4-5`, `228`, `1202`, `3096` (prérequis) | Python + capstone + MSVC + SDL2 obligatoires | Deux voies, **zig d'abord** : `third_party\zig\zig.exe` + `dtr-recomp.exe` + SDL2 suffisent ; MSVC + Python restent possibles s'ils sont là. Résumé affiché : « zig · traducteur · SDL2 » |
+| `main.rs:3179-3196` (écran des prérequis) | lignes Python, capstone (bouton pip), MSVC 2022, SDL2 | lignes zig, traducteur, SDL2 ; Python et MSVC en « facultatifs » |
+| `main.rs:2562-2568` (compilation) | `call vcvars64.bat && .\build.bat ARG` | `.\build_zig.bat ARG` (même `ARG` : `DOSSIER` ou `nogen VER`), sans vcvars ; garder `build.bat` si on choisit MSVC |
+| `main.rs:1059` (racine du projet) | exige `build.bat` et `tools\recomp.py` | accepter aussi `build_zig.bat` (et `recomp\`) |
+| `main.rs:354` et `version.rs` (version du jeu) | détection MD5 propre au launcher | même table que `recomp/src/version.rs` (copiée du launcher) : garder les deux à jour, ou appeler `dtr-recomp --version-jeu` |
+| Journal de compilation | — | prévenir que la **première** compilation zig prend environ 1 min (bibliothèque C mingw, cache dans `build\zig-cache`, 74 Mo), puis moins de 10 s |
+| `main.rs:2572-2583` (installer capstone, SDL2) | `pip install capstone`, téléchargement SDL2 | plus de pip. SDL2, zig et `dtr-recomp` viennent de la release (section 6), ou d'un bouton de téléchargement : à décider (poids et licence affichés, accord du joueur) |
+| `main.rs:1322-1362`, `1718` (pack HD) | `python -I tools\hd_export.py` | **dépend encore de Python** : griser « Créer un pack » sans Python, avec une phrase qui l'explique |
+
+---
+
+## 3. Linux (et Steam Deck en mode bureau)
+
+Aujourd'hui, le launcher **ne compile pas** hors de Windows :
+- `use std::os::windows::process::CommandExt` en `main.rs:26` et `updates.rs:7` ;
+- `creation_flags` en `main.rs:248`.
+
+À mettre sous `#[cfg(windows)]`, puis à reprendre ainsi :
+
+| Où | Windows | Linux |
+|---|---|---|
+| `main.rs:419-431` (étapes d'une tâche) | `cmd /C` | `sh -c` |
+| `main.rs:2545` (bouton Arrêter) | `taskkill /F /T /PID` | lancer l'étape dans son propre groupe de processus (`setsid`), puis `kill -TERM -PGID` |
+| `main.rs:2568` (compilation) | `build.bat` / `build_zig.bat` | `make gen CD=… VER=… RECOMP=…` ou `make VER=…` (section 1) |
+| `main.rs:242`, `371-372`, `2651` (exécutable) | `build\tucker.exe` | `build/tucker` (sans `.exe`, séparateur `/`) |
+| `main.rs:303-317` (image `.iso`) | `Mount-DiskImage` (PowerShell) | `udisksctl loop-setup -r -f X.iso` puis `udisksctl mount -b /dev/loopN` ; mieux encore : lire l'ISO 9660 sans la monter (indispensable sous Flatpak et pour RecompLauncher) |
+| `main.rs:470` (choisir un fichier) | boîte de dialogue WinForms via PowerShell | `zenity --file-selection` ou `kdialog`, ou le portail `xdg-desktop-portal` (une crate comme `rfd` serait une **nouvelle dépendance** : à demander) |
+| `reports.rs:138`, `saves.rs:187` (ouvrir un dossier) | `explorer /select,…` | `xdg-open DOSSIER` (pas d'équivalent de `/select`) |
+| `main.rs:135`, `settings.rs:78`, `reports.rs` (réglages, rapports) | `%APPDATA%\DoubleTroubleRecomp\` | `$XDG_CONFIG_HOME/DoubleTroubleRecomp/`, sinon `~/.config/DoubleTroubleRecomp/` : **exactement** le chemin du jeu (`settings_default_path`, `runtime/menu.c:144`), sinon le jeu et le launcher ne partagent plus `settings.ini` |
+| `main.rs:38`, `273` (MSVC) | `vswhere`, `vcvars64.bat` | sans objet : cacher ces lignes |
+| `mods.rs:179-198` (Upscayl) | `%LOCALAPPDATA%\Programs\Upscayl\…\upscayl-bin.exe` | `upscayl-bin` dans le `PATH` ou l'AppImage d'Upscayl ; rappel : tâche lourde pour le GPU, jamais lancée sans le joueur |
+| `main.rs:1079`, `3286-3317` (mise à jour du launcher) | `DoubleTroubleLauncher.exe`, `.old.exe` | nom sans `.exe` ; sous Linux on peut remplacer un exécutable en cours d'usage, le `.old` n'y est pas nécessaire |
+| `build.rs` (icône) | `rc.exe` du SDK Windows | rien à compiler : fichier `.desktop` + `assets/icon/dtr-256.png` (le jeu cherche déjà `dtr-256.png` à côté de l'exécutable) |
+
+**Noms de fichiers.** Sous Linux, ils dépendent de la casse. Une ISO montée montre souvent `tucker.exe`, en
+minuscules. Le launcher (détection de la version, contrôle du dossier) doit donc chercher `TUCKER.EXE` sans
+tenir compte de la casse. Le runtime a le même travail à faire (reste à faire de PORTABLE.md).
+
+---
+
+## 4. Steam Deck
+
+- **Valeurs par défaut.** Sur le Deck, le jeu prend `fullscreen=1` et `filter=smooth` tant que `settings.ini`
+  ne dit rien d'autre. Il reconnaît la machine à la variable `SteamDeck=1` (posée par Steam), sinon à
+  `/sys/devices/virtual/dmi/id/board_vendor` = `Valve`.
+  - **Problème.** `settings.rs:50` reprend les défauts de PC : le launcher afficherait « fenêtre, net ».
+    Il n'écrit que les clés modifiées (`settings.rs:197`), donc il n'écrase rien tant que le joueur ne
+    touche à rien, mais l'affichage serait faux.
+  - **À faire.** Même détection dans `GameSettings::default()`.
+- **Manette dans le launcher.** egui ne se pilote pas à la manette. En mode jeu (Steam, gamescope), soit le
+  launcher apprend la manette, soit on ajoute à Steam `tucker` directement, comme « jeu non-Steam ». Le jeu,
+  lui, se joue entièrement à la manette.
+- **Clavier.** Pas de clavier virtuel dans le jeu (choix de l'utilisateur). Pour nommer une sauvegarde sur
+  le Deck : Steam + X ouvre le clavier de Steam. À dire dans le guide.
+
+---
+
+## 5. Documentation (guides, launcher)
+
+- **GUIDE (5 langues), section « En jeu ».** Ajouter le tableau des commandes de la manette.
+  - Source : la section « Steam Deck : plein écran et manette » de PORTABLE.md, en particulier Select
+    maintenu = carte d'aide, et les noms des boutons PlayStation et Nintendo.
+  - F2 : rappeler que la version française n'a pas de F2 et affiche toujours le texte (question posée par
+    un joueur).
+- **Prérequis.** Les remplacer par « rien à installer » quand la release livre zig, le traducteur et SDL2.
+- **Linux et Steam Deck.** Écrire une section d'installation : où mettre le jeu, `make`, ajout à Steam.
+
+---
+
+## 6. Release (GitHub Actions)
+
+| À livrer | Taille | Licence |
+|---|---|---|
+| `dtr-recomp` Windows et Linux | 2,7 Mo chacun | MIT ; capstone (embarqué) BSD-3 |
+| zig 0.14.1 allégé (en-têtes Windows x86_64 et Linux glibc seulement) | < 200 Mo décompressé (327 Mo entier) | MIT |
+| SDL2 2.32.10 Windows (DLL, lib, en-têtes) | 3 Mo | zlib |
+| SDL2 en-têtes Linux (pour compiler sur le Deck) | ~8 Mo d'archive source, à demander | zlib |
+
+Archives prévues par la feuille de route (section 8) :
+- `…-Windows-x64.zip` ;
+- `…-Linux-x64.tar.xz` ;
+- `.AppImage`.
+
+Aucune ne contient de fichier du jeu : le C est généré chez le joueur.
+
+---
+
+## 7. Plus tard : RecompLauncher
+
+Compatibilité avec [RecompLauncher](https://github.com/elripalda/RecompLauncher), **sur une branche à part**
+(demande de l'utilisateur). La liste est dans [ROADMAP.md](ROADMAP.md), section 8 :
+- `RECOMPLAUNCHER_DATA` ;
+- ISO lue sans montage ;
+- `recomplauncher.json` ;
+- mode Big Picture ;
+- pas de mise à jour automatique.
+
+La compilation autonome ci-dessus en est le prérequis.
