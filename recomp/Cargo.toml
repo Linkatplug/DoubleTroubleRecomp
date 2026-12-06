@@ -1,0 +1,25 @@
+[package]
+name = "dtr-recomp"
+version = "0.1.0"
+edition = "2021"
+description = "Traducteur statique x86 (LE, DOS/4GW) vers C de DoubleTroubleRecomp : portage de tools/recomp.py"
+publish = false
+license = "MIT"
+authors = ["LinkAtPlug"]
+
+[lib]
+name = "dtr_recomp"
+path = "src/lib.rs"
+
+[[bin]]
+name = "dtr-recomp"
+path = "src/main.rs"
+
+[dependencies]
+# capstone-sys 0.18 embarque capstone 5.0.6, la version du module Python : le C produit est le même
+capstone = { version = "0.14", default-features = false, features = ["full", "std", "arch_x86"] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+strip = true

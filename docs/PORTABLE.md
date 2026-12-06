@@ -82,6 +82,39 @@ Options de compilation : `-O2 -fwrapv -fno-strict-aliasing`. Le C traduit suppos
 
 ---
 
+## Traducteur en Rust : `recomp/` (`dtr-recomp`)
+
+Portage fidèle de `tools/recomp.py` et `tools/le.py` : une bibliothèque (`dtr_recomp`, pour le launcher plus tard)
+et un exécutable aux mêmes arguments que le script Python.
+
+```sh
+cd recomp && cargo build --release
+recomp/target/release/dtr-recomp CHEMIN/TUCKER.EXE build/gen_tucker tucker F fr
+recomp/target/release/dtr-recomp CHEMIN/INTRO.EXE  build/gen_intro  intro  I fr
+make gen RECOMP=recomp/target/release/dtr-recomp     # sous Linux, sans Python
+```
+
+- Désassembleur : la crate `capstone` 0.14 (MIT), avec `capstone-sys` 0.18 qui embarque **capstone 5.0.6**
+  (BSD-3), la version du module Python. Seule l'architecture x86 est compilée. Autres dépendances, pour la
+  compilation seulement : `cc`, `find-msvc-tools`, `shlex`, `static_assertions` (MIT ou Apache-2.0). Il faut un
+  compilateur C au moment de `cargo build` (MSVC sous Windows, gcc ou clang sous Linux), mais pas chez le joueur.
+- Exécutable : 2,7 Mo, sans dépendance.
+- Le dossier `runtime/` (listes de remplacements et d'attentes, `cpu.h`) est lu dans `./runtime`, ou via
+  `--runtime DOSSIER`.
+
+**Résultat.** C produit identique à `recomp.py` pour les 5 versions (fr, en, de, es, pl), TUCKER.EXE et INTRO.EXE,
+rapports compris. Il n'y a que deux différences : la ligne d'en-tête de `recomp_<module>.h`, qui nomme les deux
+traducteurs, et les fins de ligne (LF partout, alors que Python écrit CRLF sous Windows). Le jeu compilé avec ce C
+donne les 191 mêmes fichiers d'essai que la référence MSVC.
+
+| | `recomp.py` | `dtr-recomp` |
+|---|---|---|
+| TUCKER + INTRO (fr) | 2,0 s | 0,3 s |
+
+Toute évolution du traducteur doit se faire dans les deux tant que `recomp.py` sert à `build.bat`.
+
+---
+
 ## Choix
 
 | Sujet | Choix | Raison |
@@ -95,7 +128,11 @@ Options de compilation : `-O2 -fwrapv -fno-strict-aliasing`. Le C traduit suppos
 
 ## Reste à faire
 
-- [ ] Traducteur en Rust (`capstone`), C produit identique à `recomp.py` sur les 5 versions
+- [x] Traducteur en Rust (`capstone`), C produit identique à `recomp.py` sur les 5 versions
+- [ ] Reconnaissance de la version (`tools/version.py`) sans Python : le launcher l'a déjà (`version.rs`) ; à
+      mettre dans `dtr-recomp` ou dans le Makefile
+- [ ] Le launcher appelle `dtr_recomp` au lieu de Python (et `build.bat` aussi, quand le launcher n'est pas là)
+- [ ] `tools/hd_export.py` (création du pack HD) dépend encore de Python
 - [ ] `zig cc` sous Windows : comparaison des images, temps de compilation
 - [ ] SDL2 livrée avec la release
 - [ ] Casse des noms de fichiers sous Linux : `dos.c` cherche les noms en MAJUSCULES. Ça marche sur `/mnt/…` (WSL)

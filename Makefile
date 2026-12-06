@@ -3,12 +3,14 @@
 #   make                  compile sans régénérer (C déjà généré dans $(B)/gen_*)
 #   make VER=en           autre version du jeu (fr, en, de, es, pl) : sortie dans build_en/…
 #   make CC=clang         autre compilateur (gcc par défaut ; zig cc à venir, voir docs/PORTABLE.md)
+#   make gen RECOMP=recomp/target/release/dtr-recomp   traducteur Rust (cargo build --release dans recomp/), sans Python
 # Sortie : $(B)/tucker (SDL2 + OpenGL) et $(B)/tucker_headless (sans affichage, pour les essais).
 # Dépendances : un compilateur C99, SDL2 (pkg-config sdl2), OpenGL (libGL).
 
 VER ?= fr
 CD ?= ../extracted/iso/TUCKER
 PYTHON ?= python3
+RECOMP ?= $(PYTHON) -I tools/recomp.py
 PKG_CONFIG ?= pkg-config
 
 # jeu d'adresses : la version polonaise a le code de l'espagnole
@@ -55,8 +57,8 @@ $(O)/gen_%.o: $(B)/gen_%.c
 	$(CC) $(CFLAGS) -c -o $@ $<
 
 gen:
-	$(PYTHON) -I tools/recomp.py "$(CD)/TUCKER.EXE" $(B)/gen_tucker tucker F $(ADDR)
-	$(PYTHON) -I tools/recomp.py "$(CD)/INTRO.EXE" $(B)/gen_intro intro I $(ADDR)
+	$(RECOMP) "$(CD)/TUCKER.EXE" $(B)/gen_tucker tucker F $(ADDR)
+	$(RECOMP) "$(CD)/INTRO.EXE" $(B)/gen_intro intro I $(ADDR)
 	$(MAKE) all
 
 clean:

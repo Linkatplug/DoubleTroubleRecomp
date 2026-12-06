@@ -42,8 +42,9 @@ mods/
 # Dépendances tierces téléchargées (SDL2, etc.)
 third_party/
 
-# Rust (launcher)
+# Rust (launcher, traducteur)
 launcher/target/
+recomp/target/
 
 # Python
 __pycache__/
