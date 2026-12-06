@@ -600,7 +600,7 @@ Feuille de route : [ROADMAP.md](ROADMAP.md).
 |---|---|
 | **« Jeu introuvable »** | Le dossier choisi doit contenir `TUCKER.EXE` et `INTRO.EXE`, ou un sous-dossier `TUCKER` qui les contient. Une archive `.zip`, `.rar` ou `.7z` se décompresse d'abord. |
 | **« Windows a protégé votre ordinateur »** | Le launcher n'est pas signé : **Informations complémentaires**, puis **Exécuter quand même**. |
-| **« VCRUNTIME140.dll introuvable »** (Windows) | Le launcher et le traducteur ont besoin du runtime Visual C++, présent sur la plupart des PC mais pas tous. Installez le [Visual C++ Redistributable x64](https://aka.ms/vs/17/release/vc_redist.x64.exe) de Microsoft, puis relancez. (Correction prévue : ne plus en dépendre.) |
+| **« VCRUNTIME140.dll introuvable »** (Windows, jusqu'à la version `v0.2.0-test.3`) | Le launcher et le traducteur de ces versions ont besoin du runtime Visual C++, présent sur la plupart des PC mais pas tous. Installez le [Visual C++ Redistributable x64](https://aka.ms/vs/17/release/vc_redist.x64.exe) de Microsoft, puis relancez, ou prenez une version plus récente, qui n'en dépend plus. |
 | **Prérequis en rouge (zig, traducteur ou SDL2)** | L'archive n'a pas été décompressée en entier, ou un antivirus a retiré un fichier. Décompressez de nouveau tout le zip, ailleurs que dans OneDrive. |
 | **La compilation échoue** | Ouvrez le **Journal**, puis **Copier**, et joignez le texte à votre signalement (sans launcher : `build\compilation_<version>.log` ; sous Linux : `~/.local/share/DoubleTroubleRecomp/compilation.log`). **Générer et compiler** repart de zéro. |
 | **La première compilation est longue** | C'est normal : environ une minute, une seule fois. Les suivantes prennent quelques secondes. |

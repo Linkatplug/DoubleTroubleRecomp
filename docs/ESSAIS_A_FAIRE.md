@@ -35,8 +35,9 @@ Légende : `[x]` vérifié · `[ ]` à essayer · `[~]` vérifié en partie ou s
       avait des outils de développement ou le runtime Visual C++ (voir la ligne suivante).
 - [ ] Un Windows **vraiment vierge**, sans le runtime Visual C++. `bin\dtr-recomp.exe` et le launcher (Rust, cible
       MSVC) importent `VCRUNTIME140.dll`, que Windows n'a pas toujours. Relevé de leurs imports, 2026-12-06 ;
-      `tucker.exe` (zig, mingw) et `SDL2.dll` n'en dépendent pas. S'il manque, la correction est de compiler ces
-      deux programmes avec `-C target-feature=+crt-static`.
+      `tucker.exe` (zig, mingw) et `SDL2.dll` n'en dépendent pas. **Corrigé après `v0.2.0-test.3`** :
+      `.cargo/config.toml` (`+crt-static`) dans `launcher/` et `recomp/` ; plus d'import de `VCRUNTIME140.dll` ni
+      d'`api-ms-win-crt-*`, contrôle ajouté dans `release.yml`. Reste à essayer sur un Windows vierge.
 - [x] Le launcher du zip **sans** Python ni MSVC : voir la section « Launcher » ci-dessous.
 - [ ] Version polonaise (PL) de bout en bout sous Windows avec zig.
 
