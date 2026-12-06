@@ -31,8 +31,10 @@ jamais modifier les originaux.
 - [x] Guide complet en 5 langues, wiki
 - [x] Première Release (v0.1.0) avec le launcher déjà compilé, construite par GitHub Actions
 - [x] Sprites HD : personnages, objets, curseur (`tools/hd_export.py --planches --sprites`)
-- [x] Compilation sans rien installer : traducteur en Rust et compilateur zig livrés ; le launcher
-      Windows s'en sert (versions de test `v0.2.0-test`)
+- [x] Compilation sans rien installer : traducteur en Rust et compilateur zig livrés ; le launcher s'en
+      sert (`v0.2.0`)
+- [x] Version visible : launcher (barre de titre), jeu (titre de la fenêtre), jeu compilé (launcher)
+- [x] Messages hors launcher (`DoubleTroubleRecomp.bat`, AppImage) en 5 langues, `--langue`
 - [x] Linux PC, Steam Deck et Linux ARM 64 bits : AppImage, OpenGL ES 3.0, manette *(en test)*
 - [ ] Cinématiques : son en flux de l'intro, séquences *(en cours)*
 - [ ] Partie complète de bout en bout, sans plantage
@@ -149,9 +151,9 @@ C'est un jeu de 1996 : il ne doit mettre à genoux aucune machine, ni Windows, n
 - [x] RAM : objectif < 256 Mo pour le jeu, même avec un pack HD (charger les décors HD à la demande,
       libérer ceux des lieux quittés)
 - [x] Linux : `Makefile` (gcc) et `build_zig.sh` (zig, sans `make` ni paquets de développement)
-- [ ] Launcher sous Linux : dialogues de fichiers natifs, montage de l'ISO (`udisksctl`), ouverture des
-      dossiers (`xdg-open`), réglages dans `~/.config`. En attendant, l'AppImage demande le dossier du
-      jeu, compile et lance, sans launcher
+- [x] Launcher sous Linux : dialogues de fichiers (zenity, kdialog), montage de l'ISO (`udisksctl`),
+      ouverture des dossiers (`xdg-open`), réglages dans `~/.config` ; l'AppImage l'ouvre, lié avec la glibc
+      2.28 *(en test ; pas encore de musique sous Linux)*
 - [x] Steam Deck : plein écran 1280×800 et filtre « lissé » par défaut, manette (voir section 3) ;
       clavier de Steam (Steam + X) pour nommer les sauvegardes, pas de clavier dans le jeu. Reste à
       essayer sur un vrai Deck

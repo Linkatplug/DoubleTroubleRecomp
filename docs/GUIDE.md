@@ -13,8 +13,8 @@ compilateur, le traducteur et SDL2 sont fournis avec le jeu. Comptez quelques mi
 | Étape | Windows | Linux, Steam Deck, Raspberry Pi |
 |:---:|---|---|
 | **1** | Télécharger `DoubleTroubleRecomp-<version>.zip` et le décompresser | Télécharger l'AppImage (`x86_64` ou `aarch64`) et la rendre exécutable |
-| **2** | Ouvrir `DoubleTroubleLauncher.exe`, choisir le dossier du jeu | Ouvrir l'AppImage, choisir le dossier du jeu |
-| **3** | **Générer et compiler** (environ 1 min la première fois), puis **JOUER** | Le jeu se compile (environ 1 min), puis démarre tout seul |
+| **2** | Ouvrir `DoubleTroubleLauncher.exe`, choisir le dossier du jeu | Ouvrir l'AppImage : le launcher s'ouvre, choisir le dossier du jeu |
+| **3** | **Générer et compiler** (environ 1 min la première fois), puis **JOUER** | **Générer et compiler** (environ 1 min la première fois), puis **JOUER** |
 
 Détails : [section 3](#3-récupérer-le-projet) pour choisir le fichier, [section 4](#4-windows--le-launcher)
 pour Windows, [section 6](#6-linux-pc) pour Linux.
@@ -90,21 +90,19 @@ votre machine :
 
 Sous Linux, `uname -m` dit laquelle prendre : `x86_64` ou `aarch64`.
 
-> 🧪 **Version de test ou version stable ?** Ce guide décrit les **versions de test `v0.2.0-test`**
-> (« pré-version » sur la page), les plus récentes : rien à installer, Linux, Steam Deck et ARM. Leur
-> page dit ce qui a été essayé et ce qui ne l'est pas encore.
->
-> La **version stable `v0.1.0`** (« Latest ») ne fonctionne que sous Windows et demande d'installer
-> trois outils avant de compiler le jeu : les **Visual Studio Build Tools 2022** (charge de travail
-> « Développement Desktop en C++ »), **Python 3.12** (case « Add python.exe to PATH » cochée) et le
-> module `capstone` (bouton **Installer (pip)** dans son launcher). Le reste de ce guide vaut pour elle
-> aussi, sauf les sections Linux, Steam Deck et ARM.
+Ce guide décrit la **version `v0.2.0`** et les suivantes. Les versions « pré-version » (`…-test…`) servent à
+essayer les nouveautés avant leur sortie : leur page dit ce qui a été essayé et ce qui ne l'est pas encore.
+
+> 📜 **Ancienne version `v0.1.0`** : elle ne fonctionnait que sous Windows et demandait d'installer les
+> **Visual Studio Build Tools 2022**, **Python 3.12** et le module `capstone`. Depuis la `v0.2.0`, plus
+> rien de tout cela : prenez la dernière version.
 
 **Windows** : décompressez le zip **ailleurs que dans OneDrive** (par exemple `C:\Jeux`) : la
 compilation dans un dossier synchronisé est lente. Gardez tout le contenu de l'archive : le compilateur
 (`third_party\zig`), le traducteur (`bin\`) et SDL2 en font partie.
 
-**Linux** : l'AppImage est un fichier unique, à garder où vous voulez (par exemple `~/Jeux`).
+**Linux** : l'AppImage est un fichier unique, à garder où vous voulez (par exemple `~/Jeux`). L'archive
+`.tar.xz` contient la même chose en dossier.
 
 **Développeurs** : le code source se récupère avec Git, voir [section 14](#14-compiler-depuis-les-sources).
 Un projet récupéré par `git clone` peut aussi se mettre à jour depuis le launcher
@@ -115,6 +113,12 @@ Un projet récupéré par `git clone` peut aussi se mettre à jour depuis le lau
 Double-cliquez sur **`DoubleTroubleLauncher.exe`**, à la racine du dossier décompressé. Windows peut
 afficher « Windows a protégé votre ordinateur » : le fichier n'est pas signé. Cliquez sur **Informations
 complémentaires**, puis **Exécuter quand même**.
+
+Le même launcher existe **sous Linux** : l'AppImage l'ouvre ([section 6](#6-linux-pc)). Tout ce qui suit
+vaut pour les deux systèmes ; les différences sont dites en passant.
+
+La **version du launcher** s'affiche dans sa barre de titre (`launcher v0.2.0`), et celle du jeu compilé à
+côté de « Jeu compilé ». Le jeu affiche aussi la sienne dans le titre de sa fenêtre.
 
 Le launcher parle 5 langues : français, anglais, allemand, espagnol et polonais. La langue se
 choisit en haut à droite, dans le menu **Language** (avec drapeau). La musique du launcher suit la langue :
@@ -129,9 +133,11 @@ le jeu, qui ne peut pas encore être lancé :
 
 1. **Jeu original** : **Dossier…** (copie ou lecteur CD) ou **Image ISO…**. Le point vert « Jeu
    trouvé » confirme que `TUCKER.EXE` et `INTRO.EXE` sont là.
-2. **Prérequis** : **zig**, le **traducteur** et **SDL2** sont vérifiés. Ils sont fournis dans le zip :
-   les trois points sont verts tout de suite. Si l'un d'eux est rouge, l'archive n'a pas été décompressée
-   en entier : recommencez avec tout son contenu.
+2. **Prérequis** : **zig**, le **traducteur** et **SDL2** sont vérifiés (sous Linux, aussi **OpenGL**). Ils
+   sont fournis dans le zip et l'AppImage : les points sont verts tout de suite. Sous Windows, un point
+   rouge veut dire que l'archive n'a pas été décompressée en entier : recommencez avec tout son contenu.
+   Sous Linux, si SDL2 ou OpenGL manquent au système, le launcher affiche la commande d'installation, et
+   le bouton **Installer…** la lance après votre mot de passe.
    - *Facultatif : compiler avec MSVC (build.bat)* : pour les développeurs qui ont installé les Build
      Tools, Python et capstone. Le résultat est le même ; laissez la case décochée.
 3. **Compilation** :
@@ -192,7 +198,8 @@ Autres cartes de la page principale :
 - **Mises à jour** : version du projet, et lien vers les versions publiées ([section 17](#17-mettre-à-jour-désinstaller)).
 
 Le launcher enregistre ses propres choix (langue, dossier du jeu, options, taille de sa fenêtre)
-dans `%APPDATA%\DoubleTroubleRecomp\launcher.ini`.
+dans `%APPDATA%\DoubleTroubleRecomp\launcher.ini` (sous Linux : `~/.config/DoubleTroubleRecomp/launcher.ini`).
+Sous Linux, il n'a pas de musique pour le moment.
 
 ## 5. Windows sans launcher
 
@@ -204,7 +211,9 @@ Le zip contient aussi **`DoubleTroubleRecomp.bat`**, un lanceur sans interface :
 3. les fois suivantes, il lance le jeu directement, avec le même dossier.
 
 Il recompile tout seul quand la version du projet change. On peut aussi lui donner le dossier :
-`DoubleTroubleRecomp.bat C:\Jeux\TUCKER`, et `--recompiler` force une nouvelle compilation. Les
+`DoubleTroubleRecomp.bat C:\Jeux\TUCKER`, et `--recompiler` force une nouvelle compilation. Ses messages
+suivent la langue de Windows (français, anglais, allemand, espagnol, polonais ; anglais sinon) ;
+`--langue en` (ou `fr`, `de`, `es`, `pl`) la force et la retient, `--langue auto` revient à celle de Windows. Les
 sauvegardes sont les mêmes qu'avec le launcher (`saves\`, ou `saves_en\`… pour les autres versions). Le
 journal de compilation est dans `build\compilation_<version>.log`.
 
@@ -216,11 +225,16 @@ Les réglages se font alors en jeu, avec **F12** ([section 9](#9-en-jeu--clavier
 
 1. Rendez-la exécutable : clic droit → *Propriétés* → *Permissions* → « Autoriser l'exécution » (ou « Est
    exécutable »), ou dans un terminal `chmod +x DoubleTroubleRecomp-*.AppImage`.
-2. Ouvrez-la (double-clic). Une fenêtre demande le dossier `TUCKER`.
-3. La première fois, le jeu se compile (environ 1 min, une barre de progression s'affiche), puis il
-   démarre. Les fois suivantes, il démarre directement.
+2. Ouvrez-la (double-clic). **Le launcher s'ouvre** : c'est le même que sous Windows
+   ([section 4](#4-windows--le-launcher)). Choisissez le dossier `TUCKER` (**Dossier…**, ou tapez son chemin
+   dans la case), puis **Générer et compiler** (environ 1 min la première fois) et **JOUER**.
 
-Ce que fait l'AppImage avant de compiler :
+**Sans le launcher** (mode direct) : `--sans-launcher` (voir le tableau plus bas). L'AppImage demande alors
+le dossier `TUCKER` par une fenêtre, compile (barre de progression), puis lance le jeu ; les fois suivantes,
+elle le lance directement. C'est aussi ce qu'elle fait si le launcher ne peut pas s'ouvrir, ou dans un
+terminal sans écran. Les sauvegardes, le jeu compilé et les mods sont **les mêmes** avec ou sans launcher.
+
+Ce que fait l'AppImage avant tout :
 - elle vérifie que le système est en 64 bits et que le fichier correspond à la machine (`x86_64` ou
   `aarch64`), sinon elle dit lequel prendre ;
 - si **SDL2 ou OpenGL manquent**, elle propose de les installer, montre la commande (`apt`, `dnf`,
@@ -231,34 +245,35 @@ Options, depuis un terminal :
 
 | Commande | Effet |
 |---|---|
-| `./DoubleTroubleRecomp-…-x86_64.AppImage --cd /chemin/TUCKER` | donne le dossier du jeu (utile sans fenêtre de choix, c'est-à-dire sans zenity ni kdialog) |
-| `… --recompiler` | force une nouvelle compilation |
+| `./DoubleTroubleRecomp-…-x86_64.AppImage --sans-launcher` | mode direct : demande le dossier, compile, lance le jeu |
+| `… --cd /chemin/TUCKER` | mode direct, avec le dossier du jeu donné (utile sans zenity ni kdialog) |
+| `… --recompiler` | mode direct, en forçant une nouvelle compilation |
+| `… --langue en` | langue des messages de l'AppImage (`fr`, `en`, `de`, `es`, `pl`, ou `auto` : celle du système), retenue |
 | autres options | passées au jeu (`--plein`, `--filtre xbr`, `-v`… voir [SETTINGS.md](SETTINGS.md)) |
 
 Où sont les fichiers :
 
 | Quoi | Où |
 |---|---|
-| jeu compilé, sauvegardes (`saves/`, `saves_en/`…), dossier du jeu retenu (`cd.txt`), journaux (`compilation.log`, `jeu.log`) | `~/.local/share/DoubleTroubleRecomp` |
-| réglages (`settings.ini`), parties du menu F12, rapports de bug | `~/.config/DoubleTroubleRecomp` |
+| jeu compilé, sauvegardes (`saves/`, `saves_en/`…), mods et packs HD (`mods/`), dossier du jeu retenu (`cd.txt`), journaux (`compilation.log`, `jeu.log`, `launcher.log`) | `~/.local/share/DoubleTroubleRecomp` |
+| réglages (`settings.ini`, `launcher.ini`), parties du menu F12, rapports de bug | `~/.config/DoubleTroubleRecomp` |
 
 **Avec l'archive** (`…-Linux-x64.tar.xz`, en dossier, sans AppImage) : `tar -xJf
 DoubleTroubleRecomp-…-Linux-x64.tar.xz`, puis `./DoubleTroubleRecomp/DoubleTroubleRecomp.sh`. Il fait la
-même chose que l'AppImage.
-
-Il n'y a pas encore de launcher graphique sous Linux : les réglages se font en jeu avec **F12**, et le pack
-HD se crée pour le moment sous Windows ([section 11](#11-pack-hd-des-décors)).
+même chose que l'AppImage (launcher, mêmes options, mêmes dossiers).
 
 ## 7. Steam Deck
 
 1. Passez en **mode Bureau** (bouton Steam → *Alimentation* → *Passer au bureau*).
 2. Copiez sur le Deck l'AppImage **`x86_64`** et le dossier `TUCKER` du jeu (clé USB, carte SD, réseau).
 3. Clic droit sur l'AppImage → *Propriétés* → *Permissions* → cochez **« Est exécutable »**.
-4. Double-cliquez sur l'AppImage et choisissez le dossier `TUCKER`. Le jeu se compile (environ 1 min),
-   puis démarre.
+4. Double-cliquez sur l'AppImage : le launcher s'ouvre. Choisissez le dossier `TUCKER`, puis **Générer et
+   compiler** (environ 1 min) et **JOUER**. Le launcher se pilote au pavé tactile ou à l'écran tactile.
 5. Pour le **mode Jeu** : clic droit sur l'AppImage → **« Ajouter à Steam »**. Le jeu apparaît dans la
    bibliothèque, collection « Non-Steam ». Ouvrez-le d'abord une fois en mode Bureau : c'est là qu'on
    choisit le dossier et que le jeu se compile.
+6. En mode Jeu, le launcher ne se pilote pas à la manette : pour aller **directement au jeu**, ouvrez les
+   propriétés du raccourci dans Steam et mettez `--sans-launcher` dans **Options de lancement**.
 
 Sur le Deck, le jeu démarre **en plein écran (1280 × 800) avec le filtre « lissé »**, tant que vous ne
 changez pas ces réglages (F12). Il se joue entièrement à la manette ([section 9](#9-en-jeu--clavier-et-manette)) ;
@@ -282,8 +297,13 @@ Comme sur un PC Linux ([section 6](#6-linux-pc)), avec l'AppImage **`aarch64`** 
 - **Filtres** : « Net », « Lissé » et « CRT » sont fluides ; **xBR** marche, mais un peu lentement sur un
   Pi.
 
-> 🧪 Essayé sur un ClockworkPi (Raspberry Pi Compute Module 5, Raspberry Pi OS Bookworm). Le pack HD et
-> les autres modèles (Pi 4, Pi 5) ne sont pas encore essayés.
+- **Launcher** : l'AppImage l'ouvre comme sur un PC. S'il ne peut pas s'ouvrir, elle passe au mode direct
+  (dossier, compilation, jeu).
+- **Pack HD** : Upscayl n'existe pas pour ARM. Créez le pack sur un PC, puis copiez-le
+  ([Textures HD, par machine](TEXTURES.md#2-selon-votre-machine)).
+
+> 🧪 Le jeu est essayé sur un ClockworkPi (Raspberry Pi Compute Module 5, Raspberry Pi OS Bookworm). Le
+> launcher ARM, le pack HD et les autres modèles (Pi 4, Pi 5) ne sont pas encore essayés.
 
 ## 9. En jeu : clavier et manette
 
@@ -355,11 +375,12 @@ créées **sur votre PC à partir de votre copie** : rien n'est téléchargé ni
 > n'apparaissent pas. Il est conseillé de jouer avec un pack HD **en décochant « Personnages et
 > objets »** (dans le launcher, ou en jeu avec F12).
 
-> 🐍 **Créer un pack demande encore Python 3** ([python.org](https://www.python.org/downloads/),
-> case « Add python.exe to PATH » cochée), en plus d'Upscayl. Sans Python, les boutons **Créer le
-> pack** et **Exporter les images d'origine** sont grisés, avec une phrase qui l'explique. **Jouer avec
-> un pack déjà fait ne demande pas Python.** La création se fait depuis le launcher Windows ; sous Linux,
-> copiez un pack fait sous Windows (voir plus bas).
+> 🐍 **Créer un pack demande encore Python 3**, en plus d'Upscayl : sous Windows,
+> [python.org](https://www.python.org/downloads/) (case « Add python.exe to PATH » cochée) ; sous Linux,
+> `python3`, presque toujours déjà là. Sans Python, les boutons **Créer le pack** et **Exporter les images
+> d'origine** sont grisés, avec une phrase qui l'explique. **Jouer avec un pack déjà fait ne demande pas
+> Python.** Windows, Linux, Steam Deck, Raspberry Pi : comment faire sur chaque machine, dans
+> [Textures HD, par machine](TEXTURES.md#2-selon-votre-machine).
 
 <p align="center"><img src="images/launcher-fr-carte-mods.jpg" alt="Carte Mods et décors HD" width="900"></p>
 
@@ -402,9 +423,9 @@ cases de chaque mod :
 
 En ligne de commande : `python tools\hd_export.py C:\Jeux\TUCKER mods\hd_upscayl\hd --upscayl [MODELE]`.
 
-**Sous Linux et sur le Steam Deck**, copiez le dossier du pack (par exemple `mods\hd_upscayl`) dans le
-dossier `mods/` du projet, à côté de l'AppImage compilée : `~/.local/share/DoubleTroubleRecomp/mods/`.
-Le pack doit venir de la même version du jeu.
+**Sous Linux**, le dossier des mods est `~/.local/share/DoubleTroubleRecomp/mods/`. Un pack fait sur une
+autre machine s'y copie tel quel (le dossier entier, par exemple `hd_upscayl`), s'il vient de la même version
+du jeu.
 
 ### Avec l'outil de votre choix
 
@@ -566,8 +587,10 @@ Les options d'affichage ne valent que pour la session ; les réglages durables s
 `settings.ini` (liste complète dans [SETTINGS.md](SETTINGS.md)).
 
 **Le launcher** se compile avec Rust : `cargo build --release` dans `launcher\`, puis
-`launcher\target\release\DoubleTroubleLauncher.exe`. Il trouve tout seul zig, le traducteur et SDL2 dans
-le projet, et MSVC s'il est installé.
+`launcher\target\release\DoubleTroubleLauncher.exe` (sous Linux, `launcher/target/release/DoubleTroubleLauncher`).
+Il trouve tout seul zig, le traducteur et SDL2 dans le projet, et MSVC s'il est installé. Sous Linux, pour un
+launcher qui tourne aussi sur des systèmes plus anciens (glibc 2.28), liez-le avec zig :
+`CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER=$PWD/../tools/zig_linker.sh cargo build --release`.
 
 ## 15. Comment ça marche
 
@@ -600,12 +623,13 @@ Feuille de route : [ROADMAP.md](ROADMAP.md).
 |---|---|
 | **« Jeu introuvable »** | Le dossier choisi doit contenir `TUCKER.EXE` et `INTRO.EXE`, ou un sous-dossier `TUCKER` qui les contient. Une archive `.zip`, `.rar` ou `.7z` se décompresse d'abord. |
 | **« Windows a protégé votre ordinateur »** | Le launcher n'est pas signé : **Informations complémentaires**, puis **Exécuter quand même**. |
-| **« VCRUNTIME140.dll introuvable »** (Windows, jusqu'à la version `v0.2.0-test.3`) | Le launcher et le traducteur de ces versions ont besoin du runtime Visual C++, présent sur la plupart des PC mais pas tous. Installez le [Visual C++ Redistributable x64](https://aka.ms/vs/17/release/vc_redist.x64.exe) de Microsoft, puis relancez, ou prenez une version plus récente, qui n'en dépend plus. |
 | **Prérequis en rouge (zig, traducteur ou SDL2)** | L'archive n'a pas été décompressée en entier, ou un antivirus a retiré un fichier. Décompressez de nouveau tout le zip, ailleurs que dans OneDrive. |
 | **La compilation échoue** | Ouvrez le **Journal**, puis **Copier**, et joignez le texte à votre signalement (sans launcher : `build\compilation_<version>.log` ; sous Linux : `~/.local/share/DoubleTroubleRecomp/compilation.log`). **Générer et compiler** repart de zéro. |
 | **La première compilation est longue** | C'est normal : environ une minute, une seule fois. Les suivantes prennent quelques secondes. |
 | **Linux : l'AppImage ne s'ouvre pas** | Rendez-la exécutable ([section 6](#6-linux-pc)). « Erreur de format pour exec » : ce n'est pas le bon fichier pour la machine (`x86_64` ou `aarch64`, voir `uname -m`). |
-| **Linux : aucune fenêtre pour choisir le dossier** | Ni zenity ni kdialog ne sont installés : lancez l'AppImage dans un terminal avec `--cd /chemin/TUCKER`. |
+| **Linux : aucune fenêtre pour choisir le dossier** | Ni zenity ni kdialog ne sont installés : tapez le chemin du dossier dans la case du launcher, ou lancez l'AppImage dans un terminal avec `--cd /chemin/TUCKER`. |
+| **Linux : le launcher ne s'ouvre pas** | L'AppImage passe alors au mode direct et lance le jeu. La cause est dans `~/.local/share/DoubleTroubleRecomp/launcher.log`. `--sans-launcher` évite d'essayer. |
+| **Messages de l'AppImage ou du `.bat` dans une autre langue** | Ils suivent la langue du système. `--langue fr` (ou `en`, `de`, `es`, `pl`) la change et la retient. |
 | **Linux : SDL2 ou OpenGL manquent** | Acceptez l'installation proposée par l'AppImage, ou lancez vous-même la commande qu'elle affiche. |
 | **« Ni OpenGL 3.3 ni OpenGL ES 3.0 »** | La carte graphique ou son pilote est trop ancien. Mettez à jour le pilote ; sous Linux, installez les pilotes Mesa de votre distribution. |
 | **Pas de son** | Cochez **Son** dans le launcher (option `--son`) et vérifiez les volumes (F12). |
@@ -615,7 +639,7 @@ Feuille de route : [ROADMAP.md](ROADMAP.md).
 | **« Créer le pack » est grisé** | Il faut Python 3 ([section 11](#11-pack-hd-des-décors)) et Upscayl, et un jeu trouvé. |
 | **Image trop petite / trop grande** | Résolution de la fenêtre dans le launcher ou F12, ou plein écran (F11). |
 | **Réglages bizarres** | Supprimez `settings.ini` (`%APPDATA%\DoubleTroubleRecomp\`, sous Linux `~/.config/DoubleTroubleRecomp/`) : le jeu repart des valeurs par défaut. |
-| **Version stable v0.1.0 : Python ou MSVC introuvable** | Installez Python 3.12 en cochant « Add python.exe to PATH » (ou désactivez les alias `python.exe` dans *Paramètres → Applications → Paramètres d'applications avancés → Alias d'exécution d'application*), et les Build Tools 2022 avec « Développement Desktop en C++ ». Ou passez à la version de test, qui n'en a pas besoin. |
+| **Ancienne version v0.1.0 : Python ou MSVC introuvable** | Passez à la dernière version, qui n'en a pas besoin. |
 
 Pour signaler un problème : en jeu, **F12 → Signaler un bug**. Choisissez le type de bug, ajoutez un
 commentaire si vous voulez, puis **Écrire le rapport**. Le jeu crée un dossier avec une capture, la

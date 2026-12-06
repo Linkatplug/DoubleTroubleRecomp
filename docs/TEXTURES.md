@@ -13,6 +13,7 @@ votre copie du jeu** : rien n'est téléchargé ni distribué par le projet.
 
 | Je veux… | Chemin | Temps |
 |---|---|---|
+| Savoir quoi faire sur ma machine (Windows, Linux, Steam Deck, Raspberry Pi) | [2. Selon votre machine](#2-selon-votre-machine) | 2 min |
 | Un pack HD tout de suite, sans rien régler | [A. Tout automatique (launcher + Upscayl)](#a-tout-automatique-launcher--upscayl) | 5 min |
 | Choisir moi-même l'outil ou les réglages d'Upscayl | [B. Exporter](#b-exporter-les-décors-dorigine) puis [C. Upscayl à la main](#c-agrandir-avec-upscayl-à-la-main) | 15 min |
 | Utiliser une autre IA (chaiNNer, waifu2x, Topaz…) | [B](#b-exporter-les-décors-dorigine) puis [D. Autre outil](#d-agrandir-avec-un-autre-outil) | variable |
@@ -23,6 +24,7 @@ Sommaire :
 
 - [0. Ce qu'on peut remplacer (et ce qu'on ne peut pas encore)](#0-ce-quon-peut-remplacer-et-ce-quon-ne-peut-pas-encore)
 - [1. Installer Upscayl](#1-installer-upscayl)
+- [2. Selon votre machine](#2-selon-votre-machine)
 - [A. Tout automatique (launcher + Upscayl)](#a-tout-automatique-launcher--upscayl)
 - [B. Exporter les décors d'origine](#b-exporter-les-décors-dorigine)
 - [C. Agrandir avec Upscayl à la main](#c-agrandir-avec-upscayl-à-la-main)
@@ -63,6 +65,11 @@ par-dessus. C'est pour ça que **l'image HD doit garder exactement le même cadr
 IA (Real-ESRGAN). Le launcher s'en sert pour créer un pack HD en un clic. Il n'est **pas** fourni avec
 le projet : installez-le vous-même.
 
+Créer un pack demande aussi **Python 3** (le launcher lance `tools/hd_export.py`) : sous Windows,
+[python.org](https://www.python.org/downloads/), case « Add python.exe to PATH » cochée ; sous Linux,
+`python3`, presque toujours déjà installé. Sans Python, les boutons de création et d'export sont grisés.
+**Jouer avec un pack déjà fait ne demande ni Upscayl ni Python.**
+
 **Il faut :** une carte graphique compatible **Vulkan** (NVIDIA, AMD ou Intel des dix dernières
 années, pilotes à jour) et environ 500 Mo d'espace disque.
 
@@ -91,24 +98,78 @@ Le fichier recherché est `resources\bin\upscayl-bin.exe` dans ce dossier.
 > (Démarrer → « variables d'environnement » → Variables utilisateur → Nouvelle), puis redémarrez le
 > launcher.
 
-### Linux et Steam Deck
+### Linux (PC)
 
-Le jeu tourne sous Linux (AppImage), mais il n'y a pas encore de launcher : la création **automatique**
-du pack (section A) se fait depuis le launcher Windows. Sous Linux, deux possibilités :
-- créer le pack sous Windows, puis copier son dossier (par exemple `hd_upscayl`) dans
-  `~/.local/share/DoubleTroubleRecomp/mods/` ;
-- ou suivre les étapes B à F avec Upscayl pour Linux (AppImage, `.deb` ou Flathub), et déposer les images
-  dans `~/.local/share/DoubleTroubleRecomp/mods/<nom>/hd/`.
+Upscayl existe pour Linux en `.deb`, en AppImage et sur Flathub. Le launcher (ouvert par l'AppImage du jeu)
+et `tools/hd_export.py` le cherchent ici, dans l'ordre :
 
-Le pack doit venir de la même version du jeu (section « Un pack par version » du guide).
+| Emplacement | Quand |
+|---|---|
+| variable d'environnement `UPSCAYL_BIN` | chemin complet de `upscayl-bin` |
+| `/opt/Upscayl/resources/bin/upscayl-bin` | paquet `.deb` d'Upscayl (Debian, Ubuntu, Mint…) : **le plus simple** |
+| `upscayl-bin` dans le `PATH` | installé ou lié à la main (`~/.local/bin`, `/usr/local/bin`…) |
+
+**AppImage ou Flatpak d'Upscayl** : leur `upscayl-bin` est enfermé dedans. Pour l'AppImage, extrayez-la une
+fois, puis donnez le chemin au jeu :
+
+```sh
+./Upscayl-*-linux.AppImage --appimage-extract            # crée squashfs-root/
+UPSCAYL_BIN="$PWD/squashfs-root/resources/bin/upscayl-bin" ./DoubleTroubleRecomp-*-x86_64.AppImage
+```
+
+(La variable doit être donnée à chaque lancement : faites-en un petit script, ou installez plutôt le `.deb`.)
+
+### Steam Deck
+
+Le Deck a une carte graphique Vulkan : Upscayl y marche, en **mode Bureau**. SteamOS n'installe pas de `.deb` :
+prenez l'**AppImage d'Upscayl** et suivez la méthode ci-dessus (extraction, puis `UPSCAYL_BIN`), dans la
+Konsole. **Pas encore essayé sur un vrai Deck.** Le plus simple reste de créer le pack sur un PC et de le
+copier ([section 2](#2-selon-votre-machine)).
+
+### Raspberry Pi, ClockworkPi (ARM)
+
+Upscayl n'existe pas pour ARM. Créez le pack sur un PC (Windows ou Linux) et copiez-le, ou utilisez
+l'agrandissement **Scale2x** intégré, sans IA ni carte graphique (ci-dessous).
 
 ### Sans carte graphique compatible
 
 Upscayl ne marchera pas, mais vous pouvez :
 
-- utiliser l'agrandissement **Scale2x** intégré, sans IA (image n°2 en haut de la page) :
-  `python tools\hd_export.py CHEMIN_DU_JEU mods\scale2x\hd --echelle 4` ;
+- utiliser l'agrandissement **Scale2x** intégré, sans IA (image n°2 en haut de la page), en Python seul :
+  `python tools\hd_export.py CHEMIN_DU_JEU mods\scale2x\hd --echelle 4` (sous Linux :
+  `python3 tools/hd_export.py CHEMIN_DU_JEU ~/.local/share/DoubleTroubleRecomp/mods/scale2x/hd --echelle 4`) ;
 - agrandir avec un autre outil (section D) ou un service en ligne, en respectant les règles.
+
+---
+
+## 2. Selon votre machine
+
+| Machine | Créer le pack | Où vont les mods |
+|---|---|---|
+| **Windows** | Launcher + Upscayl + Python : [A](#a-tout-automatique-launcher--upscayl) (automatique) ou [B à F](#b-exporter-les-décors-dorigine) (outil au choix) | `mods\` dans le dossier du jeu décompressé |
+| **Linux PC** | Pareil : l'AppImage ouvre le même launcher ; Upscayl pour Linux ([section 1](#linux-pc)) et `python3` | `~/.local/share/DoubleTroubleRecomp/mods/` |
+| **Steam Deck** | En mode Bureau, comme sur un PC Linux ([section 1](#steam-deck), pas encore essayé) ; ou sur un PC, puis copie | `~/.local/share/DoubleTroubleRecomp/mods/` |
+| **Raspberry Pi, ClockworkPi** | Sur un PC, puis copie ; ou Scale2x sans IA, en ligne de commande | `~/.local/share/DoubleTroubleRecomp/mods/` |
+
+**Copier un pack d'une machine à l'autre.** Un pack est un dossier : copiez-le **en entier** (par exemple
+`hd_upscayl`, avec son `mod.ini` et son dossier `hd`) dans le dossier des mods de l'autre machine (clé USB,
+réseau, carte SD), puis **Actualiser** dans le launcher. Il doit venir de la **même version du jeu** : un
+pack de la version française ne sert qu'à la version française. Sous Linux, le dossier `~/.local` est caché
+: dans le gestionnaire de fichiers, **Ctrl+H** l'affiche.
+
+**Sans launcher**, tout se fait en ligne de commande avec `tools/hd_export.py` (Python 3), dans le dossier
+du jeu décompressé (Windows), dans l'archive `.tar.xz`, ou dans `~/.local/share/DoubleTroubleRecomp/` (Linux,
+une fois que l'AppImage a ouvert le launcher) :
+
+| But | Windows | Linux, Steam Deck, Raspberry Pi |
+|---|---|---|
+| Pack automatique (Upscayl) | `python tools\hd_export.py C:\Jeux\TUCKER mods\hd_upscayl\hd --upscayl digital-art-4x` | `python3 tools/hd_export.py ~/Jeux/TUCKER ~/.local/share/DoubleTroubleRecomp/mods/hd_upscayl/hd --upscayl digital-art-4x` |
+| Exporter les images d'origine | `python tools\hd_export.py C:\Jeux\TUCKER mods\_decors_originaux` | `python3 tools/hd_export.py ~/Jeux/TUCKER ~/.local/share/DoubleTroubleRecomp/mods/_decors_originaux` |
+| Scale2x, sans IA | `python tools\hd_export.py C:\Jeux\TUCKER mods\scale2x\hd --echelle 4` | `python3 tools/hd_export.py ~/Jeux/TUCKER ~/.local/share/DoubleTroubleRecomp/mods/scale2x/hd --echelle 4` |
+
+Ajoutez `--sans-decors --planches --sprites` pour les personnages et objets ([section I](#i-personnages-et-objets-hd-sprites),
+il faut aussi `numpy`). Le jeu sans launcher prend les mods dans ce même dossier, et le pack se règle en jeu
+avec **F12** (onglet Affichage) et **F10**.
 
 ---
 
@@ -142,11 +203,14 @@ Upscayl ne marchera pas, mais vous pouvez :
 Vous pouvez créer plusieurs packs et passer de l'un à l'autre avec leur case dans la liste des mods
 (un seul coché à la fois, sinon c'est le dernier par ordre alphabétique qui s'affiche).
 
-En ligne de commande, c'est la même chose :
+Sans launcher, en ligne de commande, c'est la même chose :
 
 ```
 python tools\hd_export.py "C:\Jeux\TUCKER" mods\hd_upscayl\hd --upscayl digital-art-4x
+python3 tools/hd_export.py ~/Jeux/TUCKER ~/.local/share/DoubleTroubleRecomp/mods/hd_upscayl/hd --upscayl digital-art-4x
 ```
+
+(la première ligne sous Windows, la seconde sous Linux.)
 
 ---
 
@@ -154,15 +218,19 @@ python tools\hd_export.py "C:\Jeux\TUCKER" mods\hd_upscayl\hd --upscayl digital-
 
 Pour travailler avec votre propre outil, il faut d'abord les décors d'origine en PNG.
 
-**Avec le launcher :** carte **Mods et décors HD** → **Exporter les images d'origine**. Les 122
+**Avec le launcher** (Windows ou Linux) : carte **Mods et décors HD** → **Exporter les images d'origine**. Les 122
 décors et les 24 images de cinématique arrivent dans `mods\_decors_originaux\`, puis les personnages et objets dans ses sous-dossiers
 `SHEETS\` et `SPRITES\` (2 à 3 minutes, voir la section I) ; le dossier s'ouvre tout seul à la fin.
 
-**En ligne de commande :**
+**Sans launcher**, en ligne de commande :
 
 ```
 python tools\hd_export.py "C:\Jeux\TUCKER" mods\_decors_originaux
+python3 tools/hd_export.py ~/Jeux/TUCKER ~/.local/share/DoubleTroubleRecomp/mods/_decors_originaux
 ```
+
+(Windows, puis Linux.) Ajoutez `--sans-decors --planches --sprites` pour les personnages et objets (il faut
+`numpy`).
 
 Ce que vous obtenez :
 
@@ -202,6 +270,12 @@ terminal** (PowerShell), puis :
 
 ```powershell
 Get-ChildItem *.png | Rename-Item -NewName { $_.Name -replace '_upscayl.*\.png$', '.png' }
+```
+
+Sous Linux, dans un terminal ouvert dans ce dossier :
+
+```sh
+for f in *_upscayl*.png; do mv "$f" "${f%%_upscayl*}.png"; done
 ```
 
 Vérifiez ensuite qu'il ne reste que des noms du type `LOC01.png`, `LOC03A.png`…
@@ -277,11 +351,20 @@ mods\
       …
 ```
 
-**Avec le launcher :** carte **Mods et décors HD** → tapez un nom dans « Nom du mod » → **Nouveau
-mod**. Le dossier `mods\<nom>\hd\` et son `mod.ini` sont créés, et le dossier `hd` s'ouvre. Déposez-y
-vos images, puis **Actualiser** : le mod apparaît avec le nombre d'images HD trouvées.
+**Avec le launcher** (Windows ou Linux) : carte **Mods et décors HD** → tapez un nom dans « Nom du mod » →
+**Nouveau mod**. Le dossier `mods\<nom>\hd\` et son `mod.ini` sont créés, et le dossier `hd` s'ouvre.
+Déposez-y vos images, puis **Actualiser** : le mod apparaît avec le nombre d'images HD trouvées.
 
-**À la main :** créez les dossiers comme ci-dessus. `mod.ini` est facultatif :
+**Sans launcher**, à la main : créez les dossiers comme ci-dessus, dans le dossier des mods de votre machine
+([section 2](#2-selon-votre-machine)). Sous Linux, par exemple :
+
+```sh
+mkdir -p ~/.local/share/DoubleTroubleRecomp/mods/mon_pack/hd
+cp ~/mes_images/*.png ~/.local/share/DoubleTroubleRecomp/mods/mon_pack/hd/
+```
+
+Sous Windows, dans l'Explorateur : `mods` → nouveau dossier `mon_pack` → nouveau dossier `hd` dedans.
+`mod.ini` est facultatif :
 
 ```ini
 [mod]
@@ -394,7 +477,9 @@ que ceux des décors, parce que la planche d'objets a sa propre palette.
 
 | Problème | Solution |
 |---|---|
-| Le launcher affiche « Upscayl n'est pas installé » alors qu'il l'est | Cliquez **Actualiser**. Sinon Upscayl est à un emplacement non standard : variable `UPSCAYL_BIN` ([section 1](#1-installer-upscayl)). |
+| Le launcher affiche « Upscayl n'est pas installé » alors qu'il l'est | Cliquez **Actualiser**. Sinon Upscayl est à un emplacement non standard : variable `UPSCAYL_BIN` ([section 1](#1-installer-upscayl)). Sous Linux, l'AppImage et le Flatpak d'Upscayl ne sont pas trouvés seuls : `.deb`, ou `UPSCAYL_BIN` ([Linux](#linux-pc)). |
+| « Créer le pack » et « Exporter » sont grisés | Il faut Python 3 (Windows : python.org ; Linux : `python3`) et un jeu trouvé. |
+| Un pack copié depuis une autre machine n'apparaît pas | Dossier entier copié dans le bon dossier des mods ([section 2](#2-selon-votre-machine)) ; **Actualiser** ; même version du jeu (le launcher grise un pack d'une autre version). |
 | Écrans noirs ou qui clignotent pendant la création du pack, voire PC figé | Le pilote de la carte graphique a décroché sous la charge d'Upscayl. Fermez les jeux et applis 3D, mettez à jour le pilote, puis reprenez avec **Réparer** (ci-dessous) ; l'export s'arrête de lui-même après trois échecs de suite. Sur un petit PC, choisissez `upscayl-lite-4x`. |
 | Des images manquent après un plantage ou un export interrompu | Les images ratées sont retirées du pack (le jeu garde l'original). Bouton **Réparer** sur la ligne du pack, ou : `python tools\hd_export.py "C:\Jeux\TUCKER" mods\hd_upscayl\hd --reparer --upscayl <modèle du pack>`. |
 | Le pack se crée mais reste vide / erreur Vulkan dans le journal | Mettez à jour le pilote de la carte graphique ; ouvrez Upscayl seul pour vérifier qu'il fonctionne. Sur un PC portable à deux cartes, choisissez la carte dédiée dans les réglages d'Upscayl. |

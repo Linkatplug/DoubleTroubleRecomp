@@ -17,16 +17,17 @@ sans jamais modifier ni redistribuer les fichiers originaux. **Windows, Linux, S
 ## Télécharger
 
 Tout se trouve sur la page des [versions publiées](https://github.com/Linkatplug/DoubleTroubleRecomp/releases).
+**Rien à installer** : le compilateur (zig), le traducteur et SDL2 sont fournis, et le launcher est dedans.
 
-| | Version de test **v0.2.0-test** (la plus récente) | Version stable **v0.1.0** |
-|---|---|---|
-| **Windows 64 bits** | `DoubleTroubleRecomp-<version>.zip` : **rien à installer**. Le compilateur (zig), le traducteur et SDL2 sont fournis. | zip avec le launcher, mais **Python, capstone et les Build Tools** (Visual Studio) sont à installer |
-| **Linux PC, Steam Deck** | `…-x86_64.AppImage` (ou `…-Linux-x64.tar.xz`) | — |
-| **Linux ARM 64 bits** (Raspberry Pi, ClockworkPi) | `…-aarch64.AppImage` (ou `…-Linux-arm64.tar.xz`) | — |
+| Machine | Release **v0.2.0** |
+|---|---|
+| **Windows 64 bits** | `DoubleTroubleRecomp-v0.2.0.zip` : décompresser, puis ouvrir `DoubleTroubleLauncher.exe` |
+| **Linux PC, Steam Deck** | `DoubleTroubleRecomp-v0.2.0-x86_64.AppImage` (ou `…-Linux-x64.tar.xz`, en dossier) : elle ouvre le launcher |
+| **Linux ARM 64 bits** (Raspberry Pi, ClockworkPi) | `DoubleTroubleRecomp-v0.2.0-aarch64.AppImage` (ou `…-Linux-arm64.tar.xz`) |
 
-Dans tous les cas, le jeu est **traduit et compilé chez vous, à partir de votre copie**, en une minute
-environ, la première fois seulement. Les versions de test n'ont pas été essayées sur toutes les machines :
-leur page dit ce qui est vérifié et ce qui ne l'est pas encore.
+Le jeu est **traduit et compilé chez vous, à partir de votre copie**, en une minute environ, la première fois
+seulement. Les « pré-versions » (`…-test…`) servent à essayer les nouveautés avant leur sortie. L'ancienne
+`v0.1.0` demandait d'installer Python, capstone et les Build Tools : ce n'est plus le cas.
 
 > ⚠️ **Pour le moment : décors HD oui, sprites HD non.** Les décors HD rendent bien, mais les
 > personnages et objets HD (sprites) sont encore bogués : images coupées, certains personnages
@@ -63,9 +64,10 @@ dépannage.
 | Sprites HD : personnages, objets, curseur | ✅ expérimental |
 | Versions du jeu : française, anglaise (US), allemande, espagnole, polonaise | ✅ FR ; autres en test |
 | Sous-titres (F2) dans les versions EN, DE, ES, PL | ✅ |
-| Compilation sans rien installer : traducteur en Rust, compilateur zig fourni | ✅ en test |
-| Launcher Windows : compilation, sauvegardes par version, mods, mises à jour | ✅ |
-| Linux PC et Linux ARM 64 bits (AppImage) | ✅ en test |
+| Compilation sans rien installer : traducteur en Rust, compilateur zig fourni | ✅ |
+| Launcher Windows et Linux : compilation, sauvegardes par version, mods, pack HD, mises à jour | ✅ ; Linux en test |
+| Linux PC et Linux ARM 64 bits (AppImage, launcher compris) | ✅ en test |
+| Messages hors launcher en 5 langues (`--langue`) | ✅ |
 | Steam Deck : plein écran, manette (roulette des verbes, carte d'aide) | ✅ en test, pas encore essayé sur un vrai Deck |
 | Rapports de bug (F12 ou plantage), signalement sur GitHub | ✅ |
 
@@ -102,7 +104,7 @@ build/tucker.exe  (build/tucker sous Linux)
   reste disponible sous le nom `F_xxxxxxxx_orig`. Le son, les appels système, puis l'affichage et
   les mods passent par ce mécanisme.
 
-## Launcher (Windows)
+## Launcher (Windows et Linux)
 
 Le launcher graphique fait tout à votre place : choisir le jeu (dossier, lecteur ou image `.iso`
 montée automatiquement), vérifier les prérequis, générer et compiler, puis lancer le jeu. Il règle aussi
@@ -111,10 +113,11 @@ est disponible en 5 langues : français, anglais, allemand, espagnol et polonais
 
 <p align="center"><img src="docs/images/launcher-fr-3-accueil.jpg" alt="Le launcher" width="800"></p>
 
-Dans le zip de la version de test, il est prêt : double-cliquez sur `DoubleTroubleLauncher.exe`. Il
-compile avec le zig fourni ; MSVC reste possible en option, pour les développeurs. Sous Linux et sur le
-Steam Deck, l'AppImage fait le même travail sans launcher : elle demande le dossier du jeu, compile, puis
-lance le jeu.
+Il est prêt dans la release : sous Windows, double-cliquez sur `DoubleTroubleLauncher.exe` ; sous Linux et sur
+le Steam Deck, ouvrez l'AppImage, qui l'ouvre. Il compile avec le zig fourni ; MSVC reste possible en option,
+pour les développeurs. Sa version s'affiche dans sa barre de titre. Sans launcher, `DoubleTroubleRecomp.bat`
+(Windows) et l'AppImage avec `--sans-launcher` (Linux) demandent le dossier du jeu, compilent et lancent le
+jeu ; leurs messages suivent la langue du système (`--langue en` pour la forcer).
 
 ## Compiler depuis les sources
 
