@@ -152,4 +152,6 @@ launcher lancé avec un `APPDATA` temporaire.
       Vérifié par l'API GitHub : pré-release, « Latest » reste `v0.1.0`, les 5 fichiers (zip 101,4 Mo ;
       Linux-x64 55,9 Mo ; x86_64.AppImage 57,4 Mo ; Linux-arm64 51,2 Mo ; aarch64.AppImage 54,1 Mo), notes
       avec le launcher comme voie conseillée sous Windows. Code identique au run `35e29f6` essayé.
-- [ ] Après fusion de `portable` dans `main` (pas encore décidée) : un tag sur `main` fabrique les mêmes fichiers.
+- [x] Fusion de `portable` dans `main` (avance rapide, `80e5893` → `ea397f9`) et tag `v0.2.0` : le run du tag
+      (4 jobs réussis) publie une release normale, « Latest », avec les 5 fichiers et les notes complètes
+      (vérifié par l'API GitHub, 2026-12-06).

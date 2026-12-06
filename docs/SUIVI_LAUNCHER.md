@@ -21,9 +21,14 @@ wiki. Fait aussi : messages hors launcher en 5 langues (`--langue`), doc réécr
 textures HD par machine, notes de release v0.2.0 avec tout le détail depuis v0.1.0), wiki régénéré mais **pas
 publié** (à publier avec la release, liens vers `main`).
 **Run CI `af33f42` : launcher aarch64 en échec à l'édition de liens** (`-Wl,--fix-cortex-a53-843419`), corrigé
-par une autre session (`4337dbe`). Run `4337dbe` vert, artefacts essayés (2026-12-06). **Prochaine étape :
-relire `ESSAIS_A_FAIRE.md` avec l'utilisateur, puis fusion dans `main`, tag `v0.2.0` et wiki : seulement avec
-son accord.**
+par une autre session (`4337dbe`). Run `4337dbe` vert, artefacts essayés (2026-12-06). 
+**`v0.2.0` publiée le 2026-12-06** (accord de l'utilisateur) : `main` avancé de `80e5893` à `ea397f9`
+(= `portable`) sur Gitea et GitHub, dossier principal mis à jour ; tag annoté `v0.2.0` sur `ea397f9`, poussé sur
+GitHub seulement ; release normale, **« Latest »**, 5 fichiers (zip 96,9 Mo ; Linux-x64 65,7 Mo ; x86_64.AppImage
+68,2 Mo ; Linux-arm64 60,8 Mo ; aarch64.AppImage 64,7 Mo), notes complètes ; wiki publié sur Gitea et GitHub
+(19 pages, liens vers `main`). Sauvegarde de l'ancien `main` : branche `backup-main-2026-12-06`.
+**Reste** : les essais non cochés de `ESSAIS_A_FAIRE.md` (vrai Steam Deck, vrai bureau Linux,
+Windows vierge, launcher sur le Pi) et, plus tard, avec accord : `hd_export.py` en Rust, musique du launcher sous Linux.
 Sauvegarde de `main` : branche `backup-main-2026-12-06` (= `80e5893`), sur Gitea et GitHub, à ne jamais toucher.
 
 ## Décisions
@@ -117,8 +122,7 @@ installation par `pkexec`, vrai bureau, Steam Deck, aarch64.
 6. **Documentation** : FR à mettre à jour pour la `v0.2.0` (release normale, launcher Linux), puis traductions
    EN, DE, ES, PL, puis wiki (`python tools/wiki_sync.py WIKI portable`, Gitea et GitHub).
 7. **Notes de release `v0.2.0`** (`.github/release-notes.md`) : tout le détail des changements depuis `v0.1.0`.
-8. **Fusion de `portable` dans `main`** (avance rapide, `main` n'a pas bougé depuis `80e5893`) et **tag
-   `v0.2.0`** : seulement avec l'accord de l'utilisateur.
+8. ~~Fusion de `portable` dans `main`, tag `v0.2.0`, wiki~~ : faits le 2026-12-06 (voir « État »).
 9. Plus tard, avec accord : porter `tools/hd_export.py` en Rust ; musique du launcher sous Linux.
 
 ## Pièges

@@ -16,7 +16,13 @@ GitHub validé (commit `a143039`), documentation.
 **Le jeu marche sur le ClockworkPi de l'utilisateur** (AppImage aarch64 fabriquée en local, 2026-12-06 : « j'ai
 test ça marche top »).
 **Tag `v0.2.0-test.2` posé** (accord de l'utilisateur, 2026-12-06), annoté, sur `f1b454f`, et poussé sur GitHub
-seulement, comme `test.1` (Gitea n'a pas de machine pour fabriquer la release). **Pré-release publiée et vérifiée**
+seulement, comme `test.1` (Gitea n'a pas de machine pour fabriquer la release). **`v0.2.0` publiée le 2026-12-06** (accord de l'utilisateur) : `main` avancé de `80e5893` à `ea397f9`
+(= `portable`) sur Gitea et GitHub, dossier principal mis à jour ; tag annoté `v0.2.0` sur `ea397f9`, poussé sur
+GitHub seulement ; release normale, **« Latest »**, 5 fichiers (zip 96,9 Mo ; Linux-x64 65,7 Mo ; x86_64.AppImage
+68,2 Mo ; Linux-arm64 60,8 Mo ; aarch64.AppImage 64,7 Mo), notes complètes ; wiki publié sur Gitea et GitHub
+(19 pages, liens vers `main`). Sauvegarde de l'ancien `main` : branche `backup-main-2026-12-06`.
+
+**Pré-release `v0.2.0-test.2` publiée et vérifiée**
 (5 fichiers, notes, « Latest » reste `v0.1.0`). **Reste : essayer l'AppImage aarch64 publiée sur le
 ClockworkPi**, puis les lignes non cochées de [ESSAIS_A_FAIRE.md](ESSAIS_A_FAIRE.md) (vrai Steam Deck, vrai bureau
 Linux, pack HD sur Pi…).
