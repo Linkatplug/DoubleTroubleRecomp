@@ -1,6 +1,6 @@
 # Autres versions du jeu (EN, ES, PL, DE)
 
-Travail en cours sur la branche `versions`. La version française reste la référence, et `main` n'est pas touché.
+La version française reste la référence : les autres versions s'en déduisent, et ses résultats ne changent pas (C généré, images et son identiques avant et après ce travail).
 
 ## Les versions
 
