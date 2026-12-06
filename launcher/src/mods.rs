@@ -21,6 +21,10 @@ pub struct Mod {
     pub hd_sprites_complete: bool,
     /// modèle Upscayl du pack (mod.ini model=, sinon déduit du nom hd_upscayl[_modèle])
     pub model: Option<String>,
+    /// facteur d'agrandissement du pack (mod.ini scale=, 4 si absent : packs faits avant le choix de la taille)
+    pub scale: u32,
+    /// pack agrandi par le processeur (mod.ini method=cpu : Scale2x, sans Upscayl)
+    pub cpu: bool,
     /// barre d'actions en HD (hd/PANEL1.png) : absente des packs créés avant qu'elle soit prise en charge
     pub has_panel: bool,
     pub files: usize,
@@ -63,9 +67,20 @@ fn count_png(d: &Path) -> usize {
         .unwrap_or(0)
 }
 
-fn read_ini(path: &Path) -> (String, String, String, String, String) {
-    let (mut name, mut author, mut desc, mut model, mut game) =
-        (String::new(), String::new(), String::new(), String::new(), String::new());
+/// clés [mod] de mod.ini : name, author, description, model, game, scale, method
+#[derive(Default)]
+struct Ini {
+    name: String,
+    author: String,
+    desc: String,
+    model: String,
+    game: String,
+    scale: String,
+    method: String,
+}
+
+fn read_ini(path: &Path) -> Ini {
+    let mut ini = Ini::default();
     if let Ok(text) = std::fs::read_to_string(path) {
         let mut in_mod = false;
         for line in text.lines() {
@@ -78,23 +93,27 @@ fn read_ini(path: &Path) -> (String, String, String, String, String) {
                 continue;
             }
             if let Some((k, v)) = l.split_once('=') {
+                let v = v.trim();
                 match k.trim() {
-                    "name" => name = v.trim().to_string(),
-                    "author" => author = v.trim().to_string(),
-                    "description" => desc = v.trim().to_string(),
-                    "model" => model = v.trim().to_string(),
-                    "game" => game = v.trim().to_ascii_lowercase(),
+                    "name" => ini.name = v.to_string(),
+                    "author" => ini.author = v.to_string(),
+                    "description" => ini.desc = v.to_string(),
+                    "model" => ini.model = v.to_string(),
+                    "game" => ini.game = v.to_ascii_lowercase(),
+                    "scale" => ini.scale = v.to_string(),
+                    "method" => ini.method = v.to_ascii_lowercase(),
                     _ => {}
                 }
             }
         }
     }
-    (name, author, desc, model, game)
+    ini
 }
 
 /// modèle d'un pack créé par le launcher, d'après son nom de dossier
 fn model_from_id(id: &str) -> Option<String> {
     let id = ["_en", "_de", "_es", "_pl"].iter().find_map(|s| id.strip_suffix(s)).unwrap_or(id);
+    let id = ["_x2", "_x3", "_x4"].iter().find_map(|s| id.strip_suffix(s)).unwrap_or(id);
     if id == "hd_upscayl" {
         return Some(DEFAULT_MODEL.into());
     }
@@ -112,16 +131,25 @@ pub fn list(mods_dir: &Path) -> Vec<Mod> {
                         return None;
                     }
                     let path = e.path();
-                    let (name, author, description, model, game) = read_ini(&path.join("mod.ini"));
+                    let Ini { name, author, desc: description, model, game, scale, method } = read_ini(&path.join("mod.ini"));
+                    let cpu = method == "cpu";
                     Some(Mod {
                         name: if name.is_empty() { id.clone() } else { name },
                         author,
                         description,
+                        scale: scale.parse().ok().filter(|s| (2..=4).contains(s)).unwrap_or(4),
+                        cpu,
                         hd_images: count_png(&path.join("hd")),
                         hd_sprites: count_png(&path.join("hd").join("SHEETS")) + count_png(&path.join("hd").join("SPRITES")),
                         hd_sprites_complete: count_png(&path.join("hd").join("SHEETS")) > 0
                             && count_png(&path.join("hd").join("SPRITES")) >= SPR_FILES,
-                        model: if model.is_empty() { model_from_id(&id) } else { Some(model) },
+                        model: if cpu {
+                            None
+                        } else if model.is_empty() {
+                            model_from_id(&id)
+                        } else {
+                            Some(model)
+                        },
                         has_panel: path.join("hd").join("PANEL1.png").is_file(),
                         files: count_files(&path.join("files")),
                         game: if game.is_empty() { "fr".into() } else { game },
@@ -294,19 +322,41 @@ mod tests {
 
 /// dossier du mod créé pour un modèle : hd_upscayl pour le modèle par défaut, hd_upscayl_<modèle> sinon,
 /// suivi de _xx pour une version autre que la française (hd_upscayl_en)
+#[cfg(test)]
 pub fn pack_id(model: &str, game: &str) -> String {
     let base = if model == DEFAULT_MODEL { "hd_upscayl".into() } else { format!("hd_upscayl_{model}") };
     base + &suffix(game)
 }
 
-/// dossier du pack composé (un modèle par partie) : hd_perso[_xx]
+/// « _x2 », « _x3 » : facteur d'agrandissement autre que 4 dans le nom du dossier (×4 : nom d'avant, inchangé)
+fn scale_suffix(scale: u32) -> String {
+    if scale == 4 { String::new() } else { format!("_x{scale}") }
+}
+
+/// dossier d'un pack Upscayl d'un seul modèle, avec sa taille : hd_upscayl[_modèle][_x2][_xx]
+pub fn pack_id_scaled(model: &str, scale: u32, game: &str) -> String {
+    let base = if model == DEFAULT_MODEL { "hd_upscayl".into() } else { format!("hd_upscayl_{model}") };
+    base + &scale_suffix(scale) + &suffix(game)
+}
+
+/// dossier du pack composé (un modèle par partie) : hd_perso[_x2][_xx]
+#[cfg(test)]
 pub fn mixed_pack(game: &str) -> String {
-    format!("hd_perso{}", suffix(game))
+    mixed_pack_scaled(4, game)
+}
+
+pub fn mixed_pack_scaled(scale: u32, game: &str) -> String {
+    format!("hd_perso{}{}", scale_suffix(scale), suffix(game))
+}
+
+/// dossier d'un pack agrandi par le processeur (Scale2x) : hd_processeur_x2[_xx], hd_processeur_x4[_xx]
+pub fn cpu_pack(scale: u32, game: &str) -> String {
+    format!("hd_processeur_x{scale}{}", suffix(game))
 }
 
 /// mod.ini d'un pack composé, réécrit à chaque création : pas de clé model= (Réparer et « + sprites » ne savent
 /// pas quel modèle reprendre), les modèles de chaque partie sont dans la description
-pub fn write_mod_ini_mixed(mod_dir: &Path, parts: &str, game: &str) {
+pub fn write_mod_ini_mixed(mod_dir: &Path, parts: &str, game: &str, scale: u32) {
     let _ = std::fs::create_dir_all(mod_dir);
     let _ = std::fs::write(
         mod_dir.join("mod.ini"),
@@ -315,14 +365,15 @@ pub fn write_mod_ini_mixed(mod_dir: &Path, parts: &str, game: &str) {
 name=Pack HD composé (Upscayl)
 author=créé par le launcher
 game={game}
-description=Agrandi ×4 avec Upscayl, un modèle par partie : {parts}
+scale={scale}
+description=Agrandi ×{scale} avec Upscayl, un modèle par partie : {parts}
 "
         ),
     );
 }
 
 /// écrit mod.ini s'il n'existe pas encore
-pub fn write_mod_ini(mod_dir: &Path, model: &str, game: &str) {
+pub fn write_mod_ini(mod_dir: &Path, model: &str, game: &str, scale: u32) {
     let p = mod_dir.join("mod.ini");
     if p.exists() {
         return;
@@ -331,8 +382,24 @@ pub fn write_mod_ini(mod_dir: &Path, model: &str, game: &str) {
     let _ = std::fs::write(
         p,
         format!(
-            "[mod]\nname=Pack HD (Upscayl, {model})\nauthor=créé par le launcher\nmodel={model}\ngame={game}\n\
-             description=Images du jeu agrandies ×4 avec Upscayl (Real-ESRGAN, modèle {model})\n"
+            "[mod]\nname=Pack HD (Upscayl, {model}, ×{scale})\nauthor=créé par le launcher\nmodel={model}\ngame={game}\n\
+             scale={scale}\ndescription=Images du jeu agrandies ×{scale} avec Upscayl (Real-ESRGAN, modèle {model})\n"
+        ),
+    );
+}
+
+/// mod.ini d'un pack agrandi par le processeur (Scale2x), s'il n'existe pas encore
+pub fn write_mod_ini_cpu(mod_dir: &Path, game: &str, scale: u32) {
+    let p = mod_dir.join("mod.ini");
+    if p.exists() {
+        return;
+    }
+    let _ = std::fs::create_dir_all(mod_dir);
+    let _ = std::fs::write(
+        p,
+        format!(
+            "[mod]\nname=Pack HD (processeur, ×{scale})\nauthor=créé par le launcher\nmethod=cpu\ngame={game}\n\
+             scale={scale}\ndescription=Images du jeu agrandies ×{scale} par le processeur (Scale2x), sans carte graphique\n"
         ),
     );
 }
@@ -350,13 +417,37 @@ mod version_tests {
         assert_eq!(model_from_id("hd_upscayl_remacri-4x_pl").as_deref(), Some("remacri-4x"));
         assert_eq!(mixed_pack("es"), "hd_perso_es");
         assert_eq!(export_dir("fr"), "_decors_originaux");
+        // taille choisie : ×4 garde le nom d'avant
+        assert_eq!(pack_id_scaled(DEFAULT_MODEL, 4, "fr"), "hd_upscayl");
+        assert_eq!(pack_id_scaled(DEFAULT_MODEL, 2, "en"), "hd_upscayl_x2_en");
+        assert_eq!(pack_id_scaled("upscayl-lite-4x", 3, "fr"), "hd_upscayl_upscayl-lite-4x_x3");
+        assert_eq!(model_from_id("hd_upscayl_x2_en").as_deref(), Some(DEFAULT_MODEL));
+        assert_eq!(model_from_id("hd_upscayl_remacri-4x_x2").as_deref(), Some("remacri-4x"));
+        assert_eq!(mixed_pack_scaled(2, "fr"), "hd_perso_x2");
+        assert_eq!(cpu_pack(2, "pl"), "hd_processeur_x2_pl");
+    }
+
+    #[test]
+    fn scale_and_method() {
+        let d = std::env::temp_dir().join(format!("dtr_mods_scale_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        write_mod_ini(&d.join("hd_upscayl_x2"), DEFAULT_MODEL, "fr", 2);
+        write_mod_ini_cpu(&d.join("hd_processeur_x4"), "fr", 4);
+        write_mod_ini(&d.join("hd_upscayl"), DEFAULT_MODEL, "fr", 4);
+        let l = list(&d);
+        let get = |id: &str| l.iter().find(|m| m.id == id).unwrap();
+        assert_eq!((get("hd_upscayl_x2").scale, get("hd_upscayl_x2").cpu), (2, false));
+        assert_eq!(get("hd_upscayl_x2").model.as_deref(), Some(DEFAULT_MODEL));
+        assert_eq!((get("hd_processeur_x4").scale, get("hd_processeur_x4").cpu, get("hd_processeur_x4").model.is_none()), (4, true, true));
+        assert_eq!(get("hd_upscayl").scale, 4);
+        let _ = std::fs::remove_dir_all(&d);
     }
 
     #[test]
     fn game_of_mod() {
         let d = std::env::temp_dir().join(format!("dtr_mods_{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
-        write_mod_ini(&d.join("hd_upscayl_en"), DEFAULT_MODEL, "en");
+        write_mod_ini(&d.join("hd_upscayl_en"), DEFAULT_MODEL, "en", 4);
         std::fs::create_dir_all(d.join("ancien")).unwrap();
         std::fs::write(d.join("ancien").join("mod.ini"), "[mod]\nname=Ancien\n").unwrap();
         let l = list(&d);

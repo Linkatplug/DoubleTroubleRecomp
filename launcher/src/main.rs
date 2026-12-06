@@ -21,6 +21,7 @@ mod reports;
 mod saves;
 mod settings;
 mod updates;
+mod upscale;
 mod version;
 
 use eframe::egui::{self, Color32, CornerRadius, Rect, RichText, Stroke};
@@ -491,8 +492,49 @@ impl Ui {
 /// processus (cmd.exe) de l'étape en cours d'une tâche, 0 sans tâche ; et demande d'arrêt du bouton Arrêter
 static TASK_PID: AtomicU32 = AtomicU32::new(0);
 static TASK_STOP: AtomicBool = AtomicBool::new(false);
+/// fichiers C de la bibliothèque C que zig compile à la première compilation (mesuré avec zig 0.14.1 :
+/// mingw pour Windows, glibc 2.28 pour Linux) ; une estimation suffit, la barre se corrige si on la dépasse
+#[cfg(windows)]
+const LIBC_FILES: usize = 530;
+#[cfg(not(windows))]
+const LIBC_FILES: usize = 75;
 
 /// exécute une ligne de commande cmd.exe dans `cwd` en envoyant chaque ligne de sortie au journal
+/// une étape de tâche : commande du système, ou étape faite par le launcher lui-même (ligne qui commence par
+/// « @ », champs séparés par des tabulations) :
+///   @vider DOSSIER                                         supprime un dossier de travail
+///   @agrandir SOURCE DESTINATION UPSCAYL MODÈLE ÉCHELLE MORCEAU PAUSE_MS   agrandit SOURCE par morceaux (upscale.rs)
+fn run_step(ui: &Ui, cwd: &Path, line: &str) -> bool {
+    let f: Vec<&str> = line.split('\t').collect();
+    match f.as_slice() {
+        ["@vider", dir] => {
+            ui.log("> Préparation du dossier de travail / preparing the work folder");
+            let d = cwd.join(dir);
+            let _ = std::fs::remove_dir_all(&d);
+            true
+        }
+        ["@agrandir", src, dst, bin, modele, echelle, morceau, pause] => {
+            ui.log(format!("> Upscayl : {modele}, ×{echelle}, morceaux de {morceau} px"));
+            let r = upscale::Reglages {
+                bin: PathBuf::from(bin),
+                modele: modele.to_string(),
+                echelle: echelle.parse().unwrap_or(4),
+                morceau: morceau.parse().unwrap_or(384),
+                pause_ms: pause.parse().unwrap_or(500),
+            };
+            let log = |s: String| ui.log(s);
+            match upscale::agrandir(&cwd.join(src), &cwd.join(dst), &r, &log, &TASK_STOP, &TASK_PID) {
+                Ok(_) => true,
+                Err(e) => {
+                    ui.log(format!("!! {e}"));
+                    false
+                }
+            }
+        }
+        _ => run_streamed(ui, cwd, line),
+    }
+}
+
 fn run_streamed(ui: &Ui, cwd: &Path, line: &str) -> bool {
     ui.log(format!("> {line}"));
     let child = plat::shell_line(line)
@@ -502,6 +544,8 @@ fn run_streamed(ui: &Ui, cwd: &Path, line: &str) -> bool {
         .env("PYTHONIOENCODING", "utf-8")
         // git ne doit jamais attendre un identifiant (fenêtre cachée)
         .env("GIT_TERMINAL_PROMPT", "0")
+        // build_zig : un nom de fichier par fichier C compilé (barre de progression de la compilation)
+        .env("DTR_PROGRESSION", "1")
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
@@ -846,9 +890,12 @@ pub fn stamp(t: std::time::SystemTime, file: bool) -> String {
     }
 }
 
-/// avancement d'une tâche, lu dans le journal : « > commande » à chaque étape, puis hd_export.py écrit
-/// « Upscayl (modèle) : N image(s) SOURCE -> DESTINATION » et « i/N » toutes les 25 images ; entre deux,
-/// on compte les images déjà écrites dans DESTINATION depuis le début du lot
+/// avancement d'une tâche, lu dans le journal : « > commande » à chaque étape, puis
+/// - « @progression FAIT TOTAL » : agrandissement par morceaux (upscale.rs), export de hd_export.py ;
+/// - « @fichiers N » puis une ligne « … zig … clang FICHIER.c … » par fichier C compilé (build_zig avec
+///   DTR_PROGRESSION=1) : barre de la compilation, plus `extra` fichiers de la bibliothèque C la première fois ;
+/// - ancien format de hd_export.py (Réparer) : « Upscayl (modèle) : N image(s) SOURCE -> DESTINATION » et
+///   « i/N » ; entre deux, on compte les images déjà écrites dans DESTINATION depuis le début du lot
 struct Progress {
     step: usize,
     steps: usize,
@@ -858,6 +905,21 @@ struct Progress {
     since: std::time::SystemTime,
     started: std::time::Instant,
     scanned: Option<std::time::Instant>,
+    /// compilation : fichiers de la bibliothèque C à compiler en plus la première fois (estimation)
+    extra: usize,
+    compiling: bool,
+    /// début de la tâche : temps écoulé affiché tant que rien n'est compté
+    begun: std::time::Instant,
+}
+
+/// ligne du journal à ne pas afficher : protocole de progression, ou détail de zig --verbose-cc
+fn hidden_line(s: &str) -> bool {
+    s.starts_with('@') || is_cc_line(s) || s.starts_with("def file: ") || s.starts_with("include dir: ") || s.starts_with("output path: ")
+}
+
+/// « …zig(.exe) clang FICHIER.c … » : un fichier C compilé par zig (--verbose-cc)
+fn is_cc_line(s: &str) -> bool {
+    s.contains(" clang ") && s.split(" clang ").next().is_some_and(|z| z.trim_end().ends_with("zig") || z.trim_end().ends_with("zig.exe"))
 }
 
 impl Progress {
@@ -871,11 +933,44 @@ impl Progress {
             since: std::time::SystemTime::now(),
             started: std::time::Instant::now(),
             scanned: None,
+            extra: 0,
+            compiling: false,
+            begun: std::time::Instant::now(),
         }
     }
 
     fn line(&mut self, s: &str) {
         let t = s.trim();
+        if let Some(r) = t.strip_prefix("@progression ") {
+            let mut it = r.split_whitespace().filter_map(|n| n.parse::<usize>().ok());
+            if let (Some(a), Some(b)) = (it.next(), it.next()) {
+                if a == 0 || b != self.total {
+                    self.started = std::time::Instant::now();
+                }
+                self.total = b;
+                self.done = a.min(b);
+                self.dst = None;
+            }
+            return;
+        }
+        if let Some(n) = t.strip_prefix("@fichiers ").and_then(|n| n.trim().parse::<usize>().ok()) {
+            self.compiling = true;
+            self.total = n + self.extra;
+            self.done = 0;
+            self.started = std::time::Instant::now();
+            return;
+        }
+        if self.compiling {
+            if is_cc_line(t) {
+                self.done += 1;
+                if self.done >= self.total {
+                    self.total = self.done + 1;
+                }
+            } else if t.starts_with("OK : ") {
+                self.done = self.total;
+            }
+            return;
+        }
         if s.starts_with("> ") {
             self.step += 1;
             self.total = 0;
@@ -963,6 +1058,14 @@ struct App {
     pack_parts: [bool; 4],
     pack_same_model: bool,
     part_models: [String; 4],
+    /// méthode du pack : processeur (Scale2x, sans carte graphique) plutôt qu'Upscayl
+    pack_cpu: bool,
+    /// taille du pack : ×2, ×3 (Upscayl seulement) ou ×4
+    pack_scale: u32,
+    /// Upscayl plus doux : morceaux plus petits, pauses plus longues
+    pack_gentle: bool,
+    /// compilation : fichiers de la bibliothèque C attendus (première fois), passé à la barre de progression
+    libc_files: usize,
     /// fenêtre de confirmation de « Exporter les images d'origine »
     export_confirm: bool,
     mod_msg: Option<(bool, String)>,
@@ -1217,6 +1320,11 @@ impl App {
             pack_parts: [true, true, true, false],
             pack_same_model: true,
             part_models: std::array::from_fn(|_| mods::DEFAULT_MODEL.to_string()),
+            // Raspberry Pi : pas d'Upscayl, et peu de mémoire graphique : processeur ×2
+            pack_cpu: cfg!(target_arch = "aarch64"),
+            pack_scale: if cfg!(target_arch = "aarch64") { 2 } else { 4 },
+            pack_gentle: false,
+            libc_files: 0,
             export_confirm: false,
             mod_msg: None,
             open_after: None,
@@ -1409,28 +1517,57 @@ impl App {
             .collect();
     }
 
-    /// crée ou complète un pack Upscayl, partie par partie : (index dans PACK_PARTS, modèle). Les images fixes
-    /// (décors, cinématiques, barre) d'un même modèle partent en une commande, les sprites (planches PCX et
-    /// fichiers SPR) dans une autre. Un seul modèle : dossier hd_upscayl[_modèle] ; plusieurs : hd_perso
-    fn create_hd_pack(&mut self, target: Option<PathBuf>, parts: Vec<(usize, String)>) {
+    /// crée ou complète un pack HD, partie par partie : (index dans PACK_PARTS, modèle Upscayl).
+    /// - Upscayl : hd_export.py exporte les images d'origine (sans les agrandir) dans un dossier de travail
+    ///   (.source du pack), puis le launcher les agrandit morceau par morceau (upscale.rs : pauses, priorité
+    ///   basse, progression réelle) ; images fixes d'un même modèle ensemble, sprites à part.
+    /// - Processeur : hd_export.py --echelle 2|4 (Scale2x), sans carte graphique.
+    /// Dossier : hd_upscayl[_modèle][_x2] (un modèle), hd_perso[_x2] (un modèle par partie), hd_processeur_x2|x4.
+    fn create_hd_pack(&mut self, target: Option<PathBuf>, parts: Vec<(usize, String)>, scale: u32, cpu: bool) {
         let (Some(game), Some(mdir)) = (self.checks.game_dir.clone(), self.mods_dir()) else { return };
         if parts.is_empty() {
             return;
         }
-        let first = parts[0].1.clone();
-        let same = parts.iter().all(|(_, m)| *m == first);
         // un pack par version du jeu : ses images (textes dessinés) diffèrent d'une version à l'autre
         let g = self.game_lang().code();
-        let target = target.unwrap_or_else(|| mdir.join(if same { mods::pack_id(&first, g) } else { mods::mixed_pack(g) }));
+        let sprites = parts.iter().any(|(i, _)| *i == 3);
+        let mut steps = Vec::new();
+        if cpu {
+            // Scale2x double la taille : ×2 ou ×4 seulement
+            let scale = if scale >= 4 { 4 } else { 2 };
+            let target = target.unwrap_or_else(|| mdir.join(mods::cpu_pack(scale, g)));
+            mods::write_mod_ini_cpu(&target, g, scale);
+            let base = format!("{PY} -I tools/hd_export.py \"{}\" \"{}\" --echelle {scale}", game.display(), target.join("hd").display());
+            let motif: Vec<&str> = parts.iter().filter(|(i, _)| *i < 3).map(|(i, _)| PACK_PARTS[*i].1).collect();
+            if !motif.is_empty() {
+                steps.push(format!("{base} --motif {}", motif.join(",")));
+            }
+            if sprites {
+                steps.push(format!("{base} --sans-decors --planches --sprites"));
+            }
+            self.start_task("hd", steps);
+            return;
+        }
+        let Some(bin) = self.upscayl.clone() else { return };
+        let first = parts[0].1.clone();
+        let same = parts.iter().all(|(_, m)| *m == first);
+        let target = target.unwrap_or_else(|| {
+            mdir.join(if same { mods::pack_id_scaled(&first, scale, g) } else { mods::mixed_pack_scaled(scale, g) })
+        });
         if same {
-            mods::write_mod_ini(&target, &first, g);
+            mods::write_mod_ini(&target, &first, g, scale);
         } else {
             let desc: Vec<String> = parts.iter().map(|(i, m)| format!("{} {m}", PACK_PARTS[*i].2)).collect();
-            mods::write_mod_ini_mixed(&target, &desc.join(", "), g);
+            mods::write_mod_ini_mixed(&target, &desc.join(", "), g, scale);
         }
-        let base = format!("{PY} -I tools/hd_export.py \"{}\" \"{}\"", game.display(), target.join("hd").display());
-        let bin = self.upscayl.as_ref().map(|b| format!(" --upscayl-bin \"{}\"", b.display())).unwrap_or_default();
-        let mut steps = Vec::new();
+        // dossier de travail (images d'origine), commence par « . » : ignoré par le jeu, supprimé après
+        let work = target.join(".source");
+        let (piece, pause) = if self.pack_gentle { (256, 1500) } else { (384, 500) };
+        let vider = format!("@vider\t{}", work.display());
+        let export = |extra: &str| format!("{PY} -I tools/hd_export.py \"{}\" \"{}\" {extra}", game.display(), work.display());
+        let agrandir = |m: &str| {
+            format!("@agrandir\t{}\t{}\t{}\t{m}\t{scale}\t{piece}\t{pause}", work.display(), target.join("hd").display(), bin.display())
+        };
         // images fixes, regroupées par modèle
         let mut models: Vec<&String> = parts.iter().filter(|(i, _)| *i < 3).map(|(_, m)| m).collect();
         models.dedup();
@@ -1441,19 +1578,23 @@ impl App {
             }
             done.push(m);
             let motif: Vec<&str> = parts.iter().filter(|(i, pm)| *i < 3 && pm == m).map(|(i, _)| PACK_PARTS[*i].1).collect();
-            steps.push(format!("{base} --motif {} --upscayl {m}{bin}", motif.join(",")));
+            steps.push(vider.clone());
+            steps.push(export(&format!("--motif {}", motif.join(","))));
+            steps.push(agrandir(m));
         }
         if let Some((_, m)) = parts.iter().find(|(i, _)| *i == 3) {
-            steps.push(format!("{base} --sans-decors --planches --sprites --upscayl {m}{bin}"));
+            steps.push(vider.clone());
+            steps.push(export("--sans-decors --planches --sprites"));
+            steps.push(agrandir(m));
         }
         self.start_task("hd", steps);
     }
 
     /// refait seulement les images vides d'un pack (hd_export.py --reparer), avec le modèle du pack
-    fn repair_hd_pack(&mut self, target: PathBuf, model: String) {
+    fn repair_hd_pack(&mut self, target: PathBuf, model: String, scale: u32) {
         let Some(game) = self.checks.game_dir.clone() else { return };
         let mut cmd = format!(
-            "{PY} -I tools/hd_export.py \"{}\" \"{}\" --reparer --upscayl {model}",
+            "{PY} -I tools/hd_export.py \"{}\" \"{}\" --reparer --upscayl {model} --upscayl-echelle {scale}",
             game.display(),
             target.join("hd").display()
         );
@@ -1474,10 +1615,10 @@ impl App {
         let mut open_dir = false;
         let mut refresh = false;
         let mut create = false;
-        let mut add_sprites: Option<(PathBuf, String)> = None;
-        let mut add_bar: Option<(PathBuf, String)> = None;
+        let mut add_sprites: Option<(PathBuf, String, u32, bool)> = None;
+        let mut add_bar: Option<(PathBuf, String, u32, bool)> = None;
         let mut stop = false;
-        let mut repair: Option<(PathBuf, String)> = None;
+        let mut repair: Option<(PathBuf, String, u32)> = None;
         let mut export = false;
         let mut new_mod = false;
         card(ui, |ui| {
@@ -1545,8 +1686,10 @@ impl App {
                             if m.hd_sprites > 0 {
                                 ui.label(RichText::new(format!("{} {}", m.hd_sprites, tr("sprites", "sprites"))).color(ACCENT).small());
                             }
+                            // méthode du pack, pour le compléter pareil : modèle Upscayl (s'il est installé), ou processeur
+                            let method = m.model.clone().filter(|_| self.upscayl.is_some()).or_else(|| m.cpu.then(|| "Scale2x".to_string()));
                             // pack de décors sans sprites (ou incomplet) : les créer avec le même modèle
-                            if let (Some(model), true, true) = (&m.model, m.hd_images > 0 && !m.hd_sprites_complete, self.upscayl.is_some()) {
+                            if let (Some(model), true) = (&method, m.hd_images > 0 && !m.hd_sprites_complete) {
                                 let label = if m.hd_sprites == 0 {
                                     tr("+ sprites HD", "+ HD sprites")
                                 } else {
@@ -1560,11 +1703,11 @@ impl App {
                                     ).replace("{model}", model))
                                     .clicked()
                                 {
-                                    add_sprites = Some((m.path.clone(), model.clone()));
+                                    add_sprites = Some((m.path.clone(), model.clone(), m.scale, m.cpu));
                                 }
                             }
                             // pack créé avant la barre d'actions HD : l'ajouter avec le même modèle (2 images)
-                            if let (Some(model), true, true) = (&m.model, m.hd_images > 0 && !m.has_panel, self.upscayl.is_some()) {
+                            if let (Some(model), true) = (&method, m.hd_images > 0 && !m.has_panel) {
                                 if ui
                                     .add_enabled(can_create, egui::Button::new(tr("+ barre d'actions", "+ action bar")).small())
                                     .on_hover_text(tr(
@@ -1573,7 +1716,7 @@ impl App {
                                     ).replace("{model}", model))
                                     .clicked()
                                 {
-                                    add_bar = Some((m.path.clone(), model.clone()));
+                                    add_bar = Some((m.path.clone(), model.clone(), m.scale, m.cpu));
                                 }
                             }
                             // images ratées (vides) après un plantage du pilote ou un export interrompu
@@ -1586,7 +1729,7 @@ impl App {
                                     ).replace("{model}", model))
                                     .clicked()
                                 {
-                                    repair = Some((m.path.clone(), model.clone()));
+                                    repair = Some((m.path.clone(), model.clone(), m.scale));
                                 }
                             }
                             if m.files > 0 {
@@ -1611,8 +1754,37 @@ impl App {
                     }
                 });
                 ui.separator();
-                if self.upscayl.is_some() {
-                    ui.label(RichText::new(tr("Créer un pack HD avec Upscayl", "Create an HD pack with Upscayl")).strong());
+                ui.label(RichText::new(tr("Créer un pack HD", "Create an HD pack")).strong());
+                let upscayl_ok = self.upscayl.is_some();
+                ui.horizontal_wrapped(|ui| {
+                    ui.label(tr("Méthode :", "Method:"));
+                    ui.radio_value(&mut self.pack_cpu, false, tr("Upscayl (carte graphique)", "Upscayl (graphics card)")).on_hover_text(tr(
+                        "Réseau de neurones (Real-ESRGAN) : le plus beau rendu, mais il fait travailler la carte graphique à fond.",
+                        "Neural network (Real-ESRGAN): the nicest result, but it works the graphics card hard.",
+                    ));
+                    ui.radio_value(&mut self.pack_cpu, true, tr("Processeur (Scale2x)", "Processor (Scale2x)")).on_hover_text(tr(
+                        "Sans carte graphique : aucun risque pour le pilote, convient au Raspberry Pi et aux petites machines. Contours adoucis, moins fins qu'avec Upscayl.",
+                        "No graphics card: no risk for the driver, suits the Raspberry Pi and small machines. Smoothed edges, less detailed than with Upscayl.",
+                    ));
+                });
+                // Scale2x double la taille : pas de ×3
+                if self.pack_cpu && self.pack_scale == 3 {
+                    self.pack_scale = 4;
+                }
+                ui.horizontal_wrapped(|ui| {
+                    ui.label(tr("Taille :", "Size:"));
+                    for sc in [2u32, 3, 4] {
+                        if sc == 3 && self.pack_cpu {
+                            continue;
+                        }
+                        ui.radio_value(&mut self.pack_scale, sc, format!("×{sc}"));
+                    }
+                    ui.label(RichText::new(tr(
+                        "×2 : 4 fois moins de mémoire qu'en ×4, conseillé pour un Raspberry Pi ou une petite carte graphique.",
+                        "×2: 4 times less memory than ×4, recommended for a Raspberry Pi or a small graphics card.",
+                    )).weak().small());
+                });
+                if !self.pack_cpu && upscayl_ok {
                     ui.horizontal_wrapped(|ui| {
                         ui.checkbox(&mut self.pack_same_model, tr("Même modèle pour tout", "One model for everything")).on_hover_text(tr(
                             "Décoché : un modèle par partie (par exemple les décors avec un modèle, la barre d'actions avec un autre), dans mods\\hd_perso. Les modèles ne rendent pas les couleurs pareil : le mélange peut se voir.",
@@ -1622,78 +1794,115 @@ impl App {
                             model_combo(ui, "upscayl_model", &mut self.upscayl_model, &self.upscayl_models);
                         }
                     });
-                    for (i, (fr, _, _, e)) in PACK_PARTS.iter().enumerate() {
-                        ui.horizontal(|ui| {
-                            ui.add_space(24.0);
-                            let cb = ui.checkbox(&mut self.pack_parts[i], tr(fr, e));
-                            match i {
-                                0 => cb.on_hover_text(tr("Les 122 décors des pièces.", "The 122 room backgrounds.")),
-                                1 => cb.on_hover_text(tr(
-                                    "Les 24 images fixes des cinématiques : pyramide, cartes, journaux, écrans de partie…",
-                                    "The 24 still cutscene pictures: pyramid, maps, newspapers, part screens…",
-                                )),
-                                2 => cb.on_hover_text(tr(
-                                    "Verbes, fond de la barre et panneau d'options (PANEL1, PANEL2).",
-                                    "Verbs, bar background and options panel (PANEL1, PANEL2).",
-                                )),
-                                _ => cb.on_hover_text(tr(
-                                    "Expérimental, encore bogué : plusieurs milliers d'images, nettement plus long.",
-                                    "Experimental, still buggy: thousands of images, much longer.",
-                                )),
-                            };
-                            if i == 3 {
-                                ui.label(RichText::new(tr("(expérimental)", "(experimental)")).color(ACCENT).small());
-                            }
-                            if !self.pack_same_model {
-                                model_combo(ui, ("part_model", i), &mut self.part_models[i], &self.upscayl_models);
-                            }
-                        });
-                    }
-                    let some = self.pack_parts.iter().any(|&b| b);
+                    ui.checkbox(&mut self.pack_gentle, tr("Carte graphique modeste (plus lent, plus doux)", "Modest graphics card (slower, gentler)")).on_hover_text(tr(
+                        "Morceaux plus petits (256 px au lieu de 384) et pauses plus longues (1,5 s au lieu de 0,5 s) entre deux morceaux.",
+                        "Smaller pieces (256 px instead of 384) and longer pauses (1.5 s instead of 0.5 s) between two pieces.",
+                    ));
+                }
+                for (i, (fr, _, _, e)) in PACK_PARTS.iter().enumerate() {
                     ui.horizontal(|ui| {
-                        if ui.add_enabled(can_create && some, egui::Button::new(tr("Créer le pack", "Create pack"))).clicked() {
-                            create = true;
+                        ui.add_space(24.0);
+                        let cb = ui.checkbox(&mut self.pack_parts[i], tr(fr, e));
+                        match i {
+                            0 => cb.on_hover_text(tr("Les 122 décors des pièces.", "The 122 room backgrounds.")),
+                            1 => cb.on_hover_text(tr(
+                                "Les 24 images fixes des cinématiques : pyramide, cartes, journaux, écrans de partie…",
+                                "The 24 still cutscene pictures: pyramid, maps, newspapers, part screens…",
+                            )),
+                            2 => cb.on_hover_text(tr(
+                                "Verbes, fond de la barre et panneau d'options (PANEL1, PANEL2).",
+                                "Verbs, bar background and options panel (PANEL1, PANEL2).",
+                            )),
+                            _ => cb.on_hover_text(tr(
+                                "Expérimental, encore bogué : plusieurs milliers d'images, nettement plus long.",
+                                "Experimental, still buggy: thousands of images, much longer.",
+                            )),
+                        };
+                        if i == 3 {
+                            ui.label(RichText::new(tr("(expérimental)", "(experimental)")).color(ACCENT).small());
                         }
-                        if matches!(self.busy, Busy::Task("hd")) && ui.button(tr("Arrêter", "Stop")).clicked() {
-                            stop = true;
+                        if !self.pack_same_model && !self.pack_cpu && upscayl_ok {
+                            model_combo(ui, ("part_model", i), &mut self.part_models[i], &self.upscayl_models);
                         }
                     });
-                    if no_python {
-                        python_note(ui, lang);
-                    }
-                    if matches!(self.busy, Busy::Task("hd")) {
-                        let w = ui.available_width();
-                        self.progress_bar(ui, w);
-                    }
-                    let g = self.game_lang().code();
-                    let folder = if self.pack_same_model { mods::pack_id(&self.upscayl_model, g) } else { mods::mixed_pack(g) };
-                    ui.label(RichText::new(format!(
-                        "{} mods\\{folder}",
-                        tr(
-                            "Décors, cinématiques et barre d'actions : 148 images, quelques minutes ; personnages et objets : plusieurs milliers d'images, nettement plus long. Fermez les jeux et applis 3D pendant la création. Dossier :",
-                            "Backgrounds, cutscenes and action bar: 148 images, a few minutes; characters and objects: thousands of images, much longer. Close games and 3D apps while it runs. Folder:"
-                        ),
-                    )).weak().small());
-                } else {
-                    // Upscayl absent : prévenir clairement, avec quoi faire
-                    egui::Frame::new()
-                        .fill(Color32::from_rgba_unmultiplied(0xFF, 0xD2, 0x00, 24))
-                        .stroke(Stroke::new(1.0, ACCENT))
-                        .corner_radius(CornerRadius::same(6))
-                        .inner_margin(egui::Margin::same(8))
-                        .show(ui, |ui| {
-                            ui.label(RichText::new(tr("Upscayl n'est pas installé", "Upscayl is not installed")).strong().color(ACCENT));
-                            ui.label(RichText::new(tr(
-                                "Ce logiciel gratuit crée le pack HD (décors, cinématiques, barre d'actions) en un clic (il faut une carte graphique compatible Vulkan). Installez-le, puis cliquez sur Actualiser.",
-                                "This free program creates the HD pack (backgrounds, cutscenes, action bar) in one click (it needs a Vulkan-capable graphics card). Install it, then click Refresh.",
-                            )));
-                            ui.horizontal_wrapped(|ui| {
-                                ui.hyperlink_to(tr("Télécharger Upscayl", "Download Upscayl"), "https://upscayl.org");
-                                ui.label(RichText::new("·").weak());
-                                ui.hyperlink_to(tr("Guide des textures HD", "HD textures guide"), textures_guide(lang));
-                            });
-                        });
                 }
+                if !self.pack_cpu {
+                    if upscayl_ok {
+                        // prévenir avant de lancer : Upscayl peut faire décrocher le pilote graphique
+                        egui::Frame::new()
+                            .fill(Color32::from_rgba_unmultiplied(0xFF, 0xD2, 0x00, 24))
+                            .stroke(Stroke::new(1.0, ACCENT))
+                            .corner_radius(CornerRadius::same(6))
+                            .inner_margin(egui::Margin::same(8))
+                            .show(ui, |ui| {
+                                ui.label(RichText::new(tr("Calcul lourd pour la carte graphique", "Heavy work for the graphics card")).strong().color(ACCENT));
+                                ui.label(RichText::new(tr(
+                                    "Upscayl fait travailler la carte graphique à fond, surtout pour les personnages et objets (des milliers d'images). Les images partent par petits morceaux, avec une pause entre deux, mais fermez les jeux, vidéos et applis 3D pendant la création, et commencez par les décors. Si l'écran se coupe ou que la carte affiche une erreur : Arrêter, puis cochez « Carte graphique modeste » ou choisissez Processeur.",
+                                    "Upscayl works the graphics card hard, especially for characters and objects (thousands of pictures). Pictures go in small pieces, with a pause between two, but close games, videos and 3D apps while it runs, and start with the backgrounds. If the screen goes black or the card shows an error: Stop, then tick \"Modest graphics card\" or choose Processor.",
+                                )).small());
+                            });
+                    } else {
+                        // Upscayl absent : prévenir clairement, avec quoi faire (ou passer par le processeur)
+                    egui::Frame::new()
+                            .fill(Color32::from_rgba_unmultiplied(0xFF, 0xD2, 0x00, 24))
+                            .stroke(Stroke::new(1.0, ACCENT))
+                            .corner_radius(CornerRadius::same(6))
+                            .inner_margin(egui::Margin::same(8))
+                            .show(ui, |ui| {
+                                ui.label(RichText::new(tr("Upscayl n'est pas installé", "Upscayl is not installed")).strong().color(ACCENT));
+                                ui.label(RichText::new(tr(
+                                    "Ce logiciel gratuit crée le pack HD (décors, cinématiques, barre d'actions) en un clic (il faut une carte graphique compatible Vulkan). Installez-le, puis cliquez sur Actualiser.",
+                                    "This free program creates the HD pack (backgrounds, cutscenes, action bar) in one click (it needs a Vulkan-capable graphics card). Install it, then click Refresh.",
+                                )));
+                                ui.horizontal_wrapped(|ui| {
+                                    ui.hyperlink_to(tr("Télécharger Upscayl", "Download Upscayl"), "https://upscayl.org");
+                                    ui.label(RichText::new("·").weak());
+                                    ui.hyperlink_to(tr("Guide des textures HD", "HD textures guide"), textures_guide(lang));
+                                });
+                            });
+                        ui.label(RichText::new(tr(
+                            "Sans Upscayl, la méthode Processeur crée aussi un pack, sans carte graphique.",
+                            "Without Upscayl, the Processor method also creates a pack, without a graphics card.",
+                        )).weak().small());
+                    }
+                }
+                if cfg!(target_arch = "aarch64") {
+                    ui.label(RichText::new(tr(
+                        "Raspberry Pi : Upscayl n'existe pas sur ARM. Choisissez Processeur ×2, ou créez le pack ×2 sur un PC puis copiez son dossier dans mods.",
+                        "Raspberry Pi: Upscayl does not exist on ARM. Choose Processor ×2, or create the ×2 pack on a PC and copy its folder into mods.",
+                    )).weak().small());
+                }
+                let some = self.pack_parts.iter().any(|&b| b);
+                ui.horizontal(|ui| {
+                    if ui.add_enabled(can_create && some && (self.pack_cpu || upscayl_ok), egui::Button::new(tr("Créer le pack", "Create pack"))).clicked() {
+                        create = true;
+                    }
+                    if matches!(self.busy, Busy::Task("hd")) && ui.button(tr("Arrêter", "Stop")).clicked() {
+                        stop = true;
+                    }
+                });
+                if no_python {
+                    python_note(ui, lang);
+                }
+                if matches!(self.busy, Busy::Task("hd")) {
+                    let w = ui.available_width();
+                    self.progress_bar(ui, w);
+                }
+                let g = self.game_lang().code();
+                let folder = if self.pack_cpu {
+                    mods::cpu_pack(if self.pack_scale >= 4 { 4 } else { 2 }, g)
+                } else if self.pack_same_model {
+                    mods::pack_id_scaled(&self.upscayl_model, self.pack_scale, g)
+                } else {
+                    mods::mixed_pack_scaled(self.pack_scale, g)
+                };
+                ui.label(RichText::new(format!(
+                    "{} mods\\{folder}",
+                    tr(
+                        "Décors, cinématiques et barre d'actions : 148 images, quelques minutes ; personnages et objets : plusieurs milliers d'images, nettement plus long. Fermez les jeux et applis 3D pendant la création. Dossier :",
+                        "Backgrounds, cutscenes and action bar: 148 images, a few minutes; characters and objects: thousands of images, much longer. Close games and 3D apps while it runs. Folder:"
+                    ),
+                )).weak().small());
                 ui.separator();
                 ui.horizontal(|ui| {
                     ui.label(RichText::new(tr("Faire son propre pack HD", "Make your own HD pack")).strong());
@@ -1753,19 +1962,19 @@ impl App {
                 .filter(|&i| self.pack_parts[i])
                 .map(|i| (i, if self.pack_same_model { self.upscayl_model.clone() } else { self.part_models[i].clone() }))
                 .collect();
-            self.create_hd_pack(None, parts);
+            self.create_hd_pack(None, parts, self.pack_scale, self.pack_cpu);
         }
-        if let Some((path, model)) = add_sprites {
-            self.create_hd_pack(Some(path), vec![(3, model)]);
+        if let Some((path, model, scale, cpu)) = add_sprites {
+            self.create_hd_pack(Some(path), vec![(3, model)], scale, cpu);
         }
-        if let Some((path, model)) = add_bar {
-            self.create_hd_pack(Some(path), vec![(2, model)]);
+        if let Some((path, model, scale, cpu)) = add_bar {
+            self.create_hd_pack(Some(path), vec![(2, model)], scale, cpu);
         }
         if stop {
             self.stop_task();
         }
-        if let Some((path, model)) = repair {
-            self.repair_hd_pack(path, model);
+        if let Some((path, model, scale)) = repair {
+            self.repair_hd_pack(path, model, scale);
         }
         if export {
             self.export_confirm = true;
@@ -2641,7 +2850,7 @@ impl App {
         TASK_STOP.store(false, Ordering::SeqCst);
         self.progress = Some(Progress::new(steps.len()));
         thread::spawn(move || {
-            let ok = steps.iter().all(|s| !TASK_STOP.load(Ordering::SeqCst) && run_streamed(&ui, &root, s));
+            let ok = steps.iter().all(|s| !TASK_STOP.load(Ordering::SeqCst) && run_step(&ui, &root, s));
             let stopped = TASK_STOP.load(Ordering::SeqCst);
             ui.log(if stopped {
                 "== ARRÊTÉ / STOPPED =="
@@ -2696,6 +2905,7 @@ impl App {
             }
             let cache = if cfg!(windows) { "zig-cache" } else { "zig-cache-linux" };
             let first = !self.root.as_ref().is_some_and(|r| r.join("build").join(cache).is_dir());
+            self.libc_files = if first { LIBC_FILES } else { 0 };
             if first {
                 self.ui_handle().log(self.t(
                     "Première compilation avec zig : environ une minute (bibliothèque C préparée une fois pour toutes), ensuite moins de 10 secondes.",
@@ -2705,6 +2915,9 @@ impl App {
             if cfg!(windows) { format!(".\\build_zig.bat {arg}") } else { format!("sh build_zig.sh {arg}") }
         };
         self.start_task(if regenerate { "build" } else { "build-nogen" }, vec![step]);
+        if let Some(p) = &mut self.progress {
+            p.extra = std::mem::take(&mut self.libc_files);
+        }
     }
 
     /// Linux : installe SDL2 et libGL avec le gestionnaire de paquets ; pkexec demande le mot de passe (accord)
@@ -2833,6 +3046,9 @@ impl App {
                 Msg::Log(s) => {
                     if let Some(p) = &mut self.progress {
                         p.line(&s);
+                    }
+                    if hidden_line(&s) {
+                        continue;
                     }
                     self.log.push(s);
                     if self.log.len() > MAX_LOG {
@@ -3120,7 +3336,8 @@ impl App {
         let lang = self.cfg.lang;
         let step = if p.steps > 1 { format!("{} {}/{} · ", i18n::tr(lang, "étape", "step"), p.step.max(1), p.steps) } else { String::new() };
         if p.total == 0 {
-            ui.label(RichText::new(format!("{step}{}", i18n::tr(lang, "préparation…", "preparing…"))).weak());
+            let s = p.begun.elapsed().as_secs();
+            ui.label(RichText::new(format!("{step}{} {}:{:02}", i18n::tr(lang, "préparation…", "preparing…"), s / 60, s % 60)).weak());
             return;
         }
         let done = p.done.min(p.total);
@@ -3993,4 +4210,34 @@ fn main() -> eframe::Result {
         ..Default::default()
     };
     eframe::run_native("DoubleTroubleRecomp", options, Box::new(|cc| Ok(Box::new(App::new(cc)))))
+}
+
+#[cfg(test)]
+mod progress_tests {
+    use super::*;
+
+    #[test]
+    fn compilation_et_morceaux() {
+        // compilation : @fichiers N, puis une ligne de zig --verbose-cc par fichier C ; lignes cachées du journal
+        let mut p = Progress::new(1);
+        p.extra = 10;
+        p.line(r"> .\build_zig.bat nogen fr");
+        p.line("@fichiers 50");
+        assert_eq!((p.done, p.total), (0, 60));
+        let cc = r"H:\Bud Tucker\x\third_party\zig\zig.exe clang runtime\cpu.c --no-default-config -target x86_64-unknown-windows-gnu";
+        let cc_linux = "/opt/x/zig clang runtime/dos.c --no-default-config";
+        assert!(is_cc_line(cc) && is_cc_line(cc_linux) && hidden_line(cc) && hidden_line("@fichiers 50"));
+        assert!(!is_cc_line(r"Version du jeu : fr (adresses fr), sortie dans build\") && !hidden_line(r"OK : build\tucker.exe"));
+        for _ in 0..5 {
+            p.line(cc);
+        }
+        assert_eq!((p.done, p.total), (5, 60));
+        p.line(r"OK : build\tucker.exe et build\tucker_headless.exe (version fr, zig)");
+        assert_eq!(p.done, p.total);
+        // pack : @progression FAIT TOTAL (agrandissement par morceaux, export)
+        let mut q = Progress::new(3);
+        q.line("@progression 0 16");
+        q.line("@progression 7 16");
+        assert_eq!((q.done, q.total), (7, 16));
+    }
 }
