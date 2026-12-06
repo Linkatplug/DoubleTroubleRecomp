@@ -1,4 +1,4 @@
-**🇫🇷 Français** · [English below](#-english)
+**🇫🇷 Français** · 🇺🇸 English below
 
 Recompilation statique de *Bud Tucker in Double Trouble* (DOS, 1996) en C natif : le jeu tourne
 sur un PC actuel, en grand écran, avec décors HD et mods. **Le jeu original est nécessaire** :
