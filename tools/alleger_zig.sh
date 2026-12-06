@@ -1,15 +1,16 @@
 #!/bin/sh
 # Allège un zig 0.14.1 décompressé pour la release : ne garde que ce qu'il faut pour compiler le jeu en C
-# pour un seul système (Windows x86_64 avec mingw, ou Linux x86_64 avec glibc).
-#   sh tools/alleger_zig.sh DOSSIER_ZIG windows|linux
+# pour un seul système (Windows x86_64 avec mingw, ou Linux x86_64 / aarch64 avec glibc).
+#   sh tools/alleger_zig.sh DOSSIER_ZIG windows|linux|linux-aarch64      (linux = linux-x86_64)
 # Travaille SUR PLACE : à lancer sur une copie. Voir docs/PORTABLE.md (release).
 set -eu
 z=$1 cible=$2
 [ -d "$z/lib/libc/include" ] || { echo "pas un dossier zig : $z" >&2; exit 2; }
 case $cible in
     windows) garder="any-windows-any" ; libc="mingw" ;;
-    linux)   garder="generic-glibc x86_64-linux-gnu x86-linux-any any-linux-any" ; libc="glibc" ;;
-    *) echo "cible : windows ou linux" >&2; exit 2 ;;
+    linux|linux-x86_64) garder="generic-glibc x86_64-linux-gnu x86-linux-any any-linux-any" ; libc="glibc" ;;
+    linux-aarch64)      garder="generic-glibc aarch64-linux-gnu aarch64-linux-any any-linux-any" ; libc="glibc" ;;
+    *) echo "cible : windows, linux (x86_64) ou linux-aarch64" >&2; exit 2 ;;
 esac
 avant=$(du -sk "$z" | cut -f1)
 # en-têtes de la bibliothèque C : seulement ceux de la cible

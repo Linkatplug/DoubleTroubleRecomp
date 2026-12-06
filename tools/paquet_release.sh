@@ -6,7 +6,8 @@
 #   sh tools/paquet_release.sh windows SORTIE NOM ZIG SDL RECOMP [LAUNCHER]
 #   sh tools/paquet_release.sh linux   SORTIE NOM ZIG SDL RECOMP
 #
-#   ZIG      zig 0.14.1 décompressé pour le système visé (copié puis allégé : l'original n'est pas touché)
+#   ZIG      zig 0.14.1 décompressé pour le système visé (copié puis allégé : l'original n'est pas touché) ;
+#            sous Linux, l'architecture (x86_64 ou aarch64) est celle de ce zig, et RECOMP doit être la même
 #   SDL      windows : le dossier SDL2-2.32.10 (archive SDL2-devel-2.32.10-VC.zip)
 #            linux   : un dossier qui contient include/SDL2 (en-têtes de libsdl2-dev avec _real_SDL_config.h)
 #   RECOMP   dtr-recomp compilé pour le système visé (cargo build --release dans recomp/)
@@ -21,12 +22,24 @@ cd "$(dirname "$0")/.."
 depot=$(pwd)
 cd "$ici"
 err() { echo "$*" >&2; exit 1; }
+# architecture d'un exécutable Linux (champ e_machine de l'en-tête ELF) : x86_64 ou aarch64
+arch_elf() {
+    case $(od -An -t u2 -j 18 -N 2 "$1" | tr -d ' ') in
+        62) echo x86_64 ;;
+        183) echo aarch64 ;;
+        *) echo inconnue ;;
+    esac
+}
 
 case $os in
     windows) [ -f "$zig/zig.exe" ] || err "zig.exe introuvable dans $zig"
              [ -f "$sdl/lib/x64/SDL2.dll" ] || err "SDL2.dll introuvable dans $sdl/lib/x64" ;;
     linux)   [ -f "$zig/zig" ] || err "zig introuvable dans $zig"
-             [ -f "$sdl/include/SDL2/_real_SDL_config.h" ] || err "en-têtes SDL2 pour Linux introuvables dans $sdl/include/SDL2" ;;
+             [ -f "$sdl/include/SDL2/_real_SDL_config.h" ] || err "en-têtes SDL2 pour Linux introuvables dans $sdl/include/SDL2"
+             arch=$(arch_elf "$zig/zig")
+             [ "$arch" != inconnue ] || err "architecture de $zig/zig non reconnue (x86_64 ou aarch64)"
+             [ "$(arch_elf "$recomp")" = "$arch" ] || err "$recomp n'est pas un exécutable Linux $arch, comme zig"
+             echo "architecture : $arch" ;;
     *) err "système : windows ou linux" ;;
 esac
 [ -f "$recomp" ] || err "traducteur introuvable : $recomp"
@@ -65,7 +78,7 @@ if [ "$os" = windows ]; then
     archive=$out/$nom.zip
 else
     cp -r "$zig" "$racine/third_party/zig-linux"
-    sh "$depot/tools/alleger_zig.sh" "$racine/third_party/zig-linux" linux
+    sh "$depot/tools/alleger_zig.sh" "$racine/third_party/zig-linux" "linux-$arch"
     mkdir -p "$racine/third_party/SDL2-linux"
     cp -r "$sdl/include" "$racine/third_party/SDL2-linux/"
     for f in copyright LICENSE.txt; do [ -f "$sdl/$f" ] && cp "$sdl/$f" "$racine/third_party/SDL2-linux/"; done
