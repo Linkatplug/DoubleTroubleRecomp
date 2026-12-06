@@ -658,4 +658,4 @@ contextes.
 - [x] Run GitHub avec la matrice ARM et `dtr-recomp` musl (commit `a143039`). Les 3 jobs ont produit leurs
       fichiers ; les traducteurs sont statiques et donnent un C identique sur les 5 versions ; les AppImage
       x86_64 et aarch64 (sous qemu, GLES) marchent de bout en bout
-- [ ] Pré-release `v0.2.0-test.2` (accord de l'utilisateur)
+- [x] Pré-release `v0.2.0-test.2` : tag posé sur `f1b454f` et poussé sur GitHub (accord de l'utilisateur, 2026-12-06)

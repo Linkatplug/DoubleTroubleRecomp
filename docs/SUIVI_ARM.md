@@ -15,7 +15,9 @@ ce qui n'y est pas coché va dans « Pas encore sûr » des notes de release.
 GitHub validé (commit `a143039`), documentation.
 **Le jeu marche sur le ClockworkPi de l'utilisateur** (AppImage aarch64 fabriquée en local, 2026-12-06 : « j'ai
 test ça marche top »).
-**Prochaine : l'accord de l'utilisateur pour le tag `v0.2.0-test.2`.**
+**Tag `v0.2.0-test.2` posé** (accord de l'utilisateur, 2026-12-06), annoté, sur `f1b454f`, et poussé sur GitHub
+seulement, comme `test.1` (Gitea n'a pas de machine pour fabriquer la release). **Prochaine : vérifier la page
+de la pré-release, puis l'AppImage aarch64 publiée sur le ClockworkPi.**
 
 **Origine.** L'utilisateur a essayé la pré-release `v0.2.0-test.1` sur son **ClockworkPi**. L'AppImage x86_64 y
 donne « Erreur de format pour exec ».
@@ -240,7 +242,11 @@ compile avec `musl-gcc`.
 4. ~~Matrice ARM dans `release.yml`~~ (fait).
 5. ~~Run lancé à la main, artefacts essayés~~ (fait : voir « Run GitHub » ci-dessus).
 6. ~~Documentation~~ (fait).
-7. **Accord de l'utilisateur** avant le tag `v0.2.0-test.2`.
+7. ~~Accord de l'utilisateur, tag `v0.2.0-test.2`~~ (fait : tag sur `f1b454f`, poussé sur GitHub).
+   - **Notes de la pré-release.** Réécrites à sa demande : pour chaque machine (Windows, Linux PC, Steam Deck,
+     ARM), comment lancer, ce qui marche et ce qui n'est pas encore sûr, d'après
+     [ESSAIS_A_FAIRE.md](ESSAIS_A_FAIRE.md). Le jeu se donne par un dossier, pas par l'ISO : mieux vaut
+     décompresser l'image, car une image montée doit l'être à chaque lancement.
    - **Tag.** Sur la tête de `portable`, poussé sur GitHub ; le workflow fabrique alors la pré-release, car le
      tag a un tiret.
    - **Après la publication.** Vérifier la page de la pré-release (5 fichiers, notes de test), puis
@@ -344,4 +350,4 @@ vérification d'architecture. Le vrai `dtr-recomp` aarch64 viendra du run GitHub
     **Refusé par l'utilisateur** (2026-12-06 : « Non, ça ira ») : xBR reste tel quel.
 - ~~Modèle et système du ClockworkPi~~ : reçus (voir « Machine de l'utilisateur »).
 - ~~Run GitHub~~ : lancé, artefacts validés.
-- **Tag `v0.2.0-test.2`** : en attente de l'accord de l'utilisateur.
+- ~~Tag `v0.2.0-test.2`~~ : posé et poussé. À vérifier : la page de la pré-release (5 fichiers, notes).

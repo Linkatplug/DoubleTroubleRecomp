@@ -78,5 +78,6 @@ Légende : `[x]` vérifié · `[ ]` à essayer · `[~]` vérifié en partie ou s
 
 - [x] Run manuel de `release.yml` sur `portable` (commit `a143039`). Les 3 jobs ont produit leurs fichiers.
       Traducteurs Linux statiques, fichiers de la bonne architecture, même `VERSION` partout.
-- [ ] Pré-release `v0.2.0-test.2` : page GitHub avec les 5 fichiers et les notes de test.
+- [ ] Pré-release `v0.2.0-test.2` (tag poussé le 2026-12-06, sur `f1b454f`) : page GitHub avec les 5 fichiers et
+      les notes de test.
 - [ ] Après fusion de `portable` dans `main` (pas encore décidée) : un tag sur `main` fabrique les mêmes fichiers.
