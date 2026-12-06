@@ -175,8 +175,22 @@ build_zig.bat nogen [VER]     :: recompile sans retraduire
 - `tucker.exe` démarre sur la carte graphique (OpenGL 3.3, NVIDIA) et charge une partie.
 - L'icône et le numéro de commit sont bien inscrits dans l'exécutable.
 
-**Alléger zig pour la release.** `lib\libc\include` (96 Mo) contient les en-têtes de toutes les cibles. On peut
-garder seulement Windows x86_64 et Linux x86_64 (glibc), soit sans doute moins de 200 Mo décompressés.
+**Alléger zig pour la release : `tools/alleger_zig.sh`.** zig contient les en-têtes et les sources de la
+bibliothèque C de toutes les cibles. Le script travaille **sur place**, donc sur une copie :
+
+```sh
+sh tools/alleger_zig.sh COPIE_DE_ZIG windows   # garde any-windows-any et mingw
+sh tools/alleger_zig.sh COPIE_DE_ZIG linux     # garde generic-glibc, x86_64-linux-gnu, *-linux-any et glibc
+```
+
+Il retire aussi libc++, les sanitizers, le fuzzer et la documentation : le jeu est en C.
+
+| zig 0.14.1 | Complet | Allégé | Essai |
+|---|---|---|---|
+| Windows | 326 Mo | 273 Mo | `DTR_ZIG=…\zig.exe build_zig.bat nogen`, cache vide : 51 s, 191 fichiers identiques |
+| Linux | 339 Mo | 205 Mo | `DTR_ZIG=…/zig sh build_zig.sh nogen`, cache vide : 7 s, 191 fichiers identiques |
+
+`build_zig.bat` et `build_zig.sh` prennent le zig de la variable `DTR_ZIG` s'il est donné.
 
 ---
 
@@ -219,13 +233,37 @@ make -j"$(nproc)" CC="zig cc -target x86_64-linux-gnu.2.28" \
 - Le binaire glibc 2.28 (2,2 Mo, allégé avec `-s`) s'ouvre sous WSLg et charge une partie.
 - gcc, toujours la voie par défaut, donne lui aussi 191 fichiers identiques.
 
-**Pour compiler chez le joueur sur Steam Deck**, il manque encore deux choses. Ce binaire a été construit dans
-Ubuntu, avec les en-têtes et le `libSDL2.so` de développement du système. SteamOS a SDL2 et libGL, mais ses
-paquets de développement ne sont pas garantis. Il faut donc livrer avec le projet :
+### Compiler chez le joueur (Steam Deck) : `build_zig.sh`
 
-- les en-têtes de SDL2 avec un `SDL_config.h` pour Linux ;
-- un moyen de se lier à `libSDL2-2.0.so.0` et `libGL.so.1` sans les `.so` de développement, par exemple en
-  donnant directement le chemin du `.so` versionné trouvé sur le système.
+SteamOS a SDL2 et libGL, mais ni `make`, ni compilateur, ni paquets de développement. `build_zig.sh` est le
+pendant de `build_zig.bat` : mêmes arguments, appel direct de `zig build-exe`, sans `make` ni Python.
+
+```sh
+sh build_zig.sh               # traduit (dtr-recomp) puis compile build/tucker et build/tucker_headless
+sh build_zig.sh /chemin/du/CD # autre dossier du jeu
+sh build_zig.sh nogen [VER]   # recompile sans retraduire
+```
+
+- **Outils.** zig vient de `DTR_ZIG`, sinon `third_party/zig-linux/zig`, sinon du `PATH`. Le traducteur vient de
+  `DTR_RECOMP`, sinon `bin/dtr-recomp` (release), sinon `recomp/target/release/dtr-recomp`.
+- **En-têtes SDL2.** Ils viennent de `third_party/SDL2-linux/include/SDL2`, sinon de `pkg-config sdl2`. Pour la
+  release, ce sont ceux du paquet `libsdl2-dev` d'Ubuntu (2,8 Mo, licence zlib) : `SDL2/*` plus
+  `_real_SDL_config.h`, rangé à part par Debian. Les en-têtes officiels (ceux du paquet Windows) ne
+  conviennent pas : sous Linux, leur `SDL_config.h` retombe sur `SDL_config_minimal.h`.
+- **Bibliothèques.** On se lie aux `.so` versionnés du système, sans les `.so` de développement.
+  - Le script cherche `libSDL2-2.0.so.0` et `libGL.so.1` dans les dossiers usuels, puis avec `ldconfig -p`.
+  - Il crée des liens `libSDL2.so` et `libGL.so` dans `build/lib-systeme/`, puis lie avec `-lSDL2 -lGL`.
+  - Le binaire garde le nom versionné (`NEEDED libSDL2-2.0.so.0`), comme avec gcc.
+- **Cible.** glibc 2.28 (`-target x86_64-linux-gnu.2.28`), cache de zig dans `build/zig-cache-linux`.
+- **Version des en-têtes.** Ceux d'Ubuntu 24.04 sont en SDL 2.30, alors que SteamOS a une SDL 2.30 ou plus
+  récente, ou sdl2-compat. Des en-têtes plus anciens que la bibliothèque, c'est sans risque ; l'inverse
+  pourrait appeler une fonction absente.
+
+**Essai (WSL2, sans Rust : `nogen` sur le C déjà généré).**
+- zig allégé et en-têtes de `third_party/SDL2-linux` : compilé en 7 s, cache vide.
+- Le binaire n'exige au plus que `GLIBC_2.14`, avec `libSDL2-2.0.so.0` et `libGL.so.1` pris dans le système.
+- 191 fichiers identiques à la référence MSVC.
+- Le jeu s'ouvre sous WSLg (OpenGL 4.5, Mesa).
 
 ---
 
@@ -333,13 +371,11 @@ et DE (voir docs/VERSIONS.md).
 - [ ] Le launcher propose `build_zig.bat` (ou appelle zig et `dtr_recomp` lui-même) quand MSVC ou Python manquent :
       tout ce qu'il faudra y adapter est dans [LAUNCHER_A_ADAPTER.md](LAUNCHER_A_ADAPTER.md)
 - [x] zig sous Linux (`make CC="zig cc"`) et binaire portable glibc 2.28 : images identiques
-- [ ] Compiler sur le Steam Deck lui-même : livrer les en-têtes SDL2 pour Linux, se lier aux `.so` du système sans
-      paquets de développement
+- [x] Compiler sur le Steam Deck lui-même : `build_zig.sh`, en-têtes SDL2 livrés, liaison aux `.so` du système
+      (essayé dans WSL, pas encore sur un vrai Deck)
 - [ ] Livrer zig allégé, SDL2 et `dtr-recomp` dans la release (GitHub Actions)
 - [ ] `tools/hd_export.py` (création du pack HD) dépend encore de Python
-- [x] Casse des noms de fichiers sous Linux (`path_nocase`). Avant : `dos.c` cherchait les noms en MAJUSCULES. Ça marche sur `/mnt/…` (WSL)
-      et avec des fichiers en majuscules, mais une ISO montée par `udisksctl` montre souvent des noms en
-      minuscules : il faut une recherche insensible à la casse.
+- [x] Casse des noms de fichiers sous Linux (`path_nocase`). Avant : `dos.c` cherchait les noms en MAJUSCULES.
 - [x] `crash.c` sous Linux : rapport de plantage sur signal (`SIGSEGV`…), avec la pile d'appels
 - [ ] Launcher sous Linux (dialogues, `udisksctl`, `xdg-open`, `~/.config`)
 - [x] Steam Deck : plein écran 1280×800 et filtre « lissé » par défaut
