@@ -118,6 +118,21 @@ mod tests {
         }
     }
 
+    /// même table que le traducteur (recomp/src/version.rs), qui reconnaît la version pour build_zig.bat :
+    /// une empreinte ajoutée d'un côté doit l'être de l'autre
+    #[test]
+    fn same_table_as_translator() {
+        let f = Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join("recomp").join("src").join("version.rs");
+        let Ok(src) = std::fs::read_to_string(&f) else { return }; // launcher compilé hors du projet
+        for (h, v) in TUCKER {
+            assert!(src.contains(&format!("(\"{h}\", \"{}\")", v.code())), "{h} ({}) absent de {}", v.code(), f.display());
+        }
+        assert_eq!(src.lines().filter(|l| l.trim_start().starts_with("(\"") && l.contains("\", \"")).count(), TUCKER.len(), "nombre d'empreintes");
+        for h in [INTRO_FR, INTRO_DE] {
+            assert!(src.contains(h), "{h} absent de {}", f.display());
+        }
+    }
+
     #[test]
     fn build_dirs() {
         let r = Path::new("R");
