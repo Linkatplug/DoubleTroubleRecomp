@@ -1,6 +1,7 @@
 **🇫🇷 Français** · 🇺🇸 English below
 
-> ⚠️ **Version de test** (branche `portable`) : compiler le jeu sans rien installer, Linux et **Steam Deck**.
+> ⚠️ **Version de test** (branche `portable`) : compiler le jeu sans rien installer, Linux, **Steam Deck** et
+> Linux **ARM 64 bits** (ClockworkPi, Raspberry Pi).
 > Pour jouer normalement sous Windows, prenez plutôt la dernière version stable, pas celle-ci.
 
 Recompilation statique de *Bud Tucker in Double Trouble* (DOS, 1996). **Le jeu original est nécessaire** :
@@ -13,6 +14,8 @@ une minute environ, la première fois seulement. Tout est fourni (compilateur zi
 |---|---|
 | Steam Deck, Linux | **DoubleTroubleRecomp-TAG_DE_LA_VERSION-x86_64.AppImage** |
 | Linux (en dossier) | DoubleTroubleRecomp-TAG_DE_LA_VERSION-Linux-x64.tar.xz |
+| Linux ARM 64 bits : ClockworkPi, Raspberry Pi (système 64 bits) | **DoubleTroubleRecomp-TAG_DE_LA_VERSION-aarch64.AppImage** |
+| Linux ARM 64 bits (en dossier) | DoubleTroubleRecomp-TAG_DE_LA_VERSION-Linux-arm64.tar.xz |
 | Windows | DoubleTroubleRecomp-TAG_DE_LA_VERSION.zip |
 
 ### 1. Préparer le jeu : le dossier `TUCKER`
@@ -58,6 +61,10 @@ Pour nommer une sauvegarde : Steam + X ouvre le clavier.
   `sdl2` (ou `libsdl2-2.0-0`).
 - **Fichiers.** Le jeu compilé et les sauvegardes vont dans `~/.local/share/DoubleTroubleRecomp`, les réglages
   dans `~/.config/DoubleTroubleRecomp`. `--recompiler` force une nouvelle compilation.
+- **ARM 64 bits** (ClockworkPi, Raspberry Pi). Prenez les fichiers `aarch64` / `arm64` ; `uname -m` doit
+  afficher `aarch64` (un système 32 bits ne convient pas). Le jeu utilise OpenGL ES 3.0 quand OpenGL 3.3 manque.
+  La compilation prend plus de temps que sur un PC. Si le jeu est lent, essayez les filtres « Net » ou « Lissé »
+  (F12) et coupez le pack HD.
 
 ### 2c. Windows
 
@@ -78,7 +85,8 @@ Notez la machine, la version du jeu et ce qui s'est passé. Joignez si possible 
 
 ### 🇺🇸 English
 
-> ⚠️ **Test version** (`portable` branch): build the game with nothing to install, Linux and **Steam Deck**.
+> ⚠️ **Test version** (`portable` branch): build the game with nothing to install, Linux, **Steam Deck** and
+> **64-bit ARM** Linux (ClockworkPi, Raspberry Pi).
 > To play normally on Windows, take the latest stable version instead.
 
 Static recompilation of *Bud Tucker in Double Trouble* (DOS, 1996). **The original game is required**:
@@ -91,6 +99,8 @@ in about a minute, the first time only. Everything is included (zig compiler, SD
 |---|---|
 | Steam Deck, Linux | **DoubleTroubleRecomp-TAG_DE_LA_VERSION-x86_64.AppImage** |
 | Linux (as a folder) | DoubleTroubleRecomp-TAG_DE_LA_VERSION-Linux-x64.tar.xz |
+| 64-bit ARM Linux: ClockworkPi, Raspberry Pi (64-bit system) | **DoubleTroubleRecomp-TAG_DE_LA_VERSION-aarch64.AppImage** |
+| 64-bit ARM Linux (as a folder) | DoubleTroubleRecomp-TAG_DE_LA_VERSION-Linux-arm64.tar.xz |
 | Windows | DoubleTroubleRecomp-TAG_DE_LA_VERSION.zip |
 
 **1. Prepare the game: the `TUCKER` folder**
@@ -135,6 +145,9 @@ To name a save: Steam + X opens the keyboard.
   `sdl2` (or `libsdl2-2.0-0`) package.
 - **Files.** The built game and the saves go to `~/.local/share/DoubleTroubleRecomp`, the settings to
   `~/.config/DoubleTroubleRecomp`. `--recompiler` forces a new build.
+- **64-bit ARM** (ClockworkPi, Raspberry Pi). Take the `aarch64` / `arm64` files; `uname -m` must print
+  `aarch64` (a 32-bit system won't do). The game uses OpenGL ES 3.0 when OpenGL 3.3 is missing. Building takes
+  longer than on a PC. If the game is slow, try the "Sharp" or "Smooth" filters (F12) and turn off the HD pack.
 
 **2c. Windows**
 
