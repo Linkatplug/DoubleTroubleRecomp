@@ -22,15 +22,18 @@ reprendre, pour que le travail se fasse en une fois et sans conflit.
 | `dtr-recomp --version-jeu DOSSIER [addr]` | reconnaît la version du jeu | affiche `fr`, `en`, `es`, `pl` ou `de` (avec `addr` : le jeu d'adresses, `pl` → `es`) ; code 1 et message si inconnue ; trouve `TUCKER.EXE` à la casse près |
 | `DoubleTroubleRecomp.bat` (Windows) | lanceur sans interface, pour le zip de release : demande le dossier du jeu, compile avec `build_zig.bat`, lance | dossier mémorisé dans `build\dossier_jeu.txt`, sauvegardes dans `saves` / `saves_<ver>` comme le launcher |
 | `DoubleTroubleRecomp.sh` / AppImage (Linux) | lanceur sans interface : demande le dossier du jeu, compile, lance | voir section 3 : il fait déjà sous Linux ce que fait le launcher (sans sauvegardes, mods ni rapports) |
-| `third_party\zig\` | compilateur zig 0.14.1 (MIT) | Windows : 273 Mo allégé ; Linux : 205 Mo allégé (`third_party/zig-linux`) |
+| `third_party\zig\` | compilateur zig 0.14.1 (MIT) | Windows : 273 Mo allégé ; Linux : `third_party/zig-linux`, 202 Mo allégé en x86_64, 192 Mo en aarch64 (zig de l'architecture du paquet) |
 | `third_party\SDL2-2.32.10\` | SDL2 (zlib) | inchangé : la même archive `-VC` que `build.bat` |
-| `third_party/SDL2-linux/` | en-têtes SDL2 pour Linux (zlib) | ceux de `libsdl2-dev` ; la bibliothèque vient du système |
-| `bin\dtr-recomp(.exe)` | traducteur livré dans la release | les scripts le préfèrent à `recomp\target\release\` ; `DTR_RECOMP` et `DTR_ZIG` remplacent les deux outils |
+| `third_party/SDL2-linux/` | en-têtes SDL2 pour Linux (zlib) | ceux de `libsdl2-dev` **de la même architecture** (`_real_SDL_config.h` diffère : `HAVE_IMMINTRIN_H` en x86_64 seulement) ; la bibliothèque vient du système (SDL 2.0.14 ou plus récente suffit) |
+| `bin\dtr-recomp(.exe)` | traducteur livré dans la release | les scripts le préfèrent à `recomp\target\release\` ; `DTR_RECOMP` et `DTR_ZIG` remplacent les deux outils. Sous Linux : binaire **statique** (musl), sans dépendance au système |
+| `tools/dtr_recomp_musl.sh` | compile ce traducteur statique en local | `sh tools/dtr_recomp_musl.sh x86_64` (comme la CI) ou `aarch64` (croisé avec zig) ; il faut rustup et ses cibles musl |
 | `VERSION` | version de la release | écrit par `tools/paquet_release.sh` ; inscrit dans les rapports de bug à la place du commit |
 
 Le jeu, de son côté, a reçu des nouveautés que le launcher doit connaître :
 - **Steam Deck.** Il reconnaît la machine et y prend d'autres valeurs par défaut (section 4).
 - **Manette.** Elle est gérée, avec une carte d'aide des boutons en jeu.
+- **Rendu OpenGL ES 3.0.** Il est choisi seul quand OpenGL 3.3 manque (GPU ARM). Sans l'un ni l'autre, une
+  fenêtre d'erreur traduite s'affiche (section 7).
 - **Réglages.** Il n'y a **aucune nouvelle clé** dans `settings.ini`.
 
 ---
@@ -117,6 +120,12 @@ le runner). C'est à décider.
   - l'ajout à Steam comme « jeu non-Steam » ;
   - Steam + X pour le clavier.
   Les notes de release en ont déjà un résumé (`.github/release-notes.md`).
+- **Linux ARM 64 bits** (ClockworkPi, Raspberry Pi). À ajouter aux guides :
+  - prendre le fichier `aarch64` / `arm64` ;
+  - système 64 bits obligatoire (`uname -m` = `aarch64`), Raspberry Pi OS Bullseye ou plus récent ;
+  - SDL2 et OpenGL manquants : l'AppImage propose de les installer ;
+  - xBR un peu lent sur un Pi.
+  Le résumé est dans `.github/release-notes-test.md`.
 
 ---
 
@@ -124,10 +133,10 @@ le runner). C'est à décider.
 
 | À livrer | Taille | Licence |
 |---|---|---|
-| `dtr-recomp` Windows et Linux | 2,7 Mo chacun | MIT ; capstone (embarqué) BSD-3 |
-| zig 0.14.1 allégé (`tools/alleger_zig.sh`) | Windows 273 Mo, Linux 205 Mo décompressés | MIT |
+| `dtr-recomp` Windows ; Linux x86_64 et aarch64 (statiques, musl) | 2,7 Mo ; 3,0 Mo et 2,8 Mo | MIT ; capstone (embarqué) BSD-3 ; musl MIT |
+| zig 0.14.1 allégé (`tools/alleger_zig.sh`) | Windows 273 Mo ; Linux 202 Mo (x86_64) et 192 Mo (aarch64) décompressés | MIT |
 | SDL2 2.32.10 Windows (DLL, lib, en-têtes) | 3 Mo | zlib |
-| SDL2 en-têtes Linux (pour compiler sur le Deck) | 2,8 Mo, ceux de `libsdl2-dev` | zlib |
+| SDL2 en-têtes Linux, un jeu par architecture (pour compiler chez le joueur) | 2,8 Mo, ceux de `libsdl2-dev` | zlib |
 
 Les archives se fabriquent avec `tools/paquet_release.sh` et `tools/paquet_appimage.sh` (PORTABLE.md, section
 « Release »). Pour le launcher :
@@ -138,12 +147,15 @@ Les archives se fabriquent avec `tools/paquet_release.sh` et `tools/paquet_appim
   Le fichier `VERSION` donne la version (`git describe`, par ex. `v0.1.0-40-gd3aa5de`), à afficher.
 - **L'AppImage n'a pas besoin du launcher** : son `AppRun` demande le CD, compile et lance.
 
-Le workflow `release.yml` les fabrique toutes les trois. Premier run (lancé à la main sur `portable`) : vert, et
-les trois fichiers ont été essayés sur le PC.
+Le workflow `release.yml` fabrique cinq fichiers. Le dernier run (commit `a143039`, lancé à la main sur
+`portable`) a été essayé sur le PC : traducteurs statiques, C identique pour les 5 versions, AppImage qui
+marchent de bout en bout (l'aarch64 sous qemu, en OpenGL ES).
 - `DoubleTroubleRecomp-<tag>.zip` (Windows, 97 Mo avec le launcher) : il garde son nom, que citent les
   notes de release. La feuille de route prévoyait `…-Windows-x64.zip`.
-- `DoubleTroubleRecomp-<tag>-Linux-x64.tar.xz` : 53 Mo.
+- `DoubleTroubleRecomp-<tag>-Linux-x64.tar.xz` : 54 Mo.
 - `DoubleTroubleRecomp-<tag>-x86_64.AppImage` : 55 Mo.
+- `DoubleTroubleRecomp-<tag>-Linux-arm64.tar.xz` : 49 Mo.
+- `DoubleTroubleRecomp-<tag>-aarch64.AppImage` : 52 Mo.
 
 `release.yml` n'est que sur `portable` : un tag posé sur `main` utiliserait encore l'ancien workflow (zip sans
 zig ni traducteur) tant que `portable` n'y est pas fusionnée.
@@ -154,7 +166,15 @@ Aucune ne contient de fichier du jeu : le C est généré chez le joueur.
 
 ## 7. Linux ARM (aarch64) : ClockworkPi, Raspberry Pi
 
-Chantier en cours (suivi : [SUIVI_ARM.md](SUIVI_ARM.md)). Ce qu'il change pour le launcher, au fur et à mesure :
+Chantier terminé : il ne reste que la pré-release `v0.2.0-test.2`, qui attend l'accord de l'utilisateur
+(suivi : [SUIVI_ARM.md](SUIVI_ARM.md)). Le jeu marche sur le ClockworkPi de l'utilisateur (Raspberry Pi Compute
+Module 5). Ce que le chantier change pour le launcher :
+
+- **Systèmes pris en charge** (décision de l'utilisateur). 64 bits seulement : Windows x64, Linux x86_64
+  (Steam Deck compris) et Linux aarch64. Pas de version 32 bits.
+  - **Côté joueur, sous Linux.** SDL 2.0.14 ou plus récente, et OpenGL 3.3 ou OpenGL ES 3.0. Le jeu compilé
+    ne demande que glibc 2.17, et le traducteur est statique.
+  - **Distributions.** Debian 11 et Raspberry Pi OS Bullseye sont visés, mais pas encore essayés.
 
 - **Rendu.** Le jeu passe seul en OpenGL ES 3.0 quand OpenGL 3.3 manque (GPU ARM). Il n'y a **aucune nouvelle
   clé** dans `settings.ini`. `DTR_GLES=1` force GLES : c'est une variable d'environnement d'essai, que le
