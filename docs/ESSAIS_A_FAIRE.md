@@ -165,6 +165,9 @@ Pack d'essai : un pack qui a `hd\SHEETS` (Bud, objets, icônes), par exemple `mo
       ouvrir le menu des options (disquette) puis revenir ; l'icône doit être en HD ou, pendant un changement, celle
       du jeu, jamais une icône HD qui ne correspond pas. Versions EN, DE, ES, PL : adresses trouvées par
       `port_addr.py` (accord complet), pas essayées en jeu.
+- [~] Préchargement des planches de Bud : journal détaillé (2026-12-06, chambre) : `BUD_2` à `BUD_6` chargées juste
+      après `BUD_1`, avant que Bud bouge. **À voir en jeu** : en entrant dans une pièce, faire marcher Bud tout de
+      suite ; ses premiers pas doivent être en HD, sans image pixelisée au démarrage.
 
 ## Linux PC x86_64 (AppImage `x86_64`, archive `Linux-x64`)
 

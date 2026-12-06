@@ -167,8 +167,10 @@ recognises at drawing time:
    frame: the engine keeps each recorded icon as long as at least 90 % of its pixels are still on screen
    (scrolling inventory, emptied slot, bar opening: it goes back to low resolution by itself).
 7. HD images are read and compressed (DXT5) by a loading thread: a sprite that appears is drawn in low
-   resolution while it loads (a few tens of milliseconds), without stutter. The least recently seen
-   sheets are freed beyond 48 MB of textures.
+   resolution while it loads (a few tens of milliseconds), without stutter. The sheets of one character
+   (`BUD_1` to `BUD_6`, `BUDL00_n`, `PEG_n`, `MAC_n`) are loaded together as soon as one appears: Bud
+   starting to walk or turning around is in HD at once. The least recently seen sheets are freed beyond
+   48 MB of textures.
 
 A sprite without an HD image stays as the game drew it. An HD image whose size does not match the
 export (other layout) is ignored, with an "à réexporter" (re-export) message in the log. A fully

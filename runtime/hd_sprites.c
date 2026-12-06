@@ -153,6 +153,27 @@ static Ent *lru(int ready_only) {
     return best;
 }
 
+static Ent *get(const char *key);
+
+/* Planches d'un même personnage (SHEETS\BUD_1 à BUD_6, BUDL00_n, PEG_n, MAC_n : « NOM_chiffre ») : quand l'une
+ * commence à se charger, les autres du pack sont demandées aussi. Sans cela, chaque nouvelle pose (Bud qui se met à
+ * marcher, se retourne) restait en basse résolution le temps de charger sa planche. */
+static void preload_family(const char *key) {
+    static int busy;
+    char sib[40], path[600];
+    size_t n = strlen(key);
+    int d;
+    if (busy || strncmp(key, "SHEETS\\", 7) || n < 9 || n >= sizeof sib || key[n - 2] != '_' || key[n - 1] < '0' || key[n - 1] > '9')
+        return;
+    busy = 1;
+    memcpy(sib, key, n + 1);
+    for (d = 1; d <= 9; d++) {
+        sib[n - 1] = (char)('0' + d);
+        if (strcmp(sib, key) && mods_find_hd(sib, path, sizeof path)) get(sib);
+    }
+    busy = 0;
+}
+
 static Ent *get(const char *key) {
     char path[600];
     Ent *e = NULL;
@@ -179,6 +200,7 @@ static Ent *get(const char *key) {
     rq_n++;
     SDL_CondSignal(cv);
     SDL_UnlockMutex(mtx);
+    preload_family(key);
     return e;
 }
 
