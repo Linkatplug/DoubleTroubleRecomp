@@ -123,6 +123,14 @@ launcher lancé avec un `APPDATA` temporaire.
       images déjà faites sautées. Tests avec le faux Upscayl : relance sans rien à faire = 0 lancement, image
       supprimée refaite seule, panne = arrêt après 1 lancement ; requête au journal vérifiée sur ce PC (trouve
       l'erreur de 15 h 09, rien après). Réparer (`hd_export.py`) : arrêt à la première image ratée, sans reprise.
+- [~] 3e essai réel (arrêt au premier problème, carte modeste, « Compléter les sprites ») : la **reprise marche**
+      (96 → 99 planches : A35_01, A35_02), puis **écrans noirs et Reset au même endroit** (après A35_02), sans
+      aucune erreur dans le journal de Windows : le pilote tombe d'un coup pendant un paquet. Planches en cause
+      (les deux fois) : A35_03, A35_05, A35_06, bandes de 1024 × 131 à 139. Plantage lié à l'image, pas à la charge.
+- [x] **Note du paquet en cours** (`hd/.upscayl_en_cours`) : retrouvée au lancement suivant, ses images passent par
+      le processeur (Scale2x, Rust) ; test : panne simulée → note gardée → passage suivant : LOC01 au processeur,
+      le reste par Upscayl, note effacée. Note créée à la main pour A35_03 à A35_06 dans le pack d'essai.
+- [ ] Vrai Upscayl avec la note : « Compléter les sprites » passe A35_03 à A35_06 au processeur et va plus loin.
 - [ ] Vrai Upscayl avec l'arrêt au premier problème : la création s'arrête proprement (sans écran noir) si le
       pilote décroche, puis reprend ; ou va jusqu'au bout avec « carte modeste » / un autre modèle.
 - [ ] La fenêtre du launcher : choix Méthode / Taille, avertissement, barre qui avance pendant le pack et la

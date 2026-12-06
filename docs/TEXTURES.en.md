@@ -225,6 +225,13 @@ are kept: run **Create pack** again (same settings) or **Complete the HD sprites
 missing picture. If it happens again: **Modest graphics card**, another model (`upscayl-lite-4x`), an
 up-to-date graphics driver, or the **Processor** method.
 
+**Pictures that take the driver down.** On an RTX 5070, Upscayl took the driver down at once (black screens,
+nothing in the Windows log), always on the same character sheets (`A35_03`, `A35_05`, `A35_06`, strips of about
+1024×135). Before each batch, the launcher writes its pictures in the pack (`hd\.upscayl_en_cours`) and erases
+the note afterwards. If it finds the note on the next run, the previous run stopped dead during these pictures:
+they are then upscaled **by the processor** (Scale2x), and the rest goes on with Upscayl. Such a crash
+therefore costs **one restart per faulty picture**, never two.
+
 **×2 models (to add yourself).** The models shipped with Upscayl are all ×4. For a ×2 pack, Upscayl computes
 at ×4 then shrinks: the graphics card works as hard as for ×4 (only the final pack is lighter). A true ×2
 model computes about 4 times less: for instance `realesr-animevideov3-x2`, shipped with

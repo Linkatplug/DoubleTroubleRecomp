@@ -231,6 +231,13 @@ rien sur la carte. Les images déjà faites sont gardées : relancer **Créer le
 **Compléter les sprites HD** reprend à la première image manquante. Si ça recommence : **Carte graphique
 modeste**, un autre modèle (`upscayl-lite-4x`), un pilote graphique à jour, ou la méthode **Processeur**.
 
+**Images qui font tomber le pilote.** Sur une RTX 5070, Upscayl faisait tomber le pilote d'un coup (écrans
+noirs, rien dans le journal de Windows), toujours sur les mêmes planches de personnages (`A35_03`, `A35_05`,
+`A35_06`, des bandes de 1024×135 environ). Avant chaque paquet, le launcher note ses images dans le pack
+(`hd\.upscayl_en_cours`) et efface la note après. S'il la retrouve au lancement suivant, le passage précédent
+s'est arrêté net pendant ces images : elles sont alors agrandies **par le processeur** (Scale2x), et la suite
+continue avec Upscayl. Un tel plantage ne coûte donc qu'**un redémarrage par image en cause**, jamais deux.
+
 **Modèles ×2 (à ajouter soi-même).** Les modèles fournis avec Upscayl sont tous des ×4. Pour un pack ×2,
 Upscayl calcule en ×4 puis réduit : la carte graphique travaille autant qu'en ×4 (seul le pack final est plus
 léger). Un vrai modèle ×2 calcule environ 4 fois moins : par exemple `realesr-animevideov3-x2`, fourni avec

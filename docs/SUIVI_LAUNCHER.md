@@ -83,6 +83,10 @@ sprites ; on croyait que c'était planté faute de vraie barre. Fait (commits `2
   la RTX 5070 ; le launcher reprenait seul un morceau raté) : `upscale.rs` s'arrête au premier morceau raté ou à la
   première erreur du pilote dans le journal Windows (`erreur_pilote`, wevtutil), sans rien relancer ; une image
   déjà présente à la bonne taille est sautée (reprise). `hd_export.py` (Réparer) : arrêt à la première image ratée.
+- **Note du paquet en cours** (après un 3e essai : écrans noirs au même endroit, sans trace dans le journal) :
+  `hd/.upscayl_en_cours` liste les images du paquet pendant chaque lancement d'Upscayl ; retrouvée au démarrage,
+  ces images passent par le processeur (`agrandir_processeur`, Scale2x en Rust). Planches en cause sur la RTX 5070 :
+  A35_03, A35_05, A35_06 (1024 × ~135).
 - Pas encore essayé jusqu'au bout avec le vrai Upscayl (règle : ne jamais lancer soi-même un calcul GPU lourd) : c'est à
   l'utilisateur. Voir `ESSAIS_A_FAIRE.md`, section « Pack HD ».
 
