@@ -25,14 +25,14 @@ fi
 titre="Double Trouble Recomp"
 message() {
     case $ui in
-        zenity) zenity --info --title="$titre" --text="$1" --width=460 2>/dev/null || true ;;
+        zenity) zenity --info --no-markup --title="$titre" --text="$1" --width=460 2>/dev/null || true ;;
         kdialog) kdialog --title "$titre" --msgbox "$1" 2>/dev/null || true ;;
         *) printf '%s\n' "$1" >&2 ;;
     esac
 }
 erreur() {
     case $ui in
-        zenity) zenity --error --title="$titre" --text="$1" --width=460 2>/dev/null || true ;;
+        zenity) zenity --error --no-markup --title="$titre" --text="$1" --width=460 2>/dev/null || true ;;
         kdialog) kdialog --title "$titre" --error "$1" 2>/dev/null || true ;;
         *) printf '%s\n' "$1" >&2 ;;
     esac
@@ -51,6 +51,93 @@ while [ $n -gt 0 ]; do
 done
 
 recomp=$ici/bin/dtr-recomp
+
+# --- système : 64 bits, et de la même architecture que ce paquet ---
+# Raspberry Pi OS 32 bits tourne souvent sur un noyau 64 bits : uname -m dit aarch64, mais les bibliothèques sont
+# en 32 bits (getconf LONG_BIT = 32).
+arch=$(uname -m)
+bits=$(getconf LONG_BIT 2>/dev/null || echo 64)
+case $arch in x86_64|amd64|aarch64|arm64) ;; *) bits=32 ;; esac
+if [ "$bits" != 64 ]; then
+    erreur "$(t "Ce système est en 32 bits ($arch, $bits bits). Le jeu demande un système 64 bits (x86_64 ou aarch64). Sur un Raspberry Pi ou un ClockworkPi, installez la version 64 bits du système (Raspberry Pi OS 64 bits, par exemple)." \
+               "This system is 32-bit ($arch, $bits-bit). The game needs a 64-bit system (x86_64 or aarch64). On a Raspberry Pi or a ClockworkPi, install the 64-bit version of the system (Raspberry Pi OS 64-bit, for example).")"
+fi
+case $arch in amd64) arch=x86_64 ;; arm64) arch=aarch64 ;; esac
+case $(od -An -t u2 -j 18 -N 2 "$recomp" 2>/dev/null | tr -d ' ') in
+    62) arch_paquet=x86_64 ;; 183) arch_paquet=aarch64 ;; *) arch_paquet=$arch ;;
+esac
+if [ "$arch_paquet" != "$arch" ]; then
+    if [ "$arch" = aarch64 ]; then bon="aarch64.AppImage / Linux-arm64.tar.xz"; else bon="x86_64.AppImage / Linux-x64.tar.xz"; fi
+    erreur "$(t "Ce paquet est pour $arch_paquet, mais cette machine est en $arch. Prenez le fichier …-$bon." \
+               "This package is for $arch_paquet, but this machine is $arch. Take the …-$bon file.")"
+fi
+
+# --- SDL2 et OpenGL du système : s'ils manquent, proposer de les installer (jamais sans accord) ---
+lib_systeme() {
+    for d in "/usr/lib/$arch-linux-gnu" "/lib/$arch-linux-gnu" /usr/lib64 /lib64 /usr/lib /lib; do
+        [ -e "$d/$1" ] && return 0
+    done
+    for l in ldconfig /sbin/ldconfig; do
+        if command -v "$l" >/dev/null 2>&1 && "$l" -p 2>/dev/null | grep -q "^[[:space:]]*$1 "; then return 0; fi
+    done
+    return 1
+}
+manque() { m=""; lib_systeme libSDL2-2.0.so.0 || m="$m SDL2"; lib_systeme libGL.so.1 || m="$m OpenGL"; echo "${m# }"; }
+demander() {   # question oui / non ; vrai si oui
+    case $ui in
+        zenity) zenity --question --no-markup --title="$titre" --text="$1" --width=520 2>/dev/null ;;
+        kdialog) kdialog --title "$titre" --yesno "$1" 2>/dev/null ;;
+        *) [ -t 0 ] || return 1
+           printf '%s %s ' "$1" "$(t "[o/N]" "[y/N]")" >&2
+           read -r rep || return 1
+           case $rep in [oOyY]*) return 0 ;; *) return 1 ;; esac ;;
+    esac
+}
+absent=$(manque)
+if [ -n "$absent" ]; then
+    # paquets selon la distribution ; dnf et zypper acceptent le nom de la bibliothèque lui-même
+    cmd=""
+    if command -v apt-get >/dev/null 2>&1; then
+        p=""; case " $absent " in *" SDL2 "*) p="$p libsdl2-2.0-0" ;; esac; case " $absent " in *" OpenGL "*) p="$p libgl1" ;; esac
+        cmd="apt-get update && apt-get install -y$p"
+    elif command -v dnf >/dev/null 2>&1 || command -v zypper >/dev/null 2>&1; then
+        p=""; case " $absent " in *" SDL2 "*) p="$p 'libSDL2-2.0.so.0()(64bit)'" ;; esac
+        case " $absent " in *" OpenGL "*) p="$p 'libGL.so.1()(64bit)'" ;; esac
+        if command -v dnf >/dev/null 2>&1; then cmd="dnf install -y$p"; else cmd="zypper --non-interactive install$p"; fi
+    elif command -v pacman >/dev/null 2>&1; then
+        p=""; case " $absent " in *" SDL2 "*) p="$p sdl2" ;; esac; case " $absent " in *" OpenGL "*) p="$p libglvnd" ;; esac
+        cmd="pacman -S --needed --noconfirm$p"
+    fi
+    [ -n "$cmd" ] || erreur "$(t "Il manque sur ce système : $absent. Installez SDL2 et les pilotes OpenGL (Mesa) avec le gestionnaire de paquets de votre distribution." \
+                                 "Missing on this system: $absent. Install SDL2 and the OpenGL drivers (Mesa) with your distribution's package manager.")"
+    # il faut pouvoir demander (dialogue, ou terminal interactif) et devenir administrateur ; sinon, la commande
+    if [ $ui = terminal ] && [ ! -t 0 ]; then root=-
+    elif [ "$(id -u)" = 0 ]; then root=""
+    elif [ $ui != terminal ] && command -v pkexec >/dev/null 2>&1; then root=pkexec
+    elif [ -t 0 ] && command -v sudo >/dev/null 2>&1; then root=sudo
+    else root=-; fi
+    [ "$root" != - ] || erreur "$(t "Il manque sur ce système : $absent. Installez-le avec : sudo sh -c \"$cmd\"" \
+                     "Missing on this system: $absent. Install it with: sudo sh -c \"$cmd\"")"
+    demander "$(t "Il manque sur ce système : $absent. Le jeu en a besoin. L'installer maintenant ? Le mot de passe administrateur sera demandé.
+
+Commande : $cmd" "Missing on this system: $absent. The game needs it. Install it now? The administrator password will be asked.
+
+Command: $cmd")" ||
+        erreur "$(t "Installation annulée. Pour installer plus tard : sudo sh -c \"$cmd\"" "Installation cancelled. To install later: sudo sh -c \"$cmd\"")"
+    journal_inst=$donnees/installation.log
+    if [ $ui = terminal ]; then $root sh -c "$cmd" 2>&1 | tee "$journal_inst" >&2 || true
+    else
+        texte=$(t "Installation de : $absent…" "Installing: $absent…")
+        if [ $ui = zenity ]; then
+            { $root sh -c "$cmd" > "$journal_inst" 2>&1 || true; echo 100; } |
+                zenity --progress --pulsate --auto-close --no-cancel --title="$titre" --text="$texte" --width=460 2>/dev/null || true
+        else $root sh -c "$cmd" > "$journal_inst" 2>&1 || true; fi
+    fi
+    absent=$(manque)
+    [ -z "$absent" ] || erreur "$(t "L'installation n'a pas abouti, il manque encore : $absent. Journal : $journal_inst" \
+                                    "The installation did not succeed, still missing: $absent. Log: $journal_inst")"
+fi
+
 jeu_reconnu() { [ -n "$1" ] && [ -d "$1" ] && "$recomp" --version-jeu "$1" >/dev/null 2>&1; }
 
 # dossier du jeu : --cd, sinon celui de la dernière fois, sinon on le demande
@@ -115,5 +202,15 @@ fi
 saves=$donnees/saves; [ "$ver" = fr ] || saves=$donnees/saves_$ver
 mkdir -p "$saves"
 cd "$donnees"
-exec "$donnees/$B/tucker" --cd "$cd_dir" --exe "$cd_dir/TUCKER.EXE" --hd "$cd_dir" --root "$(dirname "$cd_dir")" \
+set -- "$donnees/$B/tucker" --cd "$cd_dir" --exe "$cd_dir/TUCKER.EXE" --hd "$cd_dir" --root "$(dirname "$cd_dir")" \
     --saves "$saves" --son "$@"
+[ $ui != terminal ] || exec "$@"
+# avec dialogues : messages du jeu dans jeu.log. Si le jeu n'a pas pu montrer sa propre fenêtre d'erreur (par
+# exemple, ni OpenGL 3.3 ni OpenGL ES 3.0), il l'écrit avec « fenêtre d'erreur impossible » : on la montre ici.
+journal_jeu=$donnees/jeu.log
+code=0
+"$@" 2> "$journal_jeu" || code=$?
+if [ $code != 0 ] && grep -q "fenêtre d'erreur impossible" "$journal_jeu"; then
+    erreur "$(grep -v "^\[\|fenêtre d'erreur impossible" "$journal_jeu" | tail -n 8)"
+fi
+exit $code
