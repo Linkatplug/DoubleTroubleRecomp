@@ -7,6 +7,10 @@
 *.md   text eol=lf
 *.txt  text eol=lf
 
+# Construction et scripts hors de Windows : LF obligatoire (make et sh refusent CRLF)
+Makefile text eol=lf
+*.sh   text eol=lf
+
 # Scripts Windows : CRLF obligatoire pour cmd.exe
 *.bat  text eol=crlf
 *.cmd  text eol=crlf
