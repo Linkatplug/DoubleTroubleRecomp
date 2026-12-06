@@ -115,6 +115,55 @@ Toute évolution du traducteur doit se faire dans les deux tant que `recomp.py` 
 
 ---
 
+## Compilateur zig sous Windows : `build_zig.bat`
+
+Mêmes arguments et mêmes sorties que `build.bat` (`build\tucker.exe`, `build\tucker_headless.exe`, `build_xx\` pour
+les autres versions), mais sans MSVC ni Python : traduction par `dtr-recomp`, version reconnue par
+`dtr-recomp --version-jeu`, compilation par `zig build-exe`.
+
+```bat
+build_zig.bat                 :: traduit puis compile (jeu dans ..\extracted\iso\TUCKER ou TUCKER_CD)
+build_zig.bat D:\TUCKER       :: autre dossier du jeu
+build_zig.bat nogen [VER]     :: recompile sans retraduire
+```
+
+**Installation pour les développeurs**, en attendant que la release livre tout :
+
+| Quoi | Où | Poids | Licence |
+|---|---|---|---|
+| [zig 0.14.1](https://ziglang.org/download/) `zig-x86_64-windows-0.14.1.zip` (SHA-256 `554f5378…feed2c`, vérifiée) | `third_party\zig\` | 82 Mo (327 Mo décompressé) | MIT |
+| SDL2 2.32.10, archive `-VC` (déjà utilisée par `build.bat`) | `third_party\SDL2-2.32.10\` | 3 Mo | zlib |
+| `dtr-recomp` | `cargo build --release` dans `recomp\` | 2,7 Mo | MIT |
+
+**Choix.**
+
+- `zig build-exe` plutôt qu'une boucle de `zig cc` : une seule commande, compilation en parallèle et cache intégré.
+  Les deux exécutables ont les mêmes options, si bien que le second reprend les objets du premier.
+- `-O ReleaseFast` (le C est compilé en `-O2`, sans les vérifications du mode Debug), `-fstrip` (pas de `.pdb`,
+  comme MSVC), `--stack 67108864` (comme `/STACK`).
+- `-Wno-date-time` : zig refuse `__DATE__` et `__TIME__` par défaut, alors que `report.c` les utilise pour dater
+  les rapports de bug.
+- L'icône `assets\icon\dtr.rc` est compilée par zig lui-même (même ressource qu'avec `rc.exe`).
+- L'import `SDL2.lib` de l'archive `-VC` se lie sans problème : pas besoin de l'archive mingw de SDL2.
+- Cache de zig dans `build\zig-cache` (74 Mo), et non dans `%LOCALAPPDATA%` : tout reste dans le projet.
+
+**Résultats (i5-14600KF, version française).**
+
+| Cas | MSVC (`build.bat`) | zig (`build_zig.bat`) |
+|---|---|---|
+| Première compilation (cache vide) | 6,5 s | 54 s, une seule fois (bibliothèque C mingw) |
+| Autre version du jeu (nouveau C) | 6,5 s | 8,8 s |
+| Rien n'a changé | 6,5 s | 0,6 s |
+
+- Les 191 fichiers d'essai sont **identiques** à ceux de MSVC.
+- `tucker.exe` démarre sur la carte graphique (OpenGL 3.3, NVIDIA) et charge une partie.
+- L'icône et le numéro de commit sont bien inscrits dans l'exécutable.
+
+**Alléger zig pour la release.** `lib\libc\include` (96 Mo) contient les en-têtes de toutes les cibles. On peut
+garder seulement Windows x86_64 et Linux x86_64 (glibc), soit sans doute moins de 200 Mo décompressés.
+
+---
+
 ## Choix
 
 | Sujet | Choix | Raison |
@@ -129,12 +178,12 @@ Toute évolution du traducteur doit se faire dans les deux tant que `recomp.py` 
 ## Reste à faire
 
 - [x] Traducteur en Rust (`capstone`), C produit identique à `recomp.py` sur les 5 versions
-- [ ] Reconnaissance de la version (`tools/version.py`) sans Python : le launcher l'a déjà (`version.rs`) ; à
-      mettre dans `dtr-recomp` ou dans le Makefile
-- [ ] Le launcher appelle `dtr_recomp` au lieu de Python (et `build.bat` aussi, quand le launcher n'est pas là)
+- [x] Reconnaissance de la version sans Python : `dtr-recomp --version-jeu DOSSIER [addr]`
+- [x] `zig cc` sous Windows (`build_zig.bat`) : images identiques, temps mesurés
+- [ ] Le launcher propose `build_zig.bat` (ou appelle zig et `dtr_recomp` lui-même) quand MSVC ou Python manquent
+- [ ] zig sous Linux (`make CC="zig cc"`) et pour le Steam Deck (glibc ancienne ciblée)
+- [ ] Livrer zig allégé, SDL2 et `dtr-recomp` dans la release (GitHub Actions)
 - [ ] `tools/hd_export.py` (création du pack HD) dépend encore de Python
-- [ ] `zig cc` sous Windows : comparaison des images, temps de compilation
-- [ ] SDL2 livrée avec la release
 - [ ] Casse des noms de fichiers sous Linux : `dos.c` cherche les noms en MAJUSCULES. Ça marche sur `/mnt/…` (WSL)
       et avec des fichiers en majuscules, mais une ISO montée par `udisksctl` montre souvent des noms en
       minuscules : il faut une recherche insensible à la casse.
