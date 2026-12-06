@@ -38,6 +38,8 @@ racine=$etage/DoubleTroubleRecomp
 rm -rf "$etage"
 mkdir -p "$etage"
 git -C "$depot" archive --format=tar --prefix=DoubleTroubleRecomp/ HEAD | tar -x -C "$etage"
+# version inscrite dans les rapports de bug du jeu compilé (l'archive n'a pas de .git)
+git -C "$depot" describe --tags --always > "$racine/VERSION"
 mkdir -p "$racine/third_party" "$racine/bin"
 
 if [ "$os" = windows ]; then

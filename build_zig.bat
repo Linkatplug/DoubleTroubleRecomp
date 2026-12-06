@@ -57,6 +57,8 @@ rem version inscrite dans les rapports de bug (commit, suivi de + si runtime a d
 set COMMIT=inconnu
 for /f %%c in ('git rev-parse --short HEAD 2^>nul') do set COMMIT=%%c
 git diff --quiet HEAD -- runtime 2>nul || set COMMIT=%COMMIT%+
+rem archive de release (pas de .git) : version ecrite par tools\paquet_release.sh
+if exist VERSION set /p COMMIT=<VERSION
 
 rem zig ne developpe pas les jokers : liste des fichiers C
 set JEU=

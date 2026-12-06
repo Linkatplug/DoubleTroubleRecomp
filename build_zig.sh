@@ -92,6 +92,8 @@ export ZIG_GLOBAL_CACHE_DIR="$PWD/build/zig-cache-linux" ZIG_LOCAL_CACHE_DIR="$P
 # version inscrite dans les rapports de bug (commit, suivi de + si runtime/ a des modifications non commitées)
 COMMIT=$(git rev-parse --short HEAD 2>/dev/null || echo inconnu)
 git diff --quiet HEAD -- runtime 2>/dev/null || COMMIT="$COMMIT+"
+# archive de release ou AppImage (pas de .git) : version écrite par tools/paquet_release.sh
+[ -f VERSION ] && COMMIT=$(head -n 1 VERSION)
 
 JEU=""
 for f in cpu fpu loader dos machine audio ail menu zones report saves crash mods hd png sprites overrides main; do
