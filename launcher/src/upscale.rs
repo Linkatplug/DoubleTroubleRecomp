@@ -17,6 +17,13 @@
 //! - **Reprise.** Une image déjà présente dans la destination, à la bonne taille, est sautée : relancer la
 //!   création (ou « Compléter les sprites ») reprend à la première image manquante ; un nouvel échec arrête
 //!   de nouveau, sans rien perdre.
+//! - **Images qui font tomber le pilote.** Sur la RTX 5070 de l'utilisateur, Upscayl fait tomber le pilote
+//!   d'un coup (écrans noirs, rien dans le journal) toujours sur les mêmes planches (A35_03, A35_05, A35_06 :
+//!   bandes de 1024×~135). Avant chaque lancement, la liste des images du paquet est écrite dans
+//!   `DESTINATION/.upscayl_en_cours` ; elle est effacée après le paquet. Si on la retrouve au démarrage, le
+//!   passage précédent s'est arrêté net pendant ces images : elles sont agrandies par le processeur (Scale2x,
+//!   sans carte graphique), et la suite continue avec Upscayl. Un plantage ne se produit donc qu'une fois par
+//!   image.
 //!
 //! Le journal reçoit des lignes « @progression FAIT TOTAL » (morceaux), lues par la barre de progression du
 //! launcher. Voir docs/TEXTURES.md.
@@ -173,6 +180,62 @@ fn upscayl(r: &Reglages, modeles: &Path, entree: &Path, sortie: &Path, tuile: u3
     Ok(())
 }
 
+/// Scale2x (EPX) sur une image RGBA : chaque pixel devient 2×2 selon ses voisins (comme tools/hd_export.py)
+fn scale2x(w: usize, h: usize, px: &[u8]) -> Vec<u8> {
+    let p = |x: usize, y: usize| -> u32 { u32::from_le_bytes(px[(y * w + x) * 4..(y * w + x) * 4 + 4].try_into().unwrap()) };
+    let mut out = vec![0u8; w * h * 16];
+    let w2 = 2 * w;
+    for y in 0..h {
+        for x in 0..w {
+            let e = p(x, y);
+            let a = p(x, y.saturating_sub(1));
+            let b = p((x + 1).min(w - 1), y);
+            let c = p(x.saturating_sub(1), y);
+            let d = p(x, (y + 1).min(h - 1));
+            let mut e0 = e;
+            let mut e1 = e;
+            let mut e2 = e;
+            let mut e3 = e;
+            if c == a && c != d && a != b {
+                e0 = a;
+            }
+            if a == b && a != c && b != d {
+                e1 = b;
+            }
+            if d == c && d != b && c != a {
+                e2 = c;
+            }
+            if b == d && b != a && d != c {
+                e3 = d;
+            }
+            for (dx, dy, v) in [(0, 0, e0), (1, 0, e1), (0, 1, e2), (1, 1, e3)] {
+                let o = ((2 * y + dy) * w2 + 2 * x + dx) * 4;
+                out[o..o + 4].copy_from_slice(&v.to_le_bytes());
+            }
+        }
+    }
+    out
+}
+
+/// agrandissement sans carte graphique : Scale2x une ou deux fois (×2, ×4), plus proche voisin pour ×3
+fn agrandir_processeur(w: usize, h: usize, px: &[u8], s: usize) -> Vec<u8> {
+    match s {
+        2 => scale2x(w, h, px),
+        4 => scale2x(2 * w, 2 * h, &scale2x(w, h, px)),
+        _ => {
+            let (ow, oh) = (w * s, h * s);
+            let mut out = vec![0u8; ow * oh * 4];
+            for y in 0..oh {
+                for x in 0..ow {
+                    let (a, b) = ((y * ow + x) * 4, ((y / s) * w + x / s) * 4);
+                    out[a..a + 4].copy_from_slice(&px[b..b + 4]);
+                }
+            }
+            out
+        }
+    }
+}
+
 /// une image en cours : source, toile agrandie, morceaux restants
 struct Image {
     rel: PathBuf,
@@ -227,6 +290,20 @@ fn agrandir_dossier(src: &Path, dst: &Path, r: &Reglages, log: &dyn Fn(String), 
     // passée, ne doit pas empêcher de reprendre)
     let debut = std::time::SystemTime::now();
     let mut deja = 0usize;
+    // passage précédent arrêté net (pilote tombé) pendant ces images : elles passeront par le processeur
+    let marque = dst.join(".upscayl_en_cours");
+    let suspectes: Vec<PathBuf> = std::fs::read_to_string(&marque)
+        .map(|t| t.lines().filter(|l| !l.trim().is_empty()).map(PathBuf::from).collect())
+        .unwrap_or_default();
+    if !suspectes.is_empty() {
+        let noms: Vec<String> = suspectes.iter().map(|p| p.display().to_string().replace('\\', "/")).collect();
+        log(format!(
+            "Le passage précédent s'est arrêté net pendant : {} (pilote graphique tombé ?). Ces images seront agrandies \
+             par le processeur (Scale2x), sans carte graphique ; la suite continue avec Upscayl.",
+            noms.join(", ")
+        ));
+    }
+    std::fs::create_dir_all(dst).map_err(|e| e.to_string())?;
     let tmp = src.join(".morceaux");
     let (d_in, d_out) = (tmp.join("entree"), tmp.join("sortie"));
     let s = r.echelle as usize;
@@ -252,6 +329,19 @@ fn agrandir_dossier(src: &Path, dst: &Path, r: &Reglages, log: &dyn Fn(String), 
                 fait += nb_morceaux(w, h, r.morceau);
                 continue;
             };
+            if suspectes.contains(&liste[i]) {
+                let out = dst.join(&liste[i]);
+                if let Some(p) = out.parent() {
+                    std::fs::create_dir_all(p).map_err(|e| e.to_string())?;
+                }
+                let alpha = img.px.chunks(4).any(|c| c[3] != 255);
+                ecrire_png(&out, w * s, h * s, &agrandir_processeur(w, h, &img.px, s), alpha)?;
+                log(format!("{nom} : agrandie par le processeur (Scale2x)"));
+                ecrites += 1;
+                fait += nb_morceaux(w, h, r.morceau);
+                log(format!("@progression {fait} {total}"));
+                continue;
+            }
             let (cx, cy) = (coupes(w, r.morceau), coupes(h, r.morceau));
             let decoupe = cx.len() * cy.len() > 1;
             if decoupe {
@@ -294,9 +384,14 @@ fn agrandir_dossier(src: &Path, dst: &Path, r: &Reglages, log: &dyn Fn(String), 
             }
             ecrire_png(&d_in.join(format!("{j:04}.png")), mo.mw, mo.mh, &px, true)?;
         }
+        let mut dans_paquet: Vec<String> = paquet.iter().map(|mo| en_cours[&mo.image].rel.display().to_string()).collect();
+        dans_paquet.dedup();
+        std::fs::write(&marque, dans_paquet.join("\n")).map_err(|e| e.to_string())?;
         upscayl(r, &modeles, &d_in, &d_out, TUILE, pid)?;
         std::thread::sleep(std::time::Duration::from_millis(r.pause_ms));
         if stop.load(Ordering::SeqCst) {
+            // arrêt demandé : pas un plantage, ces images ne sont pas suspectes
+            let _ = std::fs::remove_file(&marque);
             return Err("arrêté".into());
         }
         // le pilote graphique a-t-il signalé une erreur pendant ce travail ? Alors on s'arrête tout de suite :
@@ -336,6 +431,9 @@ fn agrandir_dossier(src: &Path, dst: &Path, r: &Reglages, log: &dyn Fn(String), 
             }
             img.restants -= 1;
         }
+        // paquet réussi : ses images ne sont pas suspectes (un échec détecté plus haut garde la marque : la
+        // prochaine fois, ces images passeront par le processeur)
+        let _ = std::fs::remove_file(&marque);
         fait += paquet.len();
         log(format!("@progression {fait} {total}"));
         // images terminées, dans l'ordre
@@ -455,6 +553,17 @@ mod tests {
         assert!(res.as_ref().is_err_and(|e| e.contains("a raté un morceau de LOC01.png")), "{res:?}");
         assert_eq!(appels(), 3 + 2 + 1, "un seul lancement avant l'arrêt");
         assert!(!dst2.join("LOC01.png").exists());
+        // la marque du paquet est restée (comme après un plantage net) : au passage suivant, ses images passent
+        // par le processeur, la suite par Upscayl, et la marque disparaît
+        let marque = std::fs::read_to_string(dst2.join(".upscayl_en_cours")).unwrap();
+        assert!(marque.lines().any(|l| l == "LOC01.png"), "{marque}");
+        ecrire();
+        assert_eq!(agrandir(&src, &dst2, &r, &log, &stop, &pid), Ok(4));
+        assert!(!dst2.join(".upscayl_en_cours").exists());
+        let l = lignes.lock().unwrap().clone();
+        assert!(l.iter().any(|s| s == "LOC01.png : agrandie par le processeur (Scale2x)"), "{l:?}");
+        let o = crate::mods::load_png(&dst2.join("LOC01.png")).unwrap();
+        assert_eq!((o.w, o.h), (640, 400));
         let _ = std::fs::remove_dir_all(&base);
     }
 
@@ -466,6 +575,19 @@ mod tests {
         assert_eq!(date_utc(UNIX_EPOCH + Duration::from_secs(951_782_400 + 3_723)), "2000-02-29T01:02:03.000Z");
         // rien ne peut venir du futur : la requête au journal marche et ne trouve rien
         assert_eq!(erreur_pilote(std::time::SystemTime::now() + Duration::from_secs(3600)), None);
+    }
+
+    #[test]
+    fn repli_processeur() {
+        // diagonale : Scale2x adoucit l'escalier (EPX), une image unie reste unie
+        let (n, b) = ([0u8, 0, 0, 255], [255u8, 255, 255, 255]);
+        let px: Vec<u8> = [b, n, n, b].concat();
+        let o = scale2x(2, 2, &px);
+        assert_eq!(o.len(), 4 * 4 * 4);
+        assert_eq!(&o[4..8], &b, "coin du pixel noir (0,0) repris du voisin blanc");
+        let uni = vec![7u8; 3 * 2 * 4];
+        assert!(agrandir_processeur(3, 2, &uni, 4).iter().all(|&v| v == 7));
+        assert_eq!(agrandir_processeur(3, 2, &uni, 3).len(), 9 * 6 * 4);
     }
 
     #[test]
