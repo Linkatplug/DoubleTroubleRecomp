@@ -63,6 +63,22 @@ Sauvegarde de `main` : branche `backup-main-2026-12-06` (= `80e5893`), sur Gitea
 
 `cargo test --release` dans `launcher/` : 20 tests, tous verts.
 
+## Pack HD doux et barres de progression (2026-12-06, après la v0.2.0, branche `portable`)
+
+L'utilisateur : la création du pack faisait couper ses écrans et planter sa carte (RTX 5070), surtout sur les
+sprites ; on croyait que c'était planté faute de vraie barre. Fait (commits `283e94f`, `cf93ccc`, `9f2405b`) :
+- **`launcher/src/upscale.rs`** : agrandissement par morceaux (384 px, ou 256 en « carte graphique modeste »),
+  marge recouverte, priorité basse, pause (0,5 s ou 1,5 s), tuiles 128 puis 64 puis 32, arrêt après 3 images
+  ratées. Étapes internes de tâche : `@vider` et `@agrandir` (lignes séparées par des tabulations).
+- **Création du pack** : Python exporte les originaux dans `<pack>/.source`, le launcher agrandit. Méthode
+  Processeur (`hd_export.py --echelle 2|4`). Taille ×2/×3/×4 : dossiers `_x2`, `_x3`, `mod.ini` `scale=` et
+  `method=cpu`. Tous les modèles d'Upscayl sont proposés ; un modèle ×2 ou ×3 est reconnu par son nom (`-z`).
+- **Barres** : `@progression FAIT TOTAL` (pack), `@fichiers N` + lignes de zig `--verbose-cc` (compilation,
+  `DTR_PROGRESSION=1` posé par le launcher), temps écoulé pendant la préparation ; lignes techniques cachées.
+- **Réparer** passe encore par `hd_export.py --upscayl` (avec `--upscayl-echelle`, tuiles 64/32, pause 1 s).
+- Pas encore essayé avec le vrai Upscayl (règle : ne jamais lancer soi-même un calcul GPU lourd) : c'est à
+  l'utilisateur. Voir `ESSAIS_A_FAIRE.md`, section « Pack HD ».
+
 ## Essais
 
 Zip fabriqué par `sh tools/paquet_release.sh windows build/essai_launcher essai third_party/zig

@@ -96,6 +96,24 @@ launcher lancé avec un `APPDATA` temporaire.
 - [ ] Steam Deck en mode Bureau : le launcher s'ouvre, défauts plein écran et « lissé » affichés.
 - [ ] Raspberry Pi / ClockworkPi : launcher aarch64 sur la vraie machine (OpenGL ES pour sa fenêtre).
 
+## Pack HD : morceaux, méthode, taille, barres de progression (commit `9f2405b`)
+
+- [x] Recollage des morceaux avec un **faux Upscayl** (plus proche voisin) : décor RGB 320×200, planche
+      1000×700 transparente, planche 320×200, ×2 en morceaux de 256 px : **identique au pixel près** à un
+      agrandissement d'un bloc ; progression jusqu'au bout ; dossier de travail supprimé ; arrêt après 3
+      images vides (test `agrandit_par_morceaux`, `DTR_FAUX_UPSCAYL`, 2026-12-06).
+- [x] Méthode Processeur : `hd_export.py --echelle 2` sur LOC01 et PANEL1 → 640×400, lignes `@progression`.
+- [x] Compilation : `@fichiers 50` ; zig `--verbose-cc` annonce 576 fichiers la première fois sous Windows
+      (526 de la bibliothèque C mingw), 121 sous Linux (71 de glibc) ; test `compilation_et_morceaux`.
+- [x] `cargo test --release` : 25 tests verts ; le launcher compile sans avertissement (Windows).
+- [ ] **Vrai Upscayl sur la RTX 5070 de l'utilisateur** : décors, puis personnages et objets, sans écran noir
+      ni erreur de la carte ; temps total ; « Carte graphique modeste » si besoin.
+- [ ] La fenêtre du launcher : choix Méthode / Taille, avertissement, barre qui avance pendant le pack et la
+      compilation.
+- [ ] Pack ×2 et ×3 dans le jeu (décors, barre, sprites) ; pack Processeur ×2 sur le ClockworkPi.
+- [ ] Launcher Linux compilé par la CI avec ces changements (x86_64, aarch64).
+- [ ] Un vrai modèle ×2 ajouté à Upscayl (reconnu par son nom, `-z 2`).
+
 ## Linux PC x86_64 (AppImage `x86_64`, archive `Linux-x64`)
 
 - [~] AppImage et archive de la CI : traduction, compilation, puis jeu (OpenGL 4.5). Fait **dans WSL**
