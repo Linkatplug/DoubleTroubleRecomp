@@ -36,14 +36,17 @@ Le journal (sortie d'erreur) liste les mods trouvés :
 
 ### `mod.ini` (facultatif)
 
-Le jeu ne lit pas ce fichier. Il est réservé au launcher, pour afficher les mods :
+Le launcher s'en sert pour afficher les mods. Le moteur n'en lit que la clé `game=` :
 
 ```ini
 [mod]
 name=Décors HD (Upscayl)
 author=…
+game=fr
 description=Décors agrandis ×4 avec Real-ESRGAN
 ```
+
+`game=` est la version du jeu d'où viennent les fichiers du mod : `fr`, `en`, `de`, `es` ou `pl`. Sans cette ligne, c'est `fr`, pour les mods faits avant les autres versions. Les images diffèrent d'une version à l'autre : texte dessiné dans les décors, journaux, carte, barre d'actions. Le moteur ignore donc un mod fait pour une autre version, même s'il n'est pas dans `[mods] disabled` (message `[mods] … : fait pour la version …, pas … : ignoré`), et le launcher ne le propose pas.
 
 ## Pack HD
 

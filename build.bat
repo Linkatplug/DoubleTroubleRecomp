@@ -29,6 +29,7 @@ set DEF=
 if /i "%ADDR%"=="en" set DEF=/DDTR_ADDR_EN
 if /i "%ADDR%"=="es" set DEF=/DDTR_ADDR_ES
 if /i "%ADDR%"=="de" set DEF=/DDTR_ADDR_DE
+if /i "%VER%"=="pl" set DEF=%DEF% /DDTR_VER_PL
 if /i not "%ADDR%"=="fr" if not defined DEF ( echo version inconnue : %VER% & exit /b 1 )
 set B=build
 if /i not "%VER%"=="fr" set B=build_%VER%

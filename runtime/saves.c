@@ -34,13 +34,24 @@ static char root[600];
 
 void saves_set_root(const char *dir) { snprintf(root, sizeof root, "%s", dir ? dir : ""); }
 
+/* une version du jeu par dossier : parties\ pour la française (comme avant), parties\xx\ pour les autres.
+ * Une partie ne se charge que dans sa version (octets 36 à 39 de l'en-tête ; vides : française). */
+#define SUBDIR (strcmp(DTR_VERSION, "fr") ? SEP DTR_VERSION : "")
+
+static int same_version(const uint8_t *v) {
+    char s[5];
+    memcpy(s, v, 4);
+    s[4] = 0;
+    return !strcmp(s[0] ? s : "fr", DTR_VERSION);
+}
+
 const char *saves_root(void) {
     if (!root[0]) {
         const char *cfg = settings_default_path();
         const char *slash = strrchr(cfg, '\\'), *s2 = strrchr(cfg, '/');
         if (s2 > slash) slash = s2;
-        if (slash) snprintf(root, sizeof root, "%.*s" SEP "parties", (int)(slash - cfg), cfg);
-        else snprintf(root, sizeof root, "parties");
+        if (slash) snprintf(root, sizeof root, "%.*s" SEP "parties%s", (int)(slash - cfg), cfg, SUBDIR);
+        else snprintf(root, sizeof root, "parties%s", SUBDIR);
     }
     return root;
 }
@@ -98,6 +109,7 @@ static int write_file(const char *file, const uint8_t *state, int lieu, int64_t 
     put32(buf + 16, (uint32_t)(uint64_t)t); put32(buf + 20, (uint32_t)((uint64_t)t >> 32));
     put32(buf + 24, TUCKER_PARTIE_TAILLE);
     put32(buf + 28, SAVE_THUMB_W); put32(buf + 32, SAVE_THUMB_H);
+    memcpy(buf + 36, DTR_VERSION, 2);                     /* version du jeu ("fr", "en"…), complétée par des zéros */
     memcpy(buf + OFS_STATE, state, TUCKER_PARTIE_TAILLE);
     memcpy(buf + OFS_PAL, view_pal, 768);
     memcpy(buf + OFS_PIX, view_pix, sizeof view_pix);
@@ -172,7 +184,7 @@ static int read_header(const char *file, SaveInfo *si) {
     size = ftell(f);
     fclose(f);
     if (got != sizeof h || memcmp(h, MAGIC, 8) || get32(h + 8) != HDR_SIZE || get32(h + 24) != TUCKER_PARTIE_TAILLE ||
-        get32(h + 28) != SAVE_THUMB_W || get32(h + 32) != SAVE_THUMB_H || size != FILE_SIZE)
+        get32(h + 28) != SAVE_THUMB_W || get32(h + 32) != SAVE_THUMB_H || size != FILE_SIZE || !same_version(h + 36))
         return 0;
     snprintf(si->file, sizeof si->file, "%s", file);
     si->lieu = (int)get32(h + 12);

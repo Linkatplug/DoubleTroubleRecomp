@@ -33,6 +33,20 @@
 #endif
 #define TUCKER_TEXTE_DUREE 70
 
+/* nom court de la version compilée : dossier des parties, clé game= des mods (mod.ini), en-tête des .sav.
+ * Le polonais a le code de l'espagnol : build.bat ajoute DTR_VER_PL. */
+#if defined(DTR_VER_PL)
+#define DTR_VERSION "pl"
+#elif defined(DTR_ADDR_EN)
+#define DTR_VERSION "en"
+#elif defined(DTR_ADDR_ES)
+#define DTR_VERSION "es"
+#elif defined(DTR_ADDR_DE)
+#define DTR_VERSION "de"
+#else
+#define DTR_VERSION "fr"
+#endif
+
 /* fonction d'origine d'une fonction remplacée : ORIG(FN_COPIE_ECRAN) -> F_00010d88_orig */
 #define ORIG(f) ORIG_(f)
 #define ORIG_(f) f##_orig

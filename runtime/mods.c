@@ -6,6 +6,7 @@
 #include <string.h>
 #include "mods.h"
 #include "rt.h"
+#include "addr.h"
 #ifdef _WIN32
 #include <io.h>
 #else
@@ -160,6 +161,32 @@ static int listed(const char *csv, const char *name) {
     return 0;
 }
 
+/* version du jeu d'où viennent les fichiers du mod : clé game= de mod.ini (« fr » si absente, pour les mods
+ * faits avant les autres versions). Les images diffèrent d'une version à l'autre (texte dans les décors,
+ * journaux, carte, barre d'actions) : un mod ne vaut que pour sa version. */
+static void mod_game(const char *dir, const char *name, char *out, size_t n) {
+    char p[600], line[256];
+    FILE *f;
+    snprintf(out, n, "fr");
+    snprintf(p, sizeof p, "%s/%s/mod.ini", dir, name);
+    if (!(f = fopen(p, "r"))) return;
+    while (fgets(line, sizeof line, f)) {
+        char *s = line, *e;
+        while (*s == ' ' || *s == '\t') s++;
+        if (tolower((unsigned char)s[0]) != 'g' || tolower((unsigned char)s[1]) != 'a' ||
+            tolower((unsigned char)s[2]) != 'm' || tolower((unsigned char)s[3]) != 'e') continue;
+        s += 4;
+        while (*s == ' ' || *s == '\t') s++;
+        if (*s++ != '=') continue;
+        while (*s == ' ' || *s == '\t') s++;
+        for (e = s; *e && *e != '\r' && *e != '\n' && *e != ' ' && *e != '\t' && *e != ';'; e++) *e = (char)tolower((unsigned char)*e);
+        *e = 0;
+        if (*s) snprintf(out, n, "%s", s);
+        break;
+    }
+    fclose(f);
+}
+
 int mods_init(const char *dir, const char *disabled) {
     NameList l = {0};
     int i;
@@ -169,9 +196,15 @@ int mods_init(const char *dir, const char *disabled) {
     if (l.n) qsort(l.names, (size_t)l.n, sizeof *l.names, cmp_name);
     mod_names = (char **)calloc((size_t)(l.n ? l.n : 1), sizeof *mod_names);
     for (i = 0; i < l.n; i++) {
-        char p[600];
+        char p[600], game[16];
         if (listed(disabled, l.names[i])) {
             fprintf(stderr, "[mods] %s : désactivé\n", l.names[i]);
+            free(l.names[i]);
+            continue;
+        }
+        mod_game(dir, l.names[i], game, sizeof game);
+        if (strcmp(game, DTR_VERSION)) {
+            fprintf(stderr, "[mods] %s : fait pour la version %s, pas %s : ignoré\n", l.names[i], game, DTR_VERSION);
             free(l.names[i]);
             continue;
         }

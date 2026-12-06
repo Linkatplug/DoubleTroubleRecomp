@@ -130,7 +130,7 @@ Le jeu d'origine garde ses parties dans `SAVEGM.01` à `SAVEGM.NN`, par son pann
 - **Sauvegarder la partie** (onglet Jeu) écrit une nouvelle partie à chaque appui ; rien n'est écrasé. Ce n'est pas possible pendant une scène ou une réplique, ni avant le début de la partie ;
 - **Parties sauvegardées** ouvre la liste : la sauvegarde automatique d'abord, puis les plus récentes. Chaque case montre l'image du jeu au moment de la sauvegarde, la date et le lieu. **Charger** reprend la partie choisie (Entrée fait de même) : le jeu quitte le lieu courant comme par une sortie. **Supprimer** (ou Retour arrière) demande une confirmation, puis efface le fichier. La sauvegarde automatique ne se supprime pas d'ici.
 
-Les fichiers sont dans le dossier `parties` à côté de `settings.ini` (sous Windows : `%APPDATA%\DoubleTroubleRecomp\parties`) :
+Les fichiers sont dans le dossier `parties` à côté de `settings.ini` (sous Windows : `%APPDATA%\DoubleTroubleRecomp\parties`). Ce dossier est celui de la version française ; les autres versions ont chacune le leur, `parties\en`, `parties\es`, `parties\pl` et `parties\de`, car une partie ne se charge que dans sa version :
 
 | Fichier | Contenu |
 |---|---|
@@ -147,6 +147,7 @@ Format d'un `.sav` (66 832 octets, entiers petit-boutistes) :
 | 16 | Date (secondes depuis 1970, sur 64 bits) |
 | 24 | Taille de la partie : 2000 |
 | 28, 32 | Taille de l'image : 320, 200 |
+| 36 | Version du jeu sur 4 octets : `fr`, `en`, `es`, `pl` ou `de`, complétée par des zéros (vide : `fr`). Une partie d'une autre version n'est ni listée ni chargée |
 | 64 | La partie : les 2000 octets d'un `SAVEGM.NN` |
 | 2064 | Palette de l'image : 256 couleurs RVB sur 8 bits |
 | 2832 | Image du jeu : 320 × 200 pixels, un octet par pixel |
