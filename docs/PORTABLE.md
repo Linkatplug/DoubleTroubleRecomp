@@ -315,6 +315,34 @@ sh tools/paquet_appimage.sh        SORTIE NOM ZIG SDL RECOMP APPIMAGETOOL   # «
    l'AppImage ou celle du jeu change (`build/appimage.txt`), ou avec `--recompiler`. Si le CD a disparu, on
    le redemande.
 5. **Messages.** En français si `LANG` est français, sinon en anglais.
+6. **Contrôles avant tout** (consigne de l'utilisateur, 2026-12-06 : « compatible au plus grand nombre »,
+   installer ce qui manque, mais avec confirmation).
+   - **Système 32 bits.** Il est refusé avec un message qui conseille l'OS 64 bits. `getconf LONG_BIT` repère
+     aussi un Raspberry Pi OS 32 bits sur noyau 64 bits, où `uname -m` dit `aarch64`. `build_zig.sh` fait le
+     même contrôle.
+   - **Mauvaise architecture.** Le paquet x86_64 sur ARM, par exemple (l'archive `.tar.xz` se lance quand même) :
+     un message nomme le bon fichier. L'architecture du paquet est lue dans l'en-tête ELF de `bin/dtr-recomp`.
+   - **SDL2 ou libGL absents.** `AppRun` propose de les installer et montre la commande.
+     - **Commande selon la distribution.** `apt-get update && apt-get install -y libsdl2-2.0-0 libgl1` ;
+       `dnf` ou `zypper` avec le nom de la bibliothèque (`'libSDL2-2.0.so.0()(64bit)'`) ;
+       `pacman -S --needed sdl2 libglvnd`.
+     - **Confirmation.** Elle est toujours demandée : zenity, kdialog, ou `[o/N]` dans un terminal.
+     - **Droits.** L'installation passe par `pkexec` (dialogues) ou `sudo` (terminal), puis la bibliothèque est
+       cherchée de nouveau. Sans moyen de demander, la commande est seulement affichée.
+   - **Erreur de démarrage.** Quand il y a des dialogues, les messages du jeu vont dans `jeu.log`. Si le jeu n'a
+     pas pu afficher sa propre fenêtre d'erreur, il écrit `fenêtre d'erreur impossible`, et `AppRun` montre
+     l'erreur à sa place. C'est le cas sans OpenGL 3.3 ni GLES 3.0, sur un bureau Wayland sans zenity. En
+     terminal, le jeu est lancé par `exec`, comme avant.
+
+**Essais des contrôles (WSL2).** Ils passent par une copie d'`AppRun` qui déclare libGL absente, et par de faux
+`getconf`, `zenity` et `kdialog`.
+- **Cas normal.** Aucune question ; compilation, puis jeu.
+- **libGL « absente ».** Sans terminal, la commande `apt-get` est affichée. Avec la réponse « n », installation
+  annulée et commande rappelée. Avec « o » (root), `apt-get` est bien lancé.
+- **Système et paquet.** Le paquet aarch64 sur x86_64 est refusé avec le bon nom de fichier. `LONG_BIT` = 32
+  est refusé par `AppRun` et par `build_zig.sh`.
+- **GPU sans OpenGL 3.3 ni GLES 3.0** (`MESA_GL_VERSION_OVERRIDE=2.1`, `MESA_GLES_VERSION_OVERRIDE=2.0`). Avec
+  zenity, SDL affiche lui-même le message. Avec kdialog seul, c'est `AppRun` qui le montre.
 
 **Essai (WSL2).** AppDir préparé avec `paquet_appimage.sh … aucun` et un traducteur factice, qui recopie le C
 déjà généré.
