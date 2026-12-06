@@ -4,5 +4,6 @@
 
 pub mod le;
 pub mod recomp;
+pub mod version;
 
 pub use recomp::Recompiler;
