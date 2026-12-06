@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Double Trouble Recomp
+Comment=Bud Tucker in Double Trouble (1996) for today's systems. Requires the game CD.
+Comment[fr]=Bud Tucker in Double Trouble (1996) sur les systèmes actuels. Nécessite le CD du jeu.
+Exec=AppRun %U
+Icon=doubletroublerecomp
+Categories=Game;AdventureGame;
+Terminal=false

@@ -1,0 +1,117 @@
+#!/bin/sh
+# Lanceur de l'AppImage DoubleTroubleRecomp (voir docs/PORTABLE.md, section AppImage).
+# L'AppImage ne contient aucun fichier du jeu. À la première ouverture, elle demande le dossier TUCKER du CD,
+# puis traduit et compile le jeu chez le joueur : zig, dtr-recomp et les en-têtes SDL2 sont dedans, et seules
+# SDL2 et OpenGL viennent du système. Ensuite, elle lance le jeu compilé.
+#   DoubleTroubleRecomp.AppImage [--cd DOSSIER] [--recompiler] [options du jeu…]
+# Données : ${XDG_DATA_HOME:-~/.local/share}/DoubleTroubleRecomp (jeu compilé, sauvegardes, journal) ;
+# réglages et rapports de bug : ~/.config/DoubleTroubleRecomp, comme sans AppImage.
+set -eu
+ici=${APPDIR:-$(dirname "$(readlink -f "$0")")}
+donnees=${XDG_DATA_HOME:-$HOME/.local/share}/DoubleTroubleRecomp
+mkdir -p "$donnees"
+
+case ${LC_ALL:-${LC_MESSAGES:-${LANG:-}}} in fr*) fr=1 ;; *) fr=0 ;; esac
+t() { if [ $fr = 1 ]; then printf '%s' "$1"; else printf '%s' "$2"; fi; }
+
+# dialogues : zenity (GNOME, SteamOS), kdialog (KDE), sinon le terminal
+ui=terminal
+if [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
+    if command -v zenity >/dev/null 2>&1; then ui=zenity
+    elif command -v kdialog >/dev/null 2>&1; then ui=kdialog; fi
+fi
+titre="Double Trouble Recomp"
+message() {
+    case $ui in
+        zenity) zenity --info --title="$titre" --text="$1" --width=460 2>/dev/null || true ;;
+        kdialog) kdialog --title "$titre" --msgbox "$1" 2>/dev/null || true ;;
+        *) printf '%s\n' "$1" >&2 ;;
+    esac
+}
+erreur() {
+    case $ui in
+        zenity) zenity --error --title="$titre" --text="$1" --width=460 2>/dev/null || true ;;
+        kdialog) kdialog --title "$titre" --error "$1" 2>/dev/null || true ;;
+        *) printf '%s\n' "$1" >&2 ;;
+    esac
+    exit 1
+}
+
+# options de l'AppImage ; les autres vont au jeu
+cd_dir="" recompiler=0 n=$#
+while [ $n -gt 0 ]; do
+    a=$1; shift; n=$((n - 1))
+    case $a in
+        --cd) [ $n -gt 0 ] || erreur "--cd DOSSIER"; cd_dir=$1; shift; n=$((n - 1)) ;;
+        --recompiler) recompiler=1 ;;
+        *) set -- "$@" "$a" ;;
+    esac
+done
+
+recomp=$ici/bin/dtr-recomp
+jeu_reconnu() { [ -n "$1" ] && [ -d "$1" ] && "$recomp" --version-jeu "$1" >/dev/null 2>&1; }
+
+# dossier du jeu : --cd, sinon celui de la dernière fois, sinon on le demande
+[ -n "$cd_dir" ] || [ ! -f "$donnees/cd.txt" ] || cd_dir=$(cat "$donnees/cd.txt")
+if [ -n "$cd_dir" ] && ! jeu_reconnu "$cd_dir"; then
+    message "$(t "Le jeu n'est pas reconnu dans « $cd_dir » (CD retiré ou image démontée ?)." \
+                 "The game was not found in \"$cd_dir\" (CD removed or image unmounted?).")"
+    cd_dir=""
+fi
+while [ -z "$cd_dir" ]; do
+    case $ui in
+        zenity|kdialog)
+            message "$(t "Choisissez le dossier TUCKER de votre CD de Bud Tucker in Double Trouble (celui qui contient TUCKER.EXE). Une image .iso doit d'abord être montée (clic droit, Ouvrir avec : Monteur d'image disque)." \
+                         "Choose the TUCKER folder of your Bud Tucker in Double Trouble CD (the one containing TUCKER.EXE). An .iso image must be mounted first (right click, Open with: Disk Image Mounter).")"
+            if [ $ui = zenity ]; then
+                choix=$(zenity --file-selection --directory --title="$(t "Dossier TUCKER du CD" "TUCKER folder of the CD")" 2>/dev/null) || exit 0
+            else
+                choix=$(kdialog --title "$(t "Dossier TUCKER du CD" "TUCKER folder of the CD")" --getexistingdirectory "$HOME" 2>/dev/null) || exit 0
+            fi ;;
+        *) erreur "$(t "Donnez le dossier TUCKER du CD : $0 --cd /chemin/TUCKER" "Give the CD's TUCKER folder: $0 --cd /path/TUCKER")" ;;
+    esac
+    # le dossier choisi, ou son sous-dossier TUCKER
+    for d in "$choix" "$choix/TUCKER" "$choix/tucker"; do
+        if jeu_reconnu "$d"; then cd_dir=$d; break; fi
+    done
+    [ -n "$cd_dir" ] || message "$(t "Pas de TUCKER.EXE reconnu dans « $choix »." "No recognized TUCKER.EXE in \"$choix\".")"
+done
+printf '%s\n' "$cd_dir" > "$donnees/cd.txt"
+ver=$("$recomp" --version-jeu "$cd_dir")
+B=build; [ "$ver" = fr ] || B=build_$ver
+
+# compilation : la première fois, à chaque nouvelle version de l'AppImage, ou sur demande (--recompiler)
+marque="$(cat "$ici/VERSION") $ver"
+if [ $recompiler = 1 ] || [ ! -x "$donnees/$B/tucker" ] || [ "$(cat "$donnees/$B/appimage.txt" 2>/dev/null)" != "$marque" ]; then
+    rm -rf "$donnees/runtime"
+    cp -r "$ici/runtime" "$donnees/"
+    cp "$ici/build_zig.sh" "$ici/VERSION" "$donnees/"
+    mkdir -p "$donnees/third_party"
+    ln -sfn "$ici/third_party/SDL2-linux" "$donnees/third_party/SDL2-linux"
+    export DTR_ZIG="$ici/third_party/zig-linux/zig" DTR_RECOMP="$recomp"
+    journal=$donnees/compilation.log
+    rm -f "$donnees/$B/tucker"
+    texte=$(t "Traduction et compilation du jeu (version $ver), environ une minute la première fois…" \
+              "Translating and compiling the game (version $ver), about a minute the first time…")
+    case $ui in
+        zenity)
+            { sh "$donnees/build_zig.sh" "$cd_dir" > "$journal" 2>&1 || true; echo 100; } |
+                zenity --progress --pulsate --auto-close --no-cancel --title="$titre" --text="$texte" --width=460 2>/dev/null || true ;;
+        kdialog)
+            kdialog --title "$titre" --passivepopup "$texte" 15 2>/dev/null || true
+            sh "$donnees/build_zig.sh" "$cd_dir" > "$journal" 2>&1 || true ;;
+        *)
+            printf '%s\n' "$texte" >&2
+            sh "$donnees/build_zig.sh" "$cd_dir" 2>&1 | tee "$journal" >&2 || true ;;
+    esac
+    [ -x "$donnees/$B/tucker" ] || erreur "$(t "La compilation a échoué. Journal : $journal" "Compilation failed. Log: $journal")
+$(tail -n 5 "$journal" 2>/dev/null)"
+    printf '%s\n' "$marque" > "$donnees/$B/appimage.txt"
+fi
+
+# lancement, avec les mêmes arguments que le launcher Windows (sans installation DOS : tout vient du CD)
+saves=$donnees/saves; [ "$ver" = fr ] || saves=$donnees/saves_$ver
+mkdir -p "$saves"
+cd "$donnees"
+exec "$donnees/$B/tucker" --cd "$cd_dir" --exe "$cd_dir/TUCKER.EXE" --hd "$cd_dir" --root "$(dirname "$cd_dir")" \
+    --saves "$saves" --son "$@"
