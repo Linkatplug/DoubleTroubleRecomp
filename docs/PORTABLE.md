@@ -416,8 +416,10 @@ artefacts ont été téléchargés et essayés sur le PC.
 | `…-x86_64.AppImage` | 55 Mo | dans WSL : FR (CD en minuscules) compilé puis intro jouée ; passage à l'US (recompilation, `saves_en/`) ; relance sans recompiler |
 
 - **`VERSION`.** Il vaut `v0.1.0-40-gd3aa5de` : les tags sont bien lus (`fetch-depth: 0`).
-- **glibc.** Le `dtr-recomp` Linux, compilé sur `ubuntu-latest`, demande au plus `GLIBC_2.34`. Ça
+- **glibc.** Le `dtr-recomp` Linux, compilé sur `ubuntu-latest`, demandait au plus `GLIBC_2.34`. Ça
   couvre SteamOS 3, Ubuntu 22.04 et plus, Debian 12. Le jeu compilé, lui, ne demande que `GLIBC_2.14`.
+  Depuis le chantier ARM, `dtr-recomp` est compilé en musl statique et ne dépend plus de la glibc (section
+  « Linux ARM »).
 
 ---
 
@@ -512,9 +514,14 @@ Chantier en cours, suivi pas à pas dans [SUIVI_ARM.md](SUIVI_ARM.md).
 
 **Systèmes pris en charge.** 64 bits seulement (décision de l'utilisateur) : Windows x64, Linux x86_64 (Steam
 Deck compris) et Linux aarch64.
-- **glibc.** Le traducteur `dtr-recomp` des releases est compilé sur Ubuntu 24.04 et demande une glibc 2.34 ou
-  plus récente : Debian 12, Raspberry Pi OS Bookworm, Ubuntu 22.04, SteamOS 3. Debian 11 et plus ancien ne
-  sont pas pris en charge (musl écarté par l'utilisateur).
+- **glibc.** Le traducteur `dtr-recomp` des releases est compilé en **musl statique**, avec la cible Rust
+  `<arch>-unknown-linux-musl`, et `musl-gcc` pour le C de capstone. Il ne dépend donc d'aucune bibliothèque du
+  système. Le jeu compilé demande au plus `GLIBC_2.17` sur aarch64 (`GLIBC_2.14` sur x86_64).
+  - **Ce que ça couvre en principe.** Debian 11, Raspberry Pi OS Bullseye, Ubuntu 20.04 et plus récent.
+    Avant, il fallait une glibc 2.34 ou plus.
+  - **Pas encore essayé** sur un vrai Debian 11.
+  - **Dans `release.yml`.** `musl-tools` (apt) et `rustup target add` sur les machines de GitHub (accord de
+    l'utilisateur, 2026-12-06). Le run échoue si le binaire n'est pas statique ou ne se lance pas.
 - **SDL2.** Le jeu compilé ne demande que `GLIBC_2.17`, et une SDL 2.0.14 ou plus récente (`SDL_OpenURL` est la
   fonction la plus récente qu'il appelle).
 
