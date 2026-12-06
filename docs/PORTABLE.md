@@ -477,6 +477,36 @@ et DE (voir docs/VERSIONS.md).
 
 ---
 
+## Linux ARM (aarch64) : ClockworkPi, Raspberry Pi
+
+Chantier en cours, suivi pas à pas dans [SUIVI_ARM.md](SUIVI_ARM.md).
+
+### Rendu OpenGL ES 3.0
+
+Les GPU ARM (Raspberry Pi V3D, Mali Panfrost) n'offrent qu'OpenGL 3.1 ou OpenGL ES 3. Le jeu demandait OpenGL 3.3
+core, sans repli.
+
+- **Contexte.** `host_sdl.c` essaie OpenGL 3.3 core. En cas d'échec, il recrée la fenêtre en OpenGL ES 3.0 ;
+  sous X11, SDL choisit EGL ou GLX à la création de la fenêtre. `DTR_GLES=1` force GLES, pour les essais.
+  `-v` affiche le contexte obtenu (`[gfx] OpenGL OpenGL ES 3.2 Mesa…`).
+- **Shaders.** Ce sont les mêmes, avec un autre en-tête : `#version 300 es`, et la précision `highp` pour
+  `float`, `int` et `sampler2D`.
+- **Couleurs.** GLES n'a pas `GL_BGRA`. Les images ARGB partent donc en `GL_RGBA`, et la texture échange
+  rouge et bleu à la lecture (`GL_TEXTURE_SWIZZLE_R/B`). Les cibles de FBO (xBR, fondu) ne sont pas
+  concernées. Aucune copie n'est faite sur le processeur.
+- **Capture** (rapport de bug). Elle est lue en `GL_RGBA`, seul format garanti en GLES, puis convertie en RGB.
+- **OpenGL 3.3.** Rien n'y change : Windows et Linux x86 gardent exactement le même rendu.
+
+**Essais (WSL2, Mesa llvmpipe).** Les images sont lues après le rendu, avec la même image du jeu dans les deux
+contextes.
+- **Sans pack HD.** GLES contre GL 3.3 : 0 pixel différent sur les 4 filtres, le menu F12 et la capture.
+- **Avec le pack HD.** Seul un sprite animé diffère, pris à deux instants ; les couleurs sont justes.
+- **Repli.** Il marche quand OpenGL est limité à 3.1 (`MESA_GL_VERSION_OVERRIDE=3.1`, comme un Pi).
+- **EGL.** Images identiques aussi sous X11 avec EGL et sous Wayland. Les fonctions GL 1.x liées à `-lGL`
+  passent par GLVND.
+
+---
+
 ## Choix
 
 | Sujet | Choix | Raison |
@@ -513,3 +543,5 @@ et DE (voir docs/VERSIONS.md).
 - [x] AppImage : `AppRun` et `tools/paquet_appimage.sh` (AppDir essayé)
 - [x] AppImage fabriquée par `appimagetool` (essai WSL)
 - [ ] AppImage essayée sur un vrai Linux (dialogues zenity) et sur le Deck
+- [x] Rendu OpenGL ES 3.0 (GPU ARM), avec repli automatique : images identiques à OpenGL 3.3 (essai WSL)
+- [ ] Linux ARM64 : scripts, essai sous qemu, archives et AppImage `aarch64` (voir [SUIVI_ARM.md](SUIVI_ARM.md))
