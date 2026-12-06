@@ -1,0 +1,49 @@
+# Publication : à chaque tag vX.Y.Z poussé sur GitHub, compile le launcher et publie une Release avec
+#   DoubleTroubleRecomp-vX.Y.Z.zip = les sources du projet + DoubleTroubleLauncher.exe à la racine.
+# Rien du jeu dedans : le joueur fournit son CD, le launcher génère et compile le jeu chez lui.
+#   git tag v0.1.0 && git push https://github.com/Linkatplug/DoubleTroubleRecomp.git v0.1.0
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  launcher:
+    # seulement sur GitHub (le serveur Gitea n'a pas de machine Windows)
+    if: github.server_url == 'https://github.com'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compiler le launcher
+        working-directory: launcher
+        run: cargo build --release --locked
+
+      - name: Archive (sources + launcher)
+        shell: pwsh
+        run: |
+          $name = if ($env:GITHUB_REF_TYPE -eq "tag") { "DoubleTroubleRecomp-$env:GITHUB_REF_NAME" } else { "DoubleTroubleRecomp-$($env:GITHUB_SHA.Substring(0,7))" }
+          New-Item -ItemType Directory -Force dist | Out-Null
+          git archive --format=zip --prefix="DoubleTroubleRecomp/" -o "dist/src.zip" HEAD
+          Expand-Archive dist/src.zip -DestinationPath dist
+          Copy-Item launcher/target/release/DoubleTroubleLauncher.exe dist/DoubleTroubleRecomp/
+          Compress-Archive dist/DoubleTroubleRecomp -DestinationPath "dist/$name.zip"
+          "NAME=$name" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+
+      - name: Publier la Release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${{ github.ref_name }}" "dist/${{ env.NAME }}.zip" --title "${{ github.ref_name }}" --generate-notes
+
+      - name: Garder l'archive (lancement à la main)
+        if: github.ref_type != 'tag'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.NAME }}
+          path: dist/${{ env.NAME }}.zip
