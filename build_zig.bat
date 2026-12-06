@@ -64,6 +64,13 @@ rem zig ne developpe pas les jokers : liste des fichiers C
 set JEU=
 for %%f in (cpu fpu loader dos machine audio ail menu zones report saves crash mods hd png sprites overrides main) do set JEU=!JEU! runtime\%%f.c
 for %%f in (%B%\gen_tucker\*.c %B%\gen_intro\*.c) do set JEU=!JEU! %%f
+rem barre de progression du launcher (DTR_PROGRESSION=1) : nombre de fichiers C, puis zig --verbose-cc
+rem annonce chaque fichier compile (host_headless + JEU + host_sdl, gfx_gl, hd_sprites, dxt)
+set VCC=
+set /a NF=5
+for %%f in (!JEU!) do set /a NF+=1
+if "%DTR_PROGRESSION%"=="1" set VCC=--verbose-cc
+if "%DTR_PROGRESSION%"=="1" echo @fichiers !NF!
 
 rem -fwrapv -fno-strict-aliasing : le C traduit suppose l'arithmetique et la memoire "a la x86", comme MSVC ;
 rem -Wno-date-time : zig refuse __DATE__/__TIME__ par defaut (date de compilation des rapports de bug)
@@ -72,7 +79,7 @@ set CFLAGS=-cflags -std=gnu11 -fwrapv -fno-strict-aliasing -Wno-date-time -Wno-c
 rem memes options pour les deux executables : le second reprend les objets du premier dans le cache de zig
 set INC=-Iruntime -I%SDL%\include -I%B%\gen_tucker -I%B%\gen_intro -D_CRT_SECURE_NO_WARNINGS %DEF% -DDTR_COMMIT=\"%COMMIT%\"
 
-%ZIG% build-exe %ZFLAGS% --name tucker_headless -femit-bin=%B%\tucker_headless.exe %CFLAGS% runtime\host_headless.c %JEU% %INC% || exit /b 1
-%ZIG% build-exe %ZFLAGS% --name tucker -femit-bin=%B%\tucker.exe %CFLAGS% runtime\host_sdl.c runtime\gfx_gl.c runtime\hd_sprites.c runtime\dxt.c %JEU% assets\icon\dtr.rc %INC% -L%SDL%\lib\x64 -lSDL2 -lopengl32 || exit /b 1
+%ZIG% build-exe %ZFLAGS% %VCC% --name tucker_headless -femit-bin=%B%\tucker_headless.exe %CFLAGS% runtime\host_headless.c %JEU% %INC% || exit /b 1
+%ZIG% build-exe %ZFLAGS% %VCC% --name tucker -femit-bin=%B%\tucker.exe %CFLAGS% runtime\host_sdl.c runtime\gfx_gl.c runtime\hd_sprites.c runtime\dxt.c %JEU% assets\icon\dtr.rc %INC% -L%SDL%\lib\x64 -lSDL2 -lopengl32 || exit /b 1
 copy /y %SDL%\lib\x64\SDL2.dll %B%\ >nul
 echo OK : %B%\tucker.exe et %B%\tucker_headless.exe (version %VER%, zig)

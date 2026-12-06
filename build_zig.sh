@@ -109,6 +109,15 @@ for f in cpu fpu loader dos machine audio ail menu zones report saves crash mods
     JEU="$JEU runtime/$f.c"
 done
 JEU="$JEU $(ls "$B"/gen_tucker/*.c "$B"/gen_intro/*.c | tr '\n' ' ')"
+# barre de progression du launcher (DTR_PROGRESSION=1) : nombre de fichiers C, puis zig --verbose-cc annonce
+# chaque fichier compilé (host_headless + JEU + host_sdl, gfx_gl, hd_sprites, dxt)
+VCC=""
+if [ "${DTR_PROGRESSION:-}" = 1 ]; then
+    NF=5
+    for f in $JEU; do NF=$((NF + 1)); done
+    VCC="--verbose-cc"
+    echo "@fichiers $NF"
+fi
 
 # -fwrapv -fno-strict-aliasing : le C traduit suppose l'arithmétique et la mémoire « à la x86 », comme MSVC ;
 # -Wno-date-time : zig refuse __DATE__/__TIME__ par défaut (date de compilation des rapports de bug) ;
@@ -118,8 +127,8 @@ CFLAGS="-std=gnu11 -fwrapv -fno-strict-aliasing -fsigned-char -Wno-date-time -Wn
 INC="-Iruntime -I$B/gen_tucker -I$B/gen_intro $DEF -DDTR_COMMIT=\"$COMMIT\""
 
 # shellcheck disable=SC2086
-"$ZIG" build-exe $ZFLAGS --name tucker_headless -femit-bin="$B/tucker_headless" -cflags $CFLAGS -- runtime/host_headless.c $JEU $INC
+"$ZIG" build-exe $ZFLAGS $VCC --name tucker_headless -femit-bin="$B/tucker_headless" -cflags $CFLAGS -- runtime/host_headless.c $JEU $INC
 # shellcheck disable=SC2086
-"$ZIG" build-exe $ZFLAGS --name tucker -femit-bin="$B/tucker" -cflags $CFLAGS -- \
+"$ZIG" build-exe $ZFLAGS $VCC --name tucker -femit-bin="$B/tucker" -cflags $CFLAGS -- \
     runtime/host_sdl.c runtime/gfx_gl.c runtime/hd_sprites.c runtime/dxt.c $JEU $INC $SDL_INC -L"$LIBDIR" -lSDL2 -lGL
 echo "OK : $B/tucker et $B/tucker_headless (version $VER, zig, $ARCH, glibc 2.28)"
