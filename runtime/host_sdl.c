@@ -487,6 +487,8 @@ int host_init(int argc, char **argv) {
         }
         if (!glctx && !create_gl_window(1)) {
             fprintf(stderr, "OpenGL 3.3 et OpenGL ES 3.0 indisponibles : %s\n", SDL_GetError());
+            if (SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Bud Tucker in Double Trouble (recomp)", TXT[TXT_NO_GL], NULL))
+                fprintf(stderr, "%s\n(fenêtre d'erreur impossible : %s)\n", TXT[TXT_NO_GL], SDL_GetError());
             return 0;
         }
     }

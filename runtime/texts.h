@@ -16,8 +16,8 @@
 #define TR(fr, en, es, de, pl) fr
 #endif
 
-/* bulles en bas à droite (host_toast) */
-enum { TXT_F12, TXT_NO_HD, TXT_HD_ON, TXT_HD_OFF, TXT_SUBS_ON, TXT_SUBS_OFF, TXT_COUNT };
+/* bulles en bas à droite (host_toast) ; TXT_NO_GL : fenêtre d'erreur au démarrage */
+enum { TXT_F12, TXT_NO_HD, TXT_HD_ON, TXT_HD_OFF, TXT_SUBS_ON, TXT_SUBS_OFF, TXT_NO_GL, TXT_COUNT };
 
 static const char *const TXT[TXT_COUNT] = {
     TR("F12 : réglages", "F12: settings", "F12: ajustes", "F12: Einstellungen", "F12: ustawienia"),
@@ -29,4 +29,19 @@ static const char *const TXT[TXT_COUNT] = {
        "Napisy: włączone (F2)"),
     TR("Sous-titres : désactivés (F2)", "Subtitles: off (F2)", "Subtítulos: desactivados (F2)", "Untertitel: aus (F2)",
        "Napisy: wyłączone (F2)"),
+    TR("Ni OpenGL 3.3 ni OpenGL ES 3.0 ne sont disponibles : la carte graphique ou son pilote ne convient pas.\n\n"
+       "Installez ou mettez à jour le pilote graphique (Mesa). Sur un Raspberry Pi, il faut le pilote KMS "
+       "(dtoverlay=vc4-kms-v3d).",
+       "Neither OpenGL 3.3 nor OpenGL ES 3.0 is available: the graphics card or its driver is not suitable.\n\n"
+       "Install or update the graphics driver (Mesa). On a Raspberry Pi, the KMS driver is needed "
+       "(dtoverlay=vc4-kms-v3d).",
+       "No hay OpenGL 3.3 ni OpenGL ES 3.0: la tarjeta gráfica o su controlador no sirve.\n\n"
+       "Instale o actualice el controlador gráfico (Mesa). En una Raspberry Pi hace falta el controlador KMS "
+       "(dtoverlay=vc4-kms-v3d).",
+       "Weder OpenGL 3.3 noch OpenGL ES 3.0 ist verfügbar: Grafikkarte oder Treiber sind ungeeignet.\n\n"
+       "Installieren oder aktualisieren Sie den Grafiktreiber (Mesa). Auf einem Raspberry Pi wird der KMS-Treiber "
+       "benötigt (dtoverlay=vc4-kms-v3d).",
+       "Brak OpenGL 3.3 i OpenGL ES 3.0: karta graficzna lub jej sterownik nie wystarcza.\n\n"
+       "Zainstaluj lub zaktualizuj sterownik graficzny (Mesa). Na Raspberry Pi potrzebny jest sterownik KMS "
+       "(dtoverlay=vc4-kms-v3d)."),
 };
