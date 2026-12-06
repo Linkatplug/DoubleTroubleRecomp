@@ -1,8 +1,9 @@
 //! Launcher de DoubleTroubleRecomp.
 //!
 //! - choisir où se trouve le jeu (dossier du CD, lecteur, ou image .iso montée automatiquement) ;
-//! - vérifier les prérequis (Python + capstone, MSVC, SDL2) et en installer certains ;
-//! - générer le C et compiler (mêmes étapes que build.bat) ;
+//! - vérifier les prérequis : zig, traducteur (dtr-recomp) et SDL2, livrés dans le zip de release ;
+//!   MSVC + Python + capstone restent une voie facultative (build.bat) ;
+//! - générer le C et compiler (build_zig.bat, ou build.bat si MSVC est choisi) ;
 //! - lancer le jeu avec ses options, et afficher son journal.
 //!
 //! Aucun fichier du jeu n'est copié : le launcher ne fait que passer des chemins.
@@ -103,6 +104,8 @@ struct Config {
     ui_scale: u32,
     /// chercher les mises à jour (branche main du dépôt) au démarrage
     check_updates: bool,
+    /// compiler avec MSVC (build.bat) plutôt qu'avec zig (build_zig.bat), si MSVC et Python sont là
+    use_msvc: bool,
 }
 
 impl Default for Config {
@@ -127,6 +130,7 @@ impl Default for Config {
             music_volume: 25,
             ui_scale: 0,
             check_updates: true,
+            use_msvc: false,
         }
     }
 }
@@ -161,6 +165,7 @@ impl Config {
                 "preview_compare" => c.preview_compare = b,
                 "music_mute" => c.music_mute = b,
                 "check_updates" => c.check_updates = b,
+                "use_msvc" => c.use_msvc = b,
                 "ui_scale" => c.ui_scale = v.parse::<u32>().unwrap_or(0).min(300),
                 "music_volume" => c.music_volume = v.parse::<u32>().unwrap_or(25).min(100),
                 _ => {}
@@ -177,7 +182,7 @@ impl Config {
         let b = |x: bool| if x { "1" } else { "0" };
         let text = format!(
             "lang={}\ngame_path={}\ninstall_dir={}\nsound={}\nskip_intro={}\nresume={}\nresume_slot={}\nverbose={}\n\
-             window_width={}\nwindow_height={}\nmaximized={}\nwindow_x={}\nwindow_y={}\npreview_zoom={}\npreview_compare={}\nmusic_mute={}\nmusic_volume={}\nui_scale={}\ncheck_updates={}\n",
+             window_width={}\nwindow_height={}\nmaximized={}\nwindow_x={}\nwindow_y={}\npreview_zoom={}\npreview_compare={}\nmusic_mute={}\nmusic_volume={}\nui_scale={}\ncheck_updates={}\nuse_msvc={}\n",
             self.lang.code(),
             self.game_path,
             self.install_dir,
@@ -196,7 +201,8 @@ impl Config {
             b(self.music_mute),
             self.music_volume,
             self.ui_scale,
-            b(self.check_updates)
+            b(self.check_updates),
+            b(self.use_msvc)
         );
         let _ = std::fs::write(f, text);
     }
@@ -207,6 +213,10 @@ impl Config {
 #[derive(Clone, Default)]
 struct Checks {
     done: bool,
+    /// voie zig (build_zig.bat) : zig.exe et le traducteur dtr-recomp.exe
+    zig: Option<PathBuf>,
+    recomp: Option<PathBuf>,
+    /// voie MSVC (build.bat), facultative
     python: Option<String>,
     capstone: Option<String>,
     vcvars: Option<PathBuf>,
@@ -224,8 +234,28 @@ struct Checks {
 }
 
 impl Checks {
+    /// zig et le traducteur sont là (zip de release, ou outils installés par un développeur)
+    fn zig_ok(&self) -> bool {
+        self.zig.is_some() && self.recomp.is_some()
+    }
+
+    /// MSVC 2022, Python et capstone sont là : build.bat est possible
+    fn msvc_ok(&self) -> bool {
+        self.python.is_some() && self.capstone.is_some() && self.vcvars.is_some()
+    }
+
+    /// compiler avec build.bat : MSVC choisi (et complet), ou seule voie possible
+    fn use_msvc(&self, want_msvc: bool) -> bool {
+        self.msvc_ok() && (want_msvc || !self.zig_ok())
+    }
+
+    /// de quoi compiler, par l'une ou l'autre voie
+    fn prereqs_ok(&self) -> bool {
+        self.sdl && (self.zig_ok() || self.msvc_ok())
+    }
+
     fn can_build(&self) -> bool {
-        self.python.is_some() && self.capstone.is_some() && self.vcvars.is_some() && self.sdl && self.game_version().is_some()
+        self.prereqs_ok() && self.game_version().is_some()
     }
 
     /// version reconnue du jeu choisi (None : pas de jeu, ou version inconnue)
@@ -341,6 +371,15 @@ fn resolve_game(path: &str) -> Result<PathBuf, String> {
     find_game_dir(&dir).ok_or_else(|| format!("TUCKER.EXE / INTRO.EXE ? ({})", dir.display()))
 }
 
+/// fichier donné par une variable d'environnement (DTR_ZIG, DTR_RECOMP), sinon le premier qui existe dans
+/// le projet : même ordre que build_zig.bat
+fn find_tool(root: &Path, var: &str, rels: &[&str]) -> Option<PathBuf> {
+    if let Some(p) = std::env::var_os(var).map(PathBuf::from).filter(|p| p.is_file()) {
+        return Some(p);
+    }
+    rels.iter().map(|r| root.join(r)).find(|p| p.is_file())
+}
+
 fn run_checks(root: &Path, cfg: &Config) -> Checks {
     let py = |args: &[&str]| capture(hidden("python").args(args));
     let python = py(&["--version"]);
@@ -361,6 +400,8 @@ fn run_checks(root: &Path, cfg: &Config) -> Checks {
     );
     Checks {
         done: true,
+        zig: find_tool(root, "DTR_ZIG", &[r"third_party\zig\zig.exe"]),
+        recomp: find_tool(root, "DTR_RECOMP", &[r"bin\dtr-recomp.exe", r"recomp\target\release\dtr-recomp.exe"]),
         python,
         capstone,
         vcvars: find_vcvars(),
@@ -1056,7 +1097,11 @@ fn textures_guide(lang: Lang) -> &'static str {
 }
 
 fn find_root() -> Option<PathBuf> {
-    let is_root = |d: &Path| d.join("build.bat").is_file() && d.join("tools").join("recomp.py").is_file();
+    // build_zig.bat (zip de release, sans Python) ou build.bat avec son traducteur Python
+    let is_root = |d: &Path| {
+        d.join("runtime").is_dir()
+            && (d.join("build_zig.bat").is_file() || (d.join("build.bat").is_file() && d.join("tools").join("recomp.py").is_file()))
+    };
     let mut starts = Vec::new();
     if let Ok(exe) = std::env::current_exe() {
         starts.push(exe);
@@ -1198,8 +1243,21 @@ impl App {
     }
 
     fn prereqs_ok(&self) -> bool {
-        let c = &self.checks;
-        c.python.is_some() && c.capstone.is_some() && c.vcvars.is_some() && c.sdl
+        self.checks.prereqs_ok()
+    }
+
+    /// la compilation passe par MSVC (build.bat) plutôt que par zig (build_zig.bat)
+    fn build_with_msvc(&self) -> bool {
+        self.checks.use_msvc(self.cfg.use_msvc)
+    }
+
+    /// résumé des prérequis de la voie de compilation retenue
+    fn prereqs_label(&self) -> &'static str {
+        if self.build_with_msvc() {
+            "MSVC · Python · capstone · SDL2"
+        } else {
+            self.t("zig · traducteur · SDL2", "zig · translator · SDL2")
+        }
     }
 
     fn ready(&self) -> bool {
@@ -2559,18 +2617,31 @@ impl App {
     }
 
     fn build(&mut self, regenerate: bool) {
-        let (Some(dir), Some(vc)) = (self.checks.game_dir.clone(), self.checks.vcvars.clone()) else { return };
-        // build.bat DOSSIER régénère le C depuis le jeu choisi, build.bat nogen recompile seulement
-        // (avec nogen, la version est donnée : build.bat ne relit pas le jeu)
+        let Some(dir) = self.checks.game_dir.clone() else { return };
+        // build[_zig].bat DOSSIER régénère le C depuis le jeu choisi, nogen recompile seulement
+        // (avec nogen, la version est donnée : le script ne relit pas le jeu)
         let Some(v) = self.checks.game_version() else { return };
         let arg = if regenerate { format!("\"{}\"", dir.display()) } else { format!("nogen {}", v.code()) };
         // .\ : sans lui, cmd ne cherche pas dans le dossier courant si NoDefaultCurrentDirectoryInExePath est réglé
-        let steps = vec![format!("call \"{}\" >nul && .\\build.bat {arg}", vc.display())];
-        self.start_task(if regenerate { "build" } else { "build-nogen" }, steps);
-    }
-
-    fn install_capstone(&mut self) {
-        self.start_task("capstone", vec!["python -m pip install --user capstone".into()]);
+        let step = if self.build_with_msvc() {
+            let Some(vc) = self.checks.vcvars.clone() else { return };
+            format!("call \"{}\" >nul && .\\build.bat {arg}", vc.display())
+        } else {
+            // build_zig.bat cherche zig et le traducteur aux mêmes endroits que find_tool (DTR_ZIG et
+            // DTR_RECOMP passent par l'environnement hérité) : rien à lui donner
+            if !self.checks.zig_ok() {
+                return;
+            }
+            let first = !self.root.as_ref().is_some_and(|r| r.join("build").join("zig-cache").is_dir());
+            if first {
+                self.ui_handle().log(self.t(
+                    "Première compilation avec zig : environ une minute (bibliothèque C préparée une fois pour toutes), ensuite moins de 10 secondes.",
+                    "First build with zig: about one minute (C library prepared once and for all), then under 10 seconds.",
+                ));
+            }
+            format!(".\\build_zig.bat {arg}")
+        };
+        self.start_task(if regenerate { "build" } else { "build-nogen" }, vec![step]);
     }
 
     fn download_sdl(&mut self) {
@@ -3093,7 +3164,7 @@ impl App {
                 ui.add_space(4.0);
                 ui.horizontal(|ui| status(ui, c.game_dir.is_some(), self.t("Jeu original", "Original game"),
                     &c.game_dir.as_ref().map(|d| d.display().to_string()).unwrap_or_default()));
-                ui.horizontal(|ui| status(ui, self.prereqs_ok(), self.t("Prérequis", "Requirements"), "Python · capstone · MSVC · SDL2"));
+                ui.horizontal(|ui| status(ui, self.prereqs_ok(), self.t("Prérequis", "Requirements"), self.prereqs_label()));
                 ui.horizontal(|ui| status(ui, c.built, self.t("Jeu compilé", "Game built"), &c.exe_label()));
                 ui.add_space(6.0);
                 if ui.button(self.t("Configurer / recompiler…", "Setup / rebuild…")).clicked() {
@@ -3175,23 +3246,19 @@ impl App {
                     ui.spinner();
                 }
             });
+            let root = self.root.clone().unwrap_or_default();
+            // chemin montré relatif au projet quand l'outil y est
+            let shown = |p: &Option<PathBuf>, missing: &str| match p {
+                Some(p) => p.strip_prefix(&root).unwrap_or(p).display().to_string(),
+                None => missing.to_string(),
+            };
+            let zig_way = c.zig_ok() && !self.build_with_msvc();
             egui::Grid::new("checks").num_columns(4).spacing([8.0, 6.0]).show(ui, |ui| {
-                status(ui, c.python.is_some(), "Python 3", c.python.as_deref().unwrap_or(self.t("absent de PATH", "not in PATH")));
-                if c.python.is_none() {
-                    ui.hyperlink_to("python.org", "https://www.python.org/downloads/");
-                }
+                // la voie zig n'est rouge que si elle est la seule possible
+                status(ui, c.zig.is_some() || c.msvc_ok(), "zig", &shown(&c.zig, self.t("absent", "missing")));
                 ui.end_row();
-                status(ui, c.capstone.is_some(), "capstone", c.capstone.as_deref().unwrap_or(self.t("non installé", "not installed")));
-                if c.capstone.is_none() && c.python.is_some()
-                    && ui.add_enabled(!busy, egui::Button::new(self.t("Installer (pip)", "Install (pip)"))).clicked()
-                {
-                    action = Some("capstone");
-                }
-                ui.end_row();
-                status(ui, c.vcvars.is_some(), "MSVC 2022", if c.vcvars.is_some() { "vcvars64.bat" } else { self.t("introuvable", "not found") });
-                if c.vcvars.is_none() {
-                    ui.hyperlink_to("Build Tools 2022", "https://visualstudio.microsoft.com/downloads/");
-                }
+                status(ui, c.recomp.is_some() || c.msvc_ok(), self.t("Traducteur", "Translator"),
+                    &shown(&c.recomp, self.t("absent (cargo build --release dans recomp)", "missing (cargo build --release in recomp)")));
                 ui.end_row();
                 status(ui, c.sdl, &format!("SDL2 {SDL_VER}"), if c.sdl { "third_party" } else { self.t("absent", "missing") });
                 if !c.sdl && ui.add_enabled(!busy, egui::Button::new(self.t("Télécharger", "Download"))).clicked() {
@@ -3199,11 +3266,40 @@ impl App {
                 }
                 ui.end_row();
             });
+            if !c.zig_ok() && !c.msvc_ok() && c.done {
+                ui.label(RichText::new(self.t(
+                    "zig et le traducteur sont livrés dans le zip de release : décompressez l'archive entière.",
+                    "zig and the translator come with the release zip: extract the whole archive.",
+                )).color(BAD));
+            }
+            ui.collapsing(self.t("Facultatif : compiler avec MSVC (build.bat)", "Optional: build with MSVC (build.bat)"), |ui| {
+                ui.label(RichText::new(self.t(
+                    "Pour les développeurs. Même résultat que zig ; il faut MSVC 2022, Python 3 et capstone.",
+                    "For developers. Same result as zig; needs MSVC 2022, Python 3 and capstone.",
+                )).weak());
+                egui::Grid::new("checks_msvc").num_columns(3).spacing([8.0, 6.0]).show(ui, |ui| {
+                    status(ui, c.vcvars.is_some(), "MSVC 2022", if c.vcvars.is_some() { "vcvars64.bat" } else { self.t("introuvable", "not found") });
+                    ui.end_row();
+                    status(ui, c.python.is_some(), "Python 3", c.python.as_deref().unwrap_or(self.t("absent de PATH", "not in PATH")));
+                    ui.end_row();
+                    status(ui, c.capstone.is_some(), "capstone", c.capstone.as_deref().unwrap_or(self.t("non installé", "not installed")));
+                    ui.end_row();
+                });
+                let label = self.t("Compiler avec MSVC plutôt qu'avec zig", "Build with MSVC instead of zig");
+                ui.add_enabled_ui(c.msvc_ok() && c.zig_ok() && !busy, |ui| {
+                    ui.checkbox(&mut self.cfg.use_msvc, label);
+                });
+            });
+            ui.label(RichText::new(if zig_way {
+                self.t("Compilation par zig (build_zig.bat).", "Built with zig (build_zig.bat).")
+            } else if self.build_with_msvc() {
+                self.t("Compilation par MSVC (build.bat).", "Built with MSVC (build.bat).")
+            } else {
+                ""
+            }).weak().small());
         });
-        match action {
-            Some("capstone") => self.install_capstone(),
-            Some("sdl") => self.download_sdl(),
-            _ => {}
+        if action == Some("sdl") {
+            self.download_sdl();
         }
         ui.add_space(10.0);
 
@@ -3211,8 +3307,8 @@ impl App {
         card(ui, |ui| {
             title(ui, self.t("3. Compilation", "3. Build"));
             ui.label(RichText::new(self.t(
-                "Traduit TUCKER.EXE et INTRO.EXE en C, puis compile. Quelques minutes la première fois.",
-                "Translates TUCKER.EXE and INTRO.EXE to C, then compiles. Takes a few minutes the first time.",
+                "Traduit TUCKER.EXE et INTRO.EXE en C, puis compile. Environ une minute la première fois.",
+                "Translates TUCKER.EXE and INTRO.EXE to C, then compiles. About one minute the first time.",
             )).weak());
             // version du jeu : reconnue d'après ses exécutables, chacune compilée dans son dossier
             self.version_row(ui, &c);
