@@ -154,6 +154,11 @@ dans F12.
       balancier effacé -> on voit les trous noirs du décor HD, comme prévu. **À faire par l'utilisateur** : un vrai
       pack retouché (fond effacé + trous bouchés dans `LOC01.png`), chambre : plus de rectangle autour de la lampe
       ni sous l'horloge.
+- [~] Transparence d'après la forme d'origine (trait en travers de Bud, voile, bords en escalier). Captures avant/après
+      (2026-12-06, pack VolArt, chambre) : plus de couture claire et sombre entre la tête et le corps de Bud debout,
+      coin noir carré du curseur remplacé par un contour arrondi. **À voir en jeu** : chambre, Bud debout de face
+      (pas de trait sur la poitrine), Bud qui marche, le curseur (main jaune) et les objets : contours sans marches
+      de 4 pixels ni halo. Comparer avec un mod `png_alpha=1` (ancien comportement de l'alpha).
 
 ## Linux PC x86_64 (AppImage `x86_64`, archive `Linux-x64`)
 

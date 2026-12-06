@@ -55,7 +55,8 @@ jamais modifier les originaux.
       animations, trait en travers de Bud, bords en escalier, icônes d'inventaire jamais en HD.
       Corrigé sur la branche `sprites-hd` : Bud tourné vers la gauche (dessin en miroir) ; rectangles :
       option `png_alpha=1` des mods retouchés à la main (trous du décor d'origine sous la lampe et le
-      balancier : impossibles à corriger automatiquement)
+      balancier : impossibles à corriger automatiquement) ; trait en travers de Bud et bords en escalier :
+      transparence tirée de la forme d'origine lissée
 - [x] **Basculement original ↔ HD en jeu avec F10**, avec un fondu (même effet que « Pack HD »
       dans F12, enregistré dans `hd_pack`). Le jeu n'utilise F10 qu'en mode débogage : l'hôte
       l'intercepte et ne la transmet pas

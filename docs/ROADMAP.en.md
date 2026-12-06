@@ -54,7 +54,8 @@ INTRO.EXE stays local (`build/`). Mods replace files at runtime, never touching 
       across Bud, staircase edges, inventory icons never in HD.
       Fixed on the `sprites-hd` branch: Bud facing left (mirrored drawing); boxes: `png_alpha=1` option
       for hand-edited mods (holes in the original background under the lamp and the pendulum: cannot be
-      fixed automatically)
+      fixed automatically); line across Bud and staircase edges: transparency taken from the smoothed
+      original shape
 - [x] **Original ↔ HD toggle in game with F10**, with a crossfade (same as "HD pack" in
       F12, saved in `hd_pack`). The game only uses F10 in debug mode: the host intercepts it and
       does not pass it on

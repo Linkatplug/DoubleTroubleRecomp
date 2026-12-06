@@ -234,12 +234,13 @@ static void palette_correction(const uint8_t *dac, const uint8_t *ref, uint8_t c
 
 /* atlas d'un sprite : A = masque ; RGB = correction de son indice, prolongée dans les pixels transparents
  * (l'image HD y a des couleurs voisines, et le shader interpole la correction entre pixels d'origine) */
-static void fill_atlas(uint8_t *at, const SprDraw *s, int k, const uint8_t *owner, const uint8_t corr[256][3]) {
+static void fill_atlas(uint8_t *at, uint8_t *op, const SprDraw *s, int k, const uint8_t *owner, const uint8_t corr[256][3]) {
     int x, y, pass;
     for (y = 0; y < s->h; y++) {
         int sy = s->y + y;
         uint8_t *a = at + (size_t)y * GFX_MASK_W * 4;
         const uint8_t *row = s->pix + y * s->w;
+        for (x = 0; x < s->w; x++) op[(size_t)y * GFX_MASK_W + x] = row[x] ? 255 : 0;   /* forme d'origine */
         for (x = 0; x < s->w; x++, a += 4) {
             int sx = s->x + x, idx = row[x];
             a[3] = !idx ? 255 : (sx >= 0 && sx < W0 && sy >= 0 && sy < H0 && owner[sy * W0 + sx] == k + 1) ? 255 : 0;
@@ -351,6 +352,7 @@ static int hd_covers(const Ent *e, const SprDraw *s, float sc) {
 int hds_compose(const uint8_t *fb, const uint8_t *dac, uint8_t *alpha, const uint8_t *bg, int bg_stride, int enabled) {
     static uint8_t owner[W0 * H0];                        /* 1 + sprite visible en chaque pixel, 0 = aucun */
     static uint8_t atlas[GFX_MASK_W * GFX_MASK_H * 4];
+    static uint8_t opac[GFX_MASK_W * GFX_MASK_H];         /* forme d'origine, même disposition que l'atlas */
     static uint8_t corr[256][3];
     const uint8_t *corr_pal = NULL;
     static GfxSprite out[GFX_SPR_MAX];
@@ -358,7 +360,7 @@ int hds_compose(const uint8_t *fb, const uint8_t *dac, uint8_t *alpha, const uin
     const SprDraw *list;
     int n = spr_frame(&list, NULL), k, m = 0, shx = 0, shy = 0, shh = 0, rows = 0, i;
     frame_no++;
-    if (!enabled || n <= 0) { gfx_spr_frame(NULL, 0, NULL, 0); return 0; }
+    if (!enabled || n <= 0) { gfx_spr_frame(NULL, 0, NULL, NULL, 0); return 0; }
     if (n > GFX_SPR_MAX) n = GFX_SPR_MAX;
     memset(owner, 0, sizeof owner);
     for (k = 0; k < n; k++) {                             /* le dernier sprite dessiné dont le pixel est resté */
@@ -408,13 +410,15 @@ int hds_compose(const uint8_t *fb, const uint8_t *dac, uint8_t *alpha, const uin
         if (shx + s->w > GFX_MASK_W) { shx = 0; shy += shh; shh = 0; }
         if (s->w > GFX_MASK_W || shy + s->h > GFX_MASK_H) continue;
         if (s->ref_pal != corr_pal) { palette_correction(dac, s->ref_pal, corr); corr_pal = s->ref_pal; }
-        fill_atlas(atlas + ((size_t)shy * GFX_MASK_W + shx) * 4, s, k, owner, corr);
+        fill_atlas(atlas + ((size_t)shy * GFX_MASK_W + shx) * 4, opac + (size_t)shy * GFX_MASK_W + shx, s, k, owner, corr);
         out[m].tex = e->tex;
         out[m].x = (float)s->x; out[m].y = (float)s->y; out[m].w = (float)s->w; out[m].h = (float)s->h;
         out[m].u0 = (float)s->sx / (float)s->img_w; out[m].v0 = (float)s->sy / (float)s->img_h;
         out[m].u1 = (float)(s->sx + s->w) / (float)s->img_w; out[m].v1 = (float)(s->sy + s->h) / (float)s->img_h;
         if (s->flip) { float t = out[m].u0; out[m].u0 = out[m].u1; out[m].u1 = t; }   /* miroir : image HD retournée */
         out[m].mx = shx; out[m].my = shy;
+        out[m].alpha_fix = !e->png_alpha;                 /* png_alpha=1 : l'alpha du PNG tel quel */
+        out[m].inset_u = 0.5f / (float)s->img_w; out[m].inset_v = 0.5f / (float)s->img_h;   /* ½ pixel d'origine */
         m++;
         shx += s->w;
         if (s->h > shh) shh = s->h;
@@ -424,6 +428,6 @@ int hds_compose(const uint8_t *fb, const uint8_t *dac, uint8_t *alpha, const uin
     if (m)
         for (i = 0; i < W0 * H0; i++)
             if (owner[i] && hd_ok[owner[i] - 1]) alpha[i] = 0;
-    gfx_spr_frame(out, m, atlas, rows);
+    gfx_spr_frame(out, m, atlas, opac, rows);
     return m;
 }

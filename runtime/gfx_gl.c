@@ -135,7 +135,15 @@ static const char *FS_HD = FS_HEAD
     "    o_color = vec4(c.rgb * u_color.rgb, 1.0);\n"
     "}\n";
 
-/* Sprite HD : u_uv = rectangle dans l'image HD (u0 > u1 : sprite dessiné en miroir ; l'atlas, lui, est déjà
+/* Alpha corrigé (u_fix, sauf mods png_alpha=1) : u_opac = forme du sprite d'origine (1 opaque, 0 transparent),
+ * interpolée, et l'alpha vient de cette forme lissée (smoothstep autour de 0,5) plutôt que du PNG. Les outils
+ * d'agrandissement rendent à moitié transparents les bords coupés des morceaux (trait en travers de Bud, bras
+ * pâles), laissent un voile dans les zones vides, et gardent les marches de pixels de la transparence (contours en
+ * escalier, même avec Upscayl). Le bord du rectangle du morceau prolonge sa dernière ligne (texture bornée) : un
+ * bord coupé compte comme l'intérieur. L'agrandissement assombrit aussi la dernière ligne de pixels d'un bord
+ * coupé : u_inset fait lire l'image HD un demi-pixel d'origine plus à l'intérieur du rectangle (couture entre la
+ * tête et le corps de Bud).
+ * Sprite HD : u_uv = rectangle dans l'image HD (u0 > u1 : sprite dessiné en miroir ; l'atlas, lui, est déjà
  * dans le sens de l'écran). Atlas (un texel par pixel d'origine, rectangle u_mrect) :
  * a = masque, 0 là où le jeu a dessiné autre chose par-dessus (premier plan, autre sprite, texte) ;
  * rgb = correction de couleur (palette du jeu à cet instant - palette de l'export) codée (c + 1) / 2,
@@ -143,16 +151,22 @@ static const char *FS_HD = FS_HEAD
  * les fondus. */
 static const char *FS_SPR = FS_HEAD
     "uniform sampler2D u_mask;\n"
+    "uniform sampler2D u_opac;\n"
+    "uniform float u_fix;\n"
+    "uniform vec2 u_inset;\n"
     "uniform vec4 u_uv;\n"
     "uniform vec4 u_mrect;\n"
     "void main() {\n"
     "    vec2 h = 0.5 / vec2(textureSize(u_src, 0));\n"   /* pas de texel voisin de la planche au bord */
-    "    vec2 lo = min(u_uv.xy, u_uv.zw) + h, hi = max(u_uv.xy, u_uv.zw) - h;\n"   /* u0 > u1 : miroir */
+    "    vec2 e = u_fix > 0.5 ? max(h, u_inset) : h;\n"
+    "    vec2 lo = min(u_uv.xy, u_uv.zw) + e, hi = max(u_uv.xy, u_uv.zw) - e;\n"   /* u0 > u1 : miroir */
     "    vec4 c = texture(u_src, clamp(mix(u_uv.xy, u_uv.zw, v_uv), lo, hi));\n"
     "    vec2 p = v_uv * u_mrect.zw;\n"
     "    vec2 q = (u_mrect.xy + clamp(p, vec2(0.5), u_mrect.zw - 0.5)) / vec2(textureSize(u_mask, 0));\n"
     "    vec4 k = texture(u_mask, q);\n"
-    "    o_color = vec4(clamp(c.rgb + k.rgb * 2.0 - 1.0, 0.0, 1.0), c.a * k.a);\n"
+    "    float o = texture(u_opac, q).r, a = c.a;\n"
+    "    if (u_fix > 0.5) a = smoothstep(0.3, 0.7, o);\n"
+    "    o_color = vec4(clamp(c.rgb + k.rgb * 2.0 - 1.0, 0.0, 1.0), a * k.a);\n"
     "}\n";
 
 /* Contours façon xBR (niveau 2) : pour chacun des 4 coins du pixel E, on compare deux sommes pondérées de
@@ -272,11 +286,11 @@ static int panel_ok[GFX_PANELS], panel_n;
 static GfxRun panel_runs[GFX_PANEL_RUNS];
 static float panel_tint[3];
 /* sprites HD */
-static GLuint spr_tex[GFX_SPR_TEX], tex_mask;
+static GLuint spr_tex[GFX_SPR_TEX], tex_mask, tex_opac;
 static int has_dxt;                      /* GL_EXT_texture_compression_s3tc */
 static GfxSprite spr_list[GFX_SPR_MAX];
 static int spr_n;
-static GLint spr_u_rect, spr_u_uv, spr_u_mrect, spr_u_mask;
+static GLint spr_u_rect, spr_u_uv, spr_u_mrect, spr_u_mask, spr_u_opac, spr_u_fix, spr_u_inset;
 static int gl_es;                        /* contexte OpenGL ES 3.0 (GL_VERSION commence par « OpenGL ES ») */
 
 #ifndef GL_TEXTURE_SWIZZLE_R
@@ -368,6 +382,9 @@ int gfx_init(void) {
     spr_u_uv = p_glGetUniformLocation(prog[PG_SPR].id, "u_uv");
     spr_u_mrect = p_glGetUniformLocation(prog[PG_SPR].id, "u_mrect");
     spr_u_mask = p_glGetUniformLocation(prog[PG_SPR].id, "u_mask");
+    spr_u_opac = p_glGetUniformLocation(prog[PG_SPR].id, "u_opac");
+    spr_u_fix = p_glGetUniformLocation(prog[PG_SPR].id, "u_fix");
+    spr_u_inset = p_glGetUniformLocation(prog[PG_SPR].id, "u_inset");
     p_glGenVertexArrays(1, &vao);
     tex_game = make_tex(game_w, game_h, GL_LINEAR, 1);
     tex_ovl = make_tex(MENU_W, MENU_H, GL_LINEAR, 1);
@@ -380,6 +397,13 @@ int gfx_init(void) {
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
     glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, GFX_MASK_W, GFX_MASK_H, 0, GL_RGBA, GL_UNSIGNED_BYTE, NULL);
+    glGenTextures(1, &tex_opac);                         /* forme d'origine des sprites, même disposition */
+    glBindTexture(GL_TEXTURE_2D, tex_opac);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_R8, GFX_MASK_W, GFX_MASK_H, 0, GL_RED, GL_UNSIGNED_BYTE, NULL);
     p_glGenFramebuffers(1, &fbo_xbr);
     p_glBindFramebuffer(GL_FRAMEBUFFER, fbo_xbr);
     p_glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, tex_xbr, 0);
@@ -409,6 +433,7 @@ void gfx_shutdown(void) {
     for (i = 0; i < GFX_PANELS; i++) if (tex_panel[i]) glDeleteTextures(1, &tex_panel[i]);
     for (i = 0; i < GFX_SPR_TEX; i++) if (spr_tex[i]) glDeleteTextures(1, &spr_tex[i]);
     if (tex_mask) glDeleteTextures(1, &tex_mask);
+    if (tex_opac) glDeleteTextures(1, &tex_opac);
     if (vao) p_glDeleteVertexArrays(1, &vao);
 }
 
@@ -625,13 +650,18 @@ void gfx_spr_tex_free(int tex) {
     spr_tex[tex - 1] = 0;
 }
 
-void gfx_spr_frame(const GfxSprite *list, int n, const uint8_t *atlas, int mask_rows) {
+void gfx_spr_frame(const GfxSprite *list, int n, const uint8_t *atlas, const uint8_t *opac, int mask_rows) {
     spr_n = n < 0 ? 0 : n > GFX_SPR_MAX ? GFX_SPR_MAX : n;
     if (spr_n) memcpy(spr_list, list, (size_t)spr_n * sizeof *list);
     if (spr_n && mask_rows > 0) {
         glBindTexture(GL_TEXTURE_2D, tex_mask);
         glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, GFX_MASK_W, mask_rows > GFX_MASK_H ? GFX_MASK_H : mask_rows,
                         GL_RGBA, GL_UNSIGNED_BYTE, atlas);
+        if (opac) {
+            glBindTexture(GL_TEXTURE_2D, tex_opac);   /* lignes de 1024 octets : alignement 4 sans réglage */
+            glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, GFX_MASK_W, mask_rows > GFX_MASK_H ? GFX_MASK_H : mask_rows,
+                            GL_RED, GL_UNSIGNED_BYTE, opac);
+        }
     }
 }
 
@@ -645,6 +675,9 @@ static void draw_sprites(GfxRect g, int out_h) {
     p_glActiveTexture(GL_TEXTURE1);
     glBindTexture(GL_TEXTURE_2D, tex_mask);
     p_glUniform1i(spr_u_mask, 1);
+    p_glActiveTexture(GL_TEXTURE2);
+    glBindTexture(GL_TEXTURE_2D, tex_opac);
+    p_glUniform1i(spr_u_opac, 2);
     p_glActiveTexture(GL_TEXTURE0);
     p_glUniform1i(p->src, 0);
     for (i = 0; i < spr_n; i++) {
@@ -654,6 +687,8 @@ static void draw_sprites(GfxRect g, int out_h) {
         p_glUniform4f(spr_u_rect, s->x, s->y, s->w, s->h);
         p_glUniform4f(spr_u_uv, s->u0, s->v0, s->u1, s->v1);
         p_glUniform4f(spr_u_mrect, (float)s->mx, (float)s->my, s->w, s->h);
+        p_glUniform1f(spr_u_fix, (float)s->alpha_fix);
+        p_glUniform2f(spr_u_inset, s->inset_u, s->inset_v);
         glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
     }
 }
