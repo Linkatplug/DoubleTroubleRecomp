@@ -113,7 +113,18 @@ launcher lancé avec un `APPDATA` temporaire.
 - [x] **Paquets** : un lancement d'Upscayl par paquet de morceaux (16, ou 8 en carte modeste), petites images
       regroupées ; test avec le faux Upscayl : 3 lancements au lieu de 17, recollage exact, reprise et arrêt.
       Sprites du jeu : 1 740 morceaux en 109 lancements (normal), 2 681 en 336 (carte modeste).
-- [ ] Vrai Upscayl avec les paquets : sprites jusqu'au bout, sans écran noir, processeur et durée raisonnables.
+- [~] Vrai Upscayl avec les paquets (2026-12-06, `high-fidelity-4x`, ×4, sans « carte modeste ») : 96 planches
+      de sprites en 2 min, puis **écrans noirs, redémarrage forcé** (Reset). Journal Windows, un peu plus tôt :
+      `nvlddmkm` 13 « Graphics SM Warp Exception … MMU Fault » et 153. Au moment du blocage, le launcher
+      **reprenait seul un morceau raté** (373×131, tuile plus petite) : relancer sur un pilote en défaut a fini
+      de le faire tomber. Cause : défaut Upscayl (Vulkan) + pilote RTX 5070, pas la charge (50 W, 49 °C).
+- [x] **Arrêt au premier problème** : premier morceau raté, ou erreur `nvlddmkm` / `Display` dans le journal
+      Windows depuis le début (wevtutil, après chaque paquet) ; aucune reprise sur la carte. **Reprise** :
+      images déjà faites sautées. Tests avec le faux Upscayl : relance sans rien à faire = 0 lancement, image
+      supprimée refaite seule, panne = arrêt après 1 lancement ; requête au journal vérifiée sur ce PC (trouve
+      l'erreur de 15 h 09, rien après). Réparer (`hd_export.py`) : arrêt à la première image ratée, sans reprise.
+- [ ] Vrai Upscayl avec l'arrêt au premier problème : la création s'arrête proprement (sans écran noir) si le
+      pilote décroche, puis reprend ; ou va jusqu'au bout avec « carte modeste » / un autre modèle.
 - [ ] La fenêtre du launcher : choix Méthode / Taille, avertissement, barre qui avance pendant le pack et la
       compilation.
 - [ ] Pack ×2 et ×3 dans le jeu (décors, barre, sprites) ; pack Processeur ×2 sur le ClockworkPi.

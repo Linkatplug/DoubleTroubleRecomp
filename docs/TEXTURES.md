@@ -221,8 +221,15 @@ marge recouverte qu'il retire au recollage (aucune couture), et les envoie **par
 lancement d'Upscayl, 8 en « Carte graphique modeste »), en priorité basse, avec une pause après chaque paquet.
 Les paquets comptent : chaque lancement d'Upscayl coûte une dizaine de cœurs du processeur pendant 1,5 s
 (préparation de ses programmes pour la carte, chargement du modèle) ; un lancement par morceau faisait
-chauffer le processeur et durer le pack des heures. Un morceau raté est repris seul, avec des tuiles plus
-petites ; le launcher s'arrête de lui-même après 3 images ratées d'affilée.
+chauffer le processeur et durer le pack des heures.
+
+**Arrêt au premier problème, puis reprise.** Sur certaines cartes récentes (essai sur une RTX 5070), Upscayl
+peut provoquer des erreurs mémoire de la carte : le pilote se réinitialise (écrans noirs), parfois sans
+revenir. Le launcher s'arrête donc **dès le premier morceau raté**, ou **dès que le journal de Windows signale
+une erreur du pilote graphique** (`nvlddmkm`, `Display`), vérifié après chaque paquet. Il ne relance alors
+rien sur la carte. Les images déjà faites sont gardées : relancer **Créer le pack** (mêmes réglages) ou
+**Compléter les sprites HD** reprend à la première image manquante. Si ça recommence : **Carte graphique
+modeste**, un autre modèle (`upscayl-lite-4x`), un pilote graphique à jour, ou la méthode **Processeur**.
 
 **Modèles ×2 (à ajouter soi-même).** Les modèles fournis avec Upscayl sont tous des ×4. Pour un pack ×2,
 Upscayl calcule en ×4 puis réduit : la carte graphique travaille autant qu'en ×4 (seul le pack final est plus

@@ -215,8 +215,15 @@ the driver to reset (black screens, card error), even on a recent card. The laun
 large picture into pieces, with an overlapping margin it removes when stitching back (no seam), and sends them
 **in batches** (16 pieces per Upscayl run, 8 with "Modest graphics card"), at low priority, with a pause after each
 batch. Batches matter: every Upscayl run costs about ten processor cores for 1.5 s (preparing its programs for
-the card, loading the model); one run per piece made the processor hot and the pack last hours. A failed piece
-is redone alone with smaller tiles; the launcher stops by itself after 3 failed pictures in a row.
+the card, loading the model); one run per piece made the processor hot and the pack last hours.
+
+**Stop at the first problem, then resume.** On some recent cards (tried on an RTX 5070), Upscayl can cause
+graphics memory errors: the driver resets (black screens), sometimes without coming back. The launcher
+therefore stops **at the first failed piece**, or **as soon as the Windows log reports a graphics driver error**
+(`nvlddmkm`, `Display`), checked after every batch. It then runs nothing more on the card. Pictures already done
+are kept: run **Create pack** again (same settings) or **Complete the HD sprites** to resume at the first
+missing picture. If it happens again: **Modest graphics card**, another model (`upscayl-lite-4x`), an
+up-to-date graphics driver, or the **Processor** method.
 
 **×2 models (to add yourself).** The models shipped with Upscayl are all ×4. For a ×2 pack, Upscayl computes
 at ×4 then shrinks: the graphics card works as hard as for ×4 (only the final pack is lighter). A true ×2

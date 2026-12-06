@@ -79,6 +79,10 @@ sprites ; on croyait que c'était planté faute de vraie barre. Fait (commits `2
 - **Paquets** (après un premier essai réel : processeur à 136 W) : un lancement d'Upscayl coûte ≈ 16 s de temps
   processeur ; les morceaux partent donc par paquets de 16 (8 en carte modeste), `@agrandir` a un 9e champ (LOT).
   Le faux Upscayl de test traite aussi un dossier et note ses lancements (`FAUX_UPSCAYL_JOURNAL`).
+- **Arrêt au premier problème, reprise** (après un 2e essai réel : écrans noirs, Reset, MMU Fault nvlddmkm 13/153 sur
+  la RTX 5070 ; le launcher reprenait seul un morceau raté) : `upscale.rs` s'arrête au premier morceau raté ou à la
+  première erreur du pilote dans le journal Windows (`erreur_pilote`, wevtutil), sans rien relancer ; une image
+  déjà présente à la bonne taille est sautée (reprise). `hd_export.py` (Réparer) : arrêt à la première image ratée.
 - Pas encore essayé jusqu'au bout avec le vrai Upscayl (règle : ne jamais lancer soi-même un calcul GPU lourd) : c'est à
   l'utilisateur. Voir `ESSAIS_A_FAIRE.md`, section « Pack HD ».
 
