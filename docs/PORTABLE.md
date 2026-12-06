@@ -79,6 +79,22 @@ Options de compilation : `-O2 -fwrapv -fno-strict-aliasing`. Le C traduit suppos
 - **`main.c`, pile de 64 Mo** : le C traduit empile un appel C par appel x86. Sous Windows, `/STACK:67108864`
   réserve la pile. Ailleurs, le fil principal n'a que `ulimit -s` (8 Mo), alors le jeu tourne dans un fil
   `pthread` doté d'une pile de 64 Mo. Essai : identique même avec `ulimit -s 1024`.
+- **`dos.c`, `loader.c` : casse des noms de fichiers.**
+  - **Le problème.** Le jeu demande ses fichiers en majuscules (`SPEECH\X.WAV`). Une ISO montée sous Linux
+    ou une copie peut les montrer en minuscules.
+  - **La correction.** `path_nocase()` corrige le chemin sur place, élément par élément. Elle commence par un
+    `stat` : rien ne change quand le nom existe tel quel, ni sous Windows. Elle sert à `dos_map_path` (jeu
+    installé, CD, racine) et à `load_le_image` (`TUCKER.EXE`, `INTRO.EXE`). Les mods étaient déjà indexés
+    sans tenir compte de la casse.
+  - **Essai.** Copie entière du jeu en minuscules (liens symboliques), avec `--exe …/TUCKER.EXE` en
+    majuscules : 191 fichiers identiques.
+- **`crash.c` : rapport de plantage sur signal.**
+  - **Ce qui est rapporté.** `SIGSEGV`, `SIGBUS`, `SIGILL`, `SIGFPE` et `SIGABRT` donnent le même rapport que
+    l'exception non gérée de Windows. On y lit le signal, l'adresse et la pile d'appels (`backtrace` de glibc :
+    module + décalage, lisible sans symboles).
+  - **Pile à part.** Le gestionnaire tourne sur sa propre pile (`sigaltstack`), ce qui rapporte aussi un
+    débordement de la pile du jeu.
+  - **Essai.** Un accès à l'adresse 0x10 et une récursion sans fin donnent chacun un rapport complet.
 
 ---
 
@@ -321,10 +337,10 @@ et DE (voir docs/VERSIONS.md).
       paquets de développement
 - [ ] Livrer zig allégé, SDL2 et `dtr-recomp` dans la release (GitHub Actions)
 - [ ] `tools/hd_export.py` (création du pack HD) dépend encore de Python
-- [ ] Casse des noms de fichiers sous Linux : `dos.c` cherche les noms en MAJUSCULES. Ça marche sur `/mnt/…` (WSL)
+- [x] Casse des noms de fichiers sous Linux (`path_nocase`). Avant : `dos.c` cherchait les noms en MAJUSCULES. Ça marche sur `/mnt/…` (WSL)
       et avec des fichiers en majuscules, mais une ISO montée par `udisksctl` montre souvent des noms en
       minuscules : il faut une recherche insensible à la casse.
-- [ ] `crash.c` sous Linux : rapport de plantage sur signal (`SIGSEGV`…), aujourd'hui seulement `rt_fatal`
+- [x] `crash.c` sous Linux : rapport de plantage sur signal (`SIGSEGV`…), avec la pile d'appels
 - [ ] Launcher sous Linux (dialogues, `udisksctl`, `xdg-open`, `~/.config`)
 - [x] Steam Deck : plein écran 1280×800 et filtre « lissé » par défaut
 - [x] Manette : curseur, clics, menu F12, roulette des verbes, inventaire
