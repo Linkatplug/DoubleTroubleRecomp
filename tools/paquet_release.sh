@@ -70,7 +70,9 @@ else
     cp -r "$sdl/include" "$racine/third_party/SDL2-linux/"
     for f in copyright LICENSE.txt; do [ -f "$sdl/$f" ] && cp "$sdl/$f" "$racine/third_party/SDL2-linux/"; done
     cp "$recomp" "$racine/bin/dtr-recomp"
-    chmod +x "$racine/bin/dtr-recomp" "$racine/third_party/zig-linux/zig" "$racine/build_zig.sh"
+    # même lanceur que l'AppImage : demande le CD, compile dans ~/.local/share/DoubleTroubleRecomp, lance
+    cp "$depot/tools/appimage/AppRun" "$racine/DoubleTroubleRecomp.sh"
+    chmod +x "$racine/bin/dtr-recomp" "$racine/third_party/zig-linux/zig" "$racine/build_zig.sh" "$racine/DoubleTroubleRecomp.sh"
     rm -f "$out/$nom.tar.xz"
     (cd "$etage" && tar -c DoubleTroubleRecomp | xz -6 -T0 > "../$nom.tar.xz")
     archive=$out/$nom.tar.xz

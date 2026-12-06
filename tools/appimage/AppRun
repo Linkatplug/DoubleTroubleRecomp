@@ -4,6 +4,8 @@
 # puis traduit et compile le jeu chez le joueur : zig, dtr-recomp et les en-têtes SDL2 sont dedans, et seules
 # SDL2 et OpenGL viennent du système. Ensuite, elle lance le jeu compilé.
 #   DoubleTroubleRecomp.AppImage [--cd DOSSIER] [--recompiler] [options du jeu…]
+# Le même fichier est livré sous le nom DoubleTroubleRecomp.sh dans l'archive Linux (.tar.xz) : il marche aussi
+# depuis le dossier décompressé, qui a la même disposition que l'AppImage.
 # Données : ${XDG_DATA_HOME:-~/.local/share}/DoubleTroubleRecomp (jeu compilé, sauvegardes, journal) ;
 # réglages et rapports de bug : ~/.config/DoubleTroubleRecomp, comme sans AppImage.
 set -eu
