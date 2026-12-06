@@ -23,6 +23,7 @@ accord, le tag `v0.2.0-test.3`.
 | 2026-12-06 | **Mise à jour désactivée dans une archive** (pas de `.git`) : version lue dans `VERSION`, lien vers la page des releases GitHub. Pas de téléchargement automatique. | Choix de l'utilisateur : aucune nouvelle fonction ni dépendance. |
 | 2026-12-06 | **Après le launcher Windows : pré-release `v0.2.0-test.3`** (pas encore `v0.2.0`). Le tag reste à confirmer au moment de le poser. | Choix de l'utilisateur : faire essayer le zip sur d'autres PC d'abord. |
 | 2026-12-06 | **Version du jeu : la table MD5 du launcher reste**, et un test (`cargo test`) vérifie qu'elle a les mêmes empreintes que `recomp/src/version.rs`. | Reconnaissance immédiate à chaque vérification, sans lancer de processus, et même quand le traducteur manque (l'écran peut alors dire ce qui manque). Le test empêche les deux tables de diverger. |
+| 2026-12-06 | **Pas de launcher Linux pour `v0.2.0-test.3`** : on finit Windows d'abord. Sous Linux, l'AppImage (`AppRun`) compile et lance le jeu sans launcher. Le launcher Linux (`LAUNCHER_A_ADAPTER.md`, section 3) sera rediscuté après la pré-release. | Choix de l'utilisateur. |
 
 ## Fait
 
