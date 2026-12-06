@@ -44,7 +44,7 @@ Steam Deck et la manette, les filtres, le pack HD, les mods, les sauvegardes, le
 
 Pack HD des décors en un clic avec [Upscayl](https://upscayl.org) (gratuit, **à installer à part**),
 ou avec l'outil de votre choix : export des décors d'origine, autre IA, retouche à la main, règles et
-dépannage.
+dépannage. Sous Windows, Linux, sur le Steam Deck et le Raspberry Pi.
 
 ---
 
