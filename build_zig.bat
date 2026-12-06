@@ -5,7 +5,8 @@ rem   build_zig.bat               -> regenere le C (TUCKER.EXE et INTRO.EXE) pui
 rem   build_zig.bat DOSSIER       -> idem, avec les executables du jeu pris dans DOSSIER
 rem   build_zig.bat nogen [VER]   -> compile sans regenerer (C deja genere dans le dossier de sortie de la version VER, fr par defaut)
 rem Prerequis (voir docs\PORTABLE.md) : third_party\zig\zig.exe (zig 0.14.1), third_party\SDL2-2.32.10,
-rem recomp\target\release\dtr-recomp.exe (cargo build --release dans recomp\).
+rem bin\dtr-recomp.exe (release) ou recomp\target\release\dtr-recomp.exe (cargo build --release dans recomp\).
+rem DTR_ZIG et DTR_RECOMP remplacent zig et le traducteur.
 rem Cache de zig dans build\zig-cache (premiere compilation : ~25 s de plus pour la bibliotheque C mingw).
 setlocal EnableDelayedExpansion
 set ARG1=%~1
@@ -13,7 +14,10 @@ set VER=fr
 cd /d "%~dp0"
 set ZIG=third_party\zig\zig.exe
 if defined DTR_ZIG set "ZIG=%DTR_ZIG%"
+rem traducteur : celui de la release (bin\) sinon celui compile par cargo
 set RECOMP=recomp\target\release\dtr-recomp.exe
+if exist bin\dtr-recomp.exe set RECOMP=bin\dtr-recomp.exe
+if defined DTR_RECOMP set "RECOMP=%DTR_RECOMP%"
 set SDL=third_party\SDL2-2.32.10
 if not exist %ZIG% ( echo zig introuvable : %ZIG% & exit /b 1 )
 if not exist %SDL%\include\SDL.h ( echo SDL2 introuvable : %SDL% & exit /b 1 )
