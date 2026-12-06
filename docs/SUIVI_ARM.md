@@ -9,8 +9,20 @@ launcher devra reprendre va dans [LAUNCHER_A_ADAPTER.md](LAUNCHER_A_ADAPTER.md).
 **Étapes 1 à 4 sur 7 terminées** : rendu GLES, scripts, essai sous qemu, matrice de `release.yml`.
 **Prochaine : le run GitHub**, que l'utilisateur doit lancer à la main (voir « Questions en attente »).
 
-**Origine.** L'utilisateur a essayé la pré-release `v0.2.0-test.1` sur son **ClockworkPi** (aarch64, modèle
-exact inconnu). L'AppImage x86_64 y donne « Erreur de format pour exec ».
+**Origine.** L'utilisateur a essayé la pré-release `v0.2.0-test.1` sur son **ClockworkPi**. L'AppImage x86_64 y
+donne « Erreur de format pour exec ».
+
+**Machine de l'utilisateur** (relevé du 2026-12-06) :
+
+| Quoi | Valeur | Conséquence |
+|---|---|---|
+| Modèle | Raspberry Pi Compute Module 5 Lite Rev 1.0 | GPU V3D 7.1 : OpenGL 3.1 et GLES 3.1, donc le repli GLES servira |
+| Mémoire | 7,9 Gio (7,0 Gio disponibles) | le pack HD (949 Mo) tient en mémoire |
+| Architecture | `aarch64` | fichiers `aarch64` / `Linux-arm64` |
+| glibc | 2.36 (Debian 12, Raspberry Pi OS Bookworm) | `dtr-recomp` compilé sur Ubuntu 24.04 passe s'il demande au plus `GLIBC_2.34` (à confirmer dans le journal du run) |
+| Session | Wayland | SDL passe par EGL ; fenêtres d'erreur SDL par zenity |
+| SDL2 | `libSDL2-2.0.so.0.2600.5` (2.26.5) | suffit : le runtime n'appelle rien de plus récent que SDL 2.0.14 (voir Essais) |
+| OpenGL | `libGL.so.1` et `libGLESv2.so.2` présents | `build_zig.sh` trouve `libGL.so.1` ; aucune installation à proposer |
 
 **But.** Une AppImage et un `.tar.xz` pour Linux ARM64, qui compilent et lancent le jeu sur cette machine. Ensuite,
 avec l'accord de l'utilisateur, une pré-release `v0.2.0-test.2`.
@@ -47,6 +59,12 @@ fonctionne quite a installe des truc au besoin avec confirmation ».
 | Compatibilité : `build_zig.sh` | `b14a7ad` | refuse un système 32 bits sur noyau 64 bits |
 
 ## Décisions et raisons
+
+- **Pas de `dtr-recomp` en musl** (décision de l'utilisateur, 2026-12-06 : « laisse tomber note les
+  limitation dans le md debi 11 c vieux tampi »). Le traducteur reste compilé sur les machines Ubuntu 24.04 de
+  GitHub. Limite acceptée et documentée : il faut une glibc 2.34 ou plus. Ça couvre Debian 12, Raspberry Pi OS
+  Bookworm, Ubuntu 22.04, SteamOS 3, et les versions plus récentes. Debian 11, Raspberry Pi OS Bullseye et plus
+  ancien ne sont pas pris en charge.
 
 - **64 bits seulement** (décision de l'utilisateur, 2026-12-06, transmise par une autre session). Ses mots :
   « ok on reste en 64 Wi, Linux Steam Deck et Arm c deja + que bien pour un jeux dos ».
@@ -130,6 +148,14 @@ AppDir d'essai : l'AppImage x86_64 du premier run (vrai `dtr-recomp` Linux), ave
 | même chose, kdialog seul (KDE sans zenity) | SDL échoue, le jeu écrit la marque, `AppRun` appelle `kdialog --error` avec le message |
 | Windows | MSVC et zig compilent (`texts.h`, `host_sdl.c`) |
 
+### Fonctions SDL utilisées (2026-12-06)
+
+Méthode : on relève les appels `SDL_*` de `runtime/` (66 fonctions) et, pour chacune, le commentaire
+« available since SDL x.y.z » des en-têtes SDL 2.32.10. La plus récente est **`SDL_OpenURL` (2.0.14)**. Le seul
+`SDL_VERSION_ATLEAST(2, 24, 0)` porte sur des constantes de manettes, résolues à la compilation. Un binaire
+compilé avec les en-têtes SDL 2.30 tourne donc avec une SDL 2.0.14 ou plus récente, dont celle du ClockworkPi
+(2.26.5). À refaire si le runtime appelle une nouvelle fonction SDL.
+
 ## Reste à faire (dans l'ordre)
 
 1. ~~Rendu GLES, essai dans WSL~~ (fait).
@@ -151,16 +177,13 @@ AppDir d'essai : l'AppImage x86_64 du premier run (vrai `dtr-recomp` Linux), ave
 ### Risques à surveiller sur le ClockworkPi
 
 - **glibc de `dtr-recomp`.** Compilé sur Ubuntu 24.04 ARM, il demandera sans doute `GLIBC_2.34` ou plus,
-  comme sur x86. Une image plus ancienne (Debian 11, glibc 2.31, ancien Raspberry Pi OS) le refuserait. Le jeu,
-  lui, ne demande que `GLIBC_2.17`.
-  - **Remède proposé.** Compiler `dtr-recomp` en musl statique, pour x86_64 **et** aarch64, avec
-    `rustup target add <arch>-unknown-linux-musl` et `musl-tools` (apt) sur les machines de GitHub. Ça va dans
-    le sens de la consigne, mais c'est une nouvelle dépendance de CI : **en attente de l'accord de
-    l'utilisateur.**
-- **SDL2 du système.** Les en-têtes livrés sont ceux d'Ubuntu 24.04 (SDL 2.30). Si la SDL du ClockworkPi est
-  plus ancienne, une fonction récente appelée par le runtime manquerait au lancement (« undefined symbol »).
-- **`libGL.so.1`.** `build_zig.sh` l'exige pour lier. Sur un système GLES seul, sans GLVND, il manquerait. Il
-  faudrait alors charger les fonctions GL 1.x par `SDL_GL_GetProcAddress` et ne plus lier `-lGL`.
+  comme sur x86 : à lire dans le journal du run. Le ClockworkPi a 2.36 : il passe. **Limite acceptée** :
+  Debian 11 et plus ancien ne sont pas pris en charge, et musl est abandonné (voir Décisions). Le jeu, lui, ne
+  demande que `GLIBC_2.17`.
+- ~~SDL2 du système plus ancienne que les en-têtes~~ : vérifié, sans risque jusqu'à SDL 2.0.14 (voir Essais).
+- **`libGL.so.1`.** `build_zig.sh` l'exige pour lier. Le ClockworkPi l'a. Il pourrait manquer sur un système
+  GLES seul, sans GLVND ; `AppRun` propose alors d'installer `libgl1`. Autre voie : charger les fonctions
+  GL 1.x par `SDL_GL_GetProcAddress` et ne plus lier `-lGL`.
 - **Performances.** xBR, CRT et le pack HD (949 Mo) peuvent être lourds sur un GPU de Pi.
 
 ### Étapes 2 et 3 : scripts et essais sous qemu (WSL2, qemu-user 8.2.2, 2026-12-06)
@@ -200,13 +223,6 @@ vérification d'architecture. Le vrai `dtr-recomp` aarch64 viendra du run GitHub
 
 ## Questions en attente pour l'utilisateur
 
-- **musl pour `dtr-recomp`** (voir « Risques ») : accord pour `rustup target add …-unknown-linux-musl` et
-  `musl-tools` dans `release.yml` ?
-
-- **Modèle du ClockworkPi.** La sortie de `cat /proc/device-tree/model; free -h` donnerait le module (CM4, CM5,
-  A06…), donc le GPU et la mémoire.
-- **Système du ClockworkPi.** La sortie de `uname -m; ldd --version | head -1; echo $XDG_SESSION_TYPE;
-  ls /usr/lib/aarch64-linux-gnu/ | grep -E 'libSDL2-2|libGL.so|libGLESv2'` donnerait l'architecture, la glibc,
-  la session (X11 ou Wayland), et la présence de SDL2, libGL et GLES.
+- ~~Modèle et système du ClockworkPi~~ : reçus (voir « Machine de l'utilisateur »).
 - **Run GitHub.** L'utilisateur doit le lancer à la main : Actions → Release → *Run workflow* → `portable`.
   Il dépose ensuite les artefacts dans `build/ci`.
