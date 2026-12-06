@@ -31,7 +31,12 @@ Légende : `[x]` vérifié · `[ ]` à essayer · `[~]` vérifié en partie ou s
 - [x] `build_zig.bat` depuis le zip décompressé : 53 s la première fois (cache vide), 191 fichiers identiques.
 - [x] Le jeu reste en OpenGL 3.3 (NVIDIA) avec le repli GLES présent (2026-12-06).
 - [ ] La fenêtre de choix du dossier de `DoubleTroubleRecomp.bat` (jamais essayée automatiquement).
-- [ ] Un autre PC Windows, sans aucun outil de développement installé.
+- [x] Un autre PC Windows : la pré-release `v0.2.0-test.2` y marche (utilisateur, 2026-12-06). Pas précisé si ce PC
+      avait des outils de développement ou le runtime Visual C++ (voir la ligne suivante).
+- [ ] Un Windows **vraiment vierge**, sans le runtime Visual C++. `bin\dtr-recomp.exe` et le launcher (Rust, cible
+      MSVC) importent `VCRUNTIME140.dll`, que Windows n'a pas toujours. Relevé de leurs imports, 2026-12-06 ;
+      `tucker.exe` (zig, mingw) et `SDL2.dll` n'en dépendent pas. S'il manque, la correction est de compiler ces
+      deux programmes avec `-C target-feature=+crt-static`.
 - [x] Le launcher du zip **sans** Python ni MSVC : voir la section « Launcher » ci-dessous.
 - [ ] Version polonaise (PL) de bout en bout sous Windows avec zig.
 
@@ -62,7 +67,7 @@ launcher lancé avec un `APPDATA` temporaire.
 - [~] Contrôles d'`AppRun` : système 32 bits, mauvaise architecture, SDL2 ou libGL absents (proposition
       d'installation), erreur OpenGL. **Simulés** dans WSL avec de faux `getconf`, `zenity` et `kdialog`.
 - [ ] Un vrai bureau : double-clic sur l'AppImage, fenêtre zenity (GNOME) ou kdialog (KDE) pour le dossier,
-      barre de progression.
+      barre de progression. **Prévu par l'utilisateur sur un live USB** (2026-12-06).
 - [ ] Installation de SDL2 ou libGL proposée sur une vraie distribution, avec `pkexec` : Debian/Ubuntu (apt),
       Fedora (dnf), Arch (pacman), openSUSE (zypper).
 - [ ] Session Wayland native, sans XWayland.
@@ -86,7 +91,8 @@ launcher lancé avec un `APPDATA` temporaire.
       peu lent (utilisateur, 2026-12-06).
 - [~] AppImage aarch64 **de la CI** (commit `a143039`) : de bout en bout **sous qemu** dans WSL, avec les
       bibliothèques arm64 ; compilation en 74 s, OpenGL ES 3.2 (llvmpipe).
-- [ ] AppImage aarch64 de la CI (ou de la pré-release) sur le vrai ClockworkPi.
+- [x] AppImage aarch64 de la pré-release `v0.2.0-test.2` sur le vrai ClockworkPi : ça marche (utilisateur,
+      2026-12-06).
 - [ ] Pack HD (949 Mo) sur le CM5 : mémoire, fluidité.
 - [ ] Un Raspberry Pi 4 (V3D 4.2) ou un Pi 5.
 - [ ] Raspberry Pi OS Bullseye 64 bits (Debian 11).
@@ -101,5 +107,6 @@ launcher lancé avec un `APPDATA` temporaire.
       pré-release, « Latest » reste `v0.1.0`, les 5 fichiers (zip 96,7 Mo ; Linux-x64 53,4 Mo ; x86_64.AppImage
       54,8 Mo ; Linux-arm64 48,8 Mo ; aarch64.AppImage 51,6 Mo), notes de test complètes. Code identique au run
       `a143039` essayé (seuls la doc et les notes ont changé depuis).
-- [ ] AppImage aarch64 **publiée** sur le ClockworkPi.
+- [x] AppImage aarch64 **publiée** sur le ClockworkPi : ça marche (utilisateur, 2026-12-06).
+- [x] Zip Windows **publié** sur un autre PC Windows : ça marche (utilisateur, 2026-12-06).
 - [ ] Après fusion de `portable` dans `main` (pas encore décidée) : un tag sur `main` fabrique les mêmes fichiers.
