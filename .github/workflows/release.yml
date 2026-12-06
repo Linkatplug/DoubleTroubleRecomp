@@ -62,6 +62,15 @@ jobs:
         working-directory: recomp
         run: cargo build --release --locked
 
+      # runtime C statique (.cargo/config.toml) : aucun des deux ne doit demander VCRUNTIME140.dll au joueur
+      - name: Vérifier les dépendances (pas de runtime Visual C++)
+        shell: bash
+        run: |
+          for f in launcher/target/release/DoubleTroubleLauncher.exe recomp/target/release/dtr-recomp.exe; do
+            if grep -a -i -q 'vcruntime140' "$f"; then echo "$f dépend de VCRUNTIME140.dll" >&2; exit 1; fi
+            echo "$f : pas de VCRUNTIME140.dll"
+          done
+
       - name: Télécharger zig et SDL2
         shell: bash
         run: |

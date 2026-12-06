@@ -1,0 +1,5 @@
+# Runtime C lié en statique sous Windows : l'exécutable ne dépend plus de VCRUNTIME140.dll (runtime Visual C++),
+# absent de certains Windows, ni de l'UCRT (api-ms-win-crt-*) : tout le runtime C est dans l'exécutable.
+# Sans effet sur les cibles Linux (musl, déjà statique).
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]
