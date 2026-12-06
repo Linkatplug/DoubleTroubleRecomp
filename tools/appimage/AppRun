@@ -3,7 +3,10 @@
 # L'AppImage ne contient aucun fichier du jeu. À la première ouverture, elle demande le dossier TUCKER du CD,
 # puis traduit et compile le jeu chez le joueur : zig, dtr-recomp et les en-têtes SDL2 sont dedans, et seules
 # SDL2 et OpenGL viennent du système. Ensuite, elle lance le jeu compilé.
-#   DoubleTroubleRecomp.AppImage [--cd DOSSIER] [--recompiler] [options du jeu…]
+#   DoubleTroubleRecomp.AppImage [--sans-launcher] [--cd DOSSIER] [--recompiler] [options du jeu…]
+# Avec un écran, elle ouvre le launcher graphique (DoubleTroubleLauncher), qui fait la même chose avec une
+# interface : sauvegardes, réglages, mods, pack HD. --sans-launcher, --cd ou --recompiler gardent le mode direct
+# (demander le dossier, compiler, lancer), qui sert aussi si le launcher ne peut pas s'ouvrir.
 # Le même fichier est livré sous le nom DoubleTroubleRecomp.sh dans l'archive Linux (.tar.xz) : il marche aussi
 # depuis le dossier décompressé, qui a la même disposition que l'AppImage.
 # Données : ${XDG_DATA_HOME:-~/.local/share}/DoubleTroubleRecomp (jeu compilé, sauvegardes, journal) ;
@@ -40,12 +43,13 @@ erreur() {
 }
 
 # options de l'AppImage ; les autres vont au jeu
-cd_dir="" recompiler=0 n=$#
+cd_dir="" recompiler=0 sans_launcher=0 n=$#
 while [ $n -gt 0 ]; do
     a=$1; shift; n=$((n - 1))
     case $a in
         --cd) [ $n -gt 0 ] || erreur "--cd DOSSIER"; cd_dir=$1; shift; n=$((n - 1)) ;;
         --recompiler) recompiler=1 ;;
+        --sans-launcher) sans_launcher=1 ;;
         *) set -- "$@" "$a" ;;
     esac
 done
@@ -136,6 +140,35 @@ Command: $cmd")" ||
     absent=$(manque)
     [ -z "$absent" ] || erreur "$(t "L'installation n'a pas abouti, il manque encore : $absent. Journal : $journal_inst" \
                                     "The installation did not succeed, still missing: $absent. Log: $journal_inst")"
+fi
+
+# --- launcher graphique : avec un écran, sauf --sans-launcher, --cd ou --recompiler ---
+# Il travaille dans $donnees, comme le mode direct : le projet y est préparé (runtime, build_zig.sh,
+# tools/hd_export.py) ; zig, dtr-recomp et les en-têtes SDL2 restent dans le paquet (DTR_ZIG, DTR_RECOMP).
+# Sauvegardes, jeu compilé et mods sont donc les mêmes avec ou sans launcher. S'il ne peut pas s'ouvrir (pas
+# d'OpenGL pour sa fenêtre…), on continue sans lui.
+launcher=$ici/DoubleTroubleLauncher
+if [ -x "$launcher" ] && [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && [ $sans_launcher = 0 ] && [ -z "$cd_dir" ] && [ $recompiler = 0 ]; then
+    if [ ! -d "$donnees/runtime" ] || [ "$(cat "$donnees/VERSION" 2>/dev/null)" != "$(cat "$ici/VERSION")" ]; then
+        rm -rf "$donnees/runtime"
+        cp -r "$ici/runtime" "$donnees/"
+        cp "$ici/build_zig.sh" "$ici/VERSION" "$donnees/"
+    fi
+    mkdir -p "$donnees/third_party" "$donnees/tools"
+    ln -sfn "$ici/third_party/SDL2-linux" "$donnees/third_party/SDL2-linux"
+    [ ! -f "$ici/tools/hd_export.py" ] || cp "$ici/tools/hd_export.py" "$donnees/tools/"
+    # premier lancement du launcher : le dossier du jeu choisi en mode direct
+    conf=${XDG_CONFIG_HOME:-$HOME/.config}/DoubleTroubleRecomp
+    if [ ! -f "$conf/launcher.ini" ] && [ -f "$donnees/cd.txt" ]; then
+        mkdir -p "$conf"
+        printf 'game_path=%s\n' "$(cat "$donnees/cd.txt")" > "$conf/launcher.ini"
+    fi
+    cd "$donnees"
+    code=0
+    DTR_ROOT=$donnees DTR_ZIG=$ici/third_party/zig-linux/zig DTR_RECOMP=$recomp "$launcher" 2> "$donnees/launcher.log" || code=$?
+    [ $code != 0 ] || exit 0
+    message "$(t "Le launcher n'a pas pu s'ouvrir (journal : $donnees/launcher.log). Le jeu se lance sans lui." \
+                 "The launcher could not open (log: $donnees/launcher.log). The game starts without it.")"
 fi
 
 jeu_reconnu() { [ -n "$1" ] && [ -d "$1" ] && "$recomp" --version-jeu "$1" >/dev/null 2>&1; }

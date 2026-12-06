@@ -2,18 +2,20 @@
 # Fabrique l'AppImage Linux x86_64 ou aarch64 (celle de ZIG) : AppRun (tools/appimage), runtime/ et build_zig.sh, zig allégé, en-têtes SDL2
 # et dtr-recomp. Aucun fichier du jeu : l'AppImage compile le jeu chez le joueur, à partir de son CD.
 #
-#   sh tools/paquet_appimage.sh SORTIE NOM ZIG SDL RECOMP APPIMAGETOOL [RUNTIME]
+#   sh tools/paquet_appimage.sh SORTIE NOM ZIG SDL RECOMP APPIMAGETOOL [RUNTIME] [LAUNCHER]
 #
 #   ZIG, SDL, RECOMP : comme pour tools/paquet_release.sh linux
 #   APPIMAGETOOL     : appimagetool de la machine qui fabrique (lancé avec APPIMAGE_EXTRACT_AND_RUN=1 : pas
 #                      besoin de FUSE) ou « aucun » pour seulement préparer SORTIE/NOM.AppDir (essai de AppRun)
 #   RUNTIME          : runtime-x86_64 ou runtime-aarch64 de AppImage/type2-runtime, de l'architecture visée ;
-#                      sans lui, appimagetool le télécharge
+#                      sans lui, appimagetool le télécharge ; « "" » pour le laisser vide et donner LAUNCHER
+#   LAUNCHER         : DoubleTroubleLauncher de la même architecture (facultatif) ; AppRun l'ouvre s'il y a un
+#                      écran
 # L'architecture visée est celle de ZIG ; RECOMP doit être la même.
 # Résultat : SORTIE/NOM.AppImage. Voir docs/PORTABLE.md (AppImage).
 set -eu
 [ $# -ge 6 ] || { sed -n '5p' "$0" >&2; exit 2; }
-out=$1 nom=$2 zig=$3 sdl=$4 recomp=$5 outil=$6 runtime=${7:-}
+out=$1 nom=$2 zig=$3 sdl=$4 recomp=$5 outil=$6 runtime=${7:-} launcher=${8:-}
 ici=$(pwd)
 cd "$(dirname "$0")/.."
 depot=$(pwd)
@@ -36,6 +38,7 @@ arch=$(arch_elf "$zig/zig")
 [ "$arch" != inconnue ] || err "architecture de $zig/zig non reconnue (x86_64 ou aarch64)"
 [ "$(arch_elf "$recomp")" = "$arch" ] || err "$recomp n'est pas un exécutable Linux $arch, comme zig"
 [ -z "$runtime" ] || [ "$(arch_elf "$runtime")" = "$arch" ] || err "$runtime n'est pas un runtime AppImage $arch"
+[ -z "$launcher" ] || [ "$(arch_elf "$launcher")" = "$arch" ] || err "$launcher n'est pas un exécutable Linux $arch"
 echo "architecture : $arch"
 
 mkdir -p "$out"
@@ -43,8 +46,9 @@ out=$(cd "$out" && pwd)
 d=$out/$nom.AppDir
 rm -rf "$d"
 mkdir -p "$d/bin" "$d/third_party/SDL2-linux"
-# seulement ce qu'il faut pour compiler : runtime/ et build_zig.sh (le reste du dépôt est dans l'archive .tar.xz)
-git -C "$depot" archive --format=tar HEAD runtime build_zig.sh LICENSE | tar -x -C "$d"
+# seulement ce qu'il faut pour compiler : runtime/ et build_zig.sh, et tools/hd_export.py pour le pack HD du
+# launcher (le reste du dépôt est dans l'archive .tar.xz)
+git -C "$depot" archive --format=tar HEAD runtime build_zig.sh tools/hd_export.py LICENSE | tar -x -C "$d"
 git -C "$depot" describe --tags --always > "$d/VERSION"
 cp "$depot/tools/appimage/AppRun" "$d/AppRun"
 cp "$depot/tools/appimage/doubletroublerecomp.desktop" "$d/"
@@ -55,6 +59,7 @@ sh "$depot/tools/alleger_zig.sh" "$d/third_party/zig-linux" "linux-$arch"
 cp -r "$sdl/include" "$d/third_party/SDL2-linux/"
 for f in copyright LICENSE.txt; do [ -f "$sdl/$f" ] && cp "$sdl/$f" "$d/third_party/SDL2-linux/"; done
 cp "$recomp" "$d/bin/dtr-recomp"
+[ -z "$launcher" ] || { cp "$launcher" "$d/DoubleTroubleLauncher"; chmod +x "$d/DoubleTroubleLauncher"; }
 chmod +x "$d/AppRun" "$d/bin/dtr-recomp" "$d/third_party/zig-linux/zig" "$d/build_zig.sh"
 
 if [ "$outil" = aucun ]; then

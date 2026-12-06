@@ -193,10 +193,20 @@ pub fn find_upscayl() -> Option<PathBuf> {
     if let Some(v) = std::env::var_os("LOCALAPPDATA") {
         bases.push(PathBuf::from(v).join("Programs"));
     }
-    bases
+    let found = bases
         .into_iter()
         .map(|b| b.join("Upscayl").join("resources").join("bin").join("upscayl-bin.exe"))
-        .find(|p| p.is_file())
+        .find(|p| p.is_file());
+    if found.is_some() || cfg!(windows) {
+        return found;
+    }
+    // Linux : paquet .deb (/opt/Upscayl), sinon upscayl-bin dans le PATH (comme tools/hd_export.py)
+    let opt = PathBuf::from("/opt/Upscayl/resources/bin/upscayl-bin");
+    if opt.is_file() {
+        return Some(opt);
+    }
+    std::env::var_os("PATH")
+        .and_then(|p| std::env::split_paths(&p).map(|d| d.join("upscayl-bin")).find(|f| f.is_file()))
 }
 
 /// modèles disponibles (fichiers .param du dossier models d'Upscayl)

@@ -4,14 +4,14 @@
 # le joueur, à partir de son CD.
 #
 #   sh tools/paquet_release.sh windows SORTIE NOM ZIG SDL RECOMP [LAUNCHER]
-#   sh tools/paquet_release.sh linux   SORTIE NOM ZIG SDL RECOMP
+#   sh tools/paquet_release.sh linux   SORTIE NOM ZIG SDL RECOMP [LAUNCHER]
 #
 #   ZIG      zig 0.14.1 décompressé pour le système visé (copié puis allégé : l'original n'est pas touché) ;
 #            sous Linux, l'architecture (x86_64 ou aarch64) est celle de ce zig, et RECOMP doit être la même
 #   SDL      windows : le dossier SDL2-2.32.10 (archive SDL2-devel-2.32.10-VC.zip)
 #            linux   : un dossier qui contient include/SDL2 (en-têtes de libsdl2-dev avec _real_SDL_config.h)
 #   RECOMP   dtr-recomp compilé pour le système visé (cargo build --release dans recomp/)
-#   LAUNCHER DoubleTroubleLauncher.exe (facultatif)
+#   LAUNCHER DoubleTroubleLauncher(.exe) du système visé (facultatif) ; sous Linux, de la même architecture
 # Résultat : SORTIE/NOM.zip (windows) ou SORTIE/NOM.tar.xz (linux), avec un dossier racine DoubleTroubleRecomp/.
 # Voir docs/PORTABLE.md (Release).
 set -eu
@@ -83,8 +83,14 @@ else
     cp -r "$sdl/include" "$racine/third_party/SDL2-linux/"
     for f in copyright LICENSE.txt; do [ -f "$sdl/$f" ] && cp "$sdl/$f" "$racine/third_party/SDL2-linux/"; done
     cp "$recomp" "$racine/bin/dtr-recomp"
-    # même lanceur que l'AppImage : demande le CD, compile dans ~/.local/share/DoubleTroubleRecomp, lance
+    # même lanceur que l'AppImage : ouvre le launcher (ou demande le CD, compile dans
+    # ~/.local/share/DoubleTroubleRecomp et lance)
     cp "$depot/tools/appimage/AppRun" "$racine/DoubleTroubleRecomp.sh"
+    if [ -n "$launcher" ]; then
+        [ "$(arch_elf "$launcher")" = "$arch" ] || err "$launcher n'est pas un exécutable Linux $arch"
+        cp "$launcher" "$racine/DoubleTroubleLauncher"
+        chmod +x "$racine/DoubleTroubleLauncher"
+    fi
     chmod +x "$racine/bin/dtr-recomp" "$racine/third_party/zig-linux/zig" "$racine/build_zig.sh" "$racine/DoubleTroubleRecomp.sh"
     rm -f "$out/$nom.tar.xz"
     (cd "$etage" && tar -c DoubleTroubleRecomp | xz -6 -T0 > "../$nom.tar.xz")
