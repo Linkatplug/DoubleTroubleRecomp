@@ -141,8 +141,8 @@ launcher lancé avec un `APPDATA` temporaire.
 
 ## Sprites HD : défauts d'affichage (branche `sprites-hd`)
 
-Pack d'essai : `mods\hd_upscayl_high-fidelity-4x\` (ou un pack fait à la main), **Personnages et objets HD** coché
-dans F12.
+Pack d'essai : un pack qui a `hd\SHEETS` (Bud, objets, icônes), par exemple `mods\hd_chaiNNer_VolArt-4x\` ;
+`mods\hd_upscayl_high-fidelity-4x\` n'a que `hd\SPRITES`. **Personnages et objets HD** coché dans F12.
 
 - [~] Bud tourné vers la gauche (marche, arrêt, quand il parle) : en HD, sans Bud basse résolution ni fantôme HD
       tourné à droite. Simulation (2026-12-06, partie 01, chambre, Bud envoyé à gauche) : les pixels HD retournés
