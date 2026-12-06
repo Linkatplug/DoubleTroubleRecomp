@@ -252,7 +252,7 @@ Die Anzeigeoptionen gelten nur für die Sitzung; dauerhafte Einstellungen stehen
 
 | Taste | Wirkung |
 |---|---|
-| **F12** | Einstellungsmenü mit drei Registerkarten: **Ton** (Gesamtlautstärke, Musik, Stimmen, Geräusche), **Anzeige** (Vollbild, Fenstergröße, Filter, 4:3, unscharfe Ränder auf Breitbildschirmen, Synchronisation, klickbare Bereiche, HD-Paket: Hintergründe, Figuren und Objekte, Aktionsleiste), **Spiel** (Dialoge per Klick überspringen, Gehtempo von Bud, Untertitel, automatisches Speichern, **Spiel speichern**, gespeicherte Spiele). Unten: **Fortsetzen**, **Fehler melden**, **Spiel beenden** |
+| **F12** | Einstellungsmenü in der Sprache der Spielversion, mit drei Registerkarten: **Ton** (Gesamtlautstärke, Musik, Stimmen, Geräusche), **Anzeige** (Vollbild, Fenstergröße, Filter, 4:3, unscharfe Ränder auf Breitbildschirmen, Synchronisation, Klickzonen, HD-Paket: Hintergründe, Figuren und Objekte, Aktionsleiste), **Spiel** (Dialoge per Klick überspringen, Laufgeschwindigkeit, Untertitel, automatisch speichern, **Spiel speichern**, gespeicherte Spiele). Unten: **Weiter**, **Fehler melden**, **Spiel beenden** |
 | Im F12-Menü | **Tab** / **Umschalt+Tab** oder **Bild↑** / **Bild↓**: Registerkarte; **Pfeiltasten**: wählen und einstellen; **Eingabe** oder **Leertaste**: bestätigen; **Esc**: zurück zum Spiel |
 | **Esc** | schließt das F12-Menü (sonst die Taste des Originalspiels) |
 | **F11** oder **Alt+Eingabe** | Vollbild / Fenster |
@@ -420,11 +420,11 @@ Sie können dort außerdem:
 **Automatische Speicherung**: Das Spiel speichert außerdem selbst beim Verlassen jedes Orts, in
 `SAVEGM.99`, getrennt von Ihren Spielständen (es ersetzt sie nie). Sie erscheint oben in der Karte,
 gelb umrandet, mit ihrer Schaltfläche **Spielen**. **Mein Spiel fortsetzen** wählt sie, wenn sie
-neuer ist als Ihr letzter Spielstand. Ein Kästchen auf der Karte (oder F12, Reiter Jeu) schaltet sie
+neuer ist als Ihr letzter Spielstand. Ein Kästchen auf der Karte (oder F12, Reiter Spiel) schaltet sie
 ab. Der Platz `SAVEGM.98` wird von der Schaltfläche **Nachspielen** der Fehlerberichte genutzt.
 
-**Spielstände aus dem F12-Menü**: Im Spiel legt F12, Reiter Jeu, **Sauvegarder la partie** (Spiel
-speichern) jedes Mal einen neuen Spielstand an, ohne Begrenzung und ohne etwas zu überschreiben,
+**Spielstände aus dem F12-Menü**: Im Spiel legt F12, Reiter Spiel, **Spiel speichern**
+jedes Mal einen neuen Spielstand an, ohne Begrenzung und ohne etwas zu überschreiben,
 zusammen mit einem Bild des Spiels in diesem Moment. Die Karte **Spielstände aus dem F12-Menü** des
 Launchers listet sie auf (neueste zuerst), mit diesem Bild, dem Ort und dem Datum: **Spielen** startet
 das Spiel damit, **Löschen** verschiebt die Datei nach einer Bestätigung in den Papierkorb. Sie
@@ -489,8 +489,8 @@ Roadmap (auf Englisch): [ROADMAP.en.md](ROADMAP.en.md).
 | **Bild zu klein / zu groß** | Fensterauflösung im Launcher oder mit F12, oder Vollbild (F11). |
 | **Seltsame Einstellungen** | Löschen Sie `%APPDATA%\DoubleTroubleRecomp\settings.ini`: Das Spiel startet wieder mit den Standardwerten. |
 
-Ein Problem melden: im Spiel **F12 → Signaler un bug** (Fehler melden). Wählen Sie die Art des
-Fehlers, fügen Sie bei Bedarf einen Kommentar hinzu, dann **Écrire le rapport** (Bericht schreiben).
+Ein Problem melden: im Spiel **F12 → Fehler melden**. Wählen Sie die Art des
+Fehlers, fügen Sie bei Bedarf einen Kommentar hinzu, dann **Bericht schreiben**.
 Das Spiel legt einen Ordner mit einem Bildschirmfoto, dem Spielzustand in diesem Moment und Ihren
 Einstellungen an (nichts wird gesendet). Bei einem Absturz schreibt es selbst einen Bericht (Kästchen
 **Rapport automatique si le jeu plante**).

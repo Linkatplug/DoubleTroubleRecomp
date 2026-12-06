@@ -247,7 +247,7 @@ Las opciones de pantalla solo valen para la sesión; los ajustes permanentes est
 
 | Tecla | Efecto |
 |---|---|
-| **F12** | menú de ajustes, en tres pestañas: **Sonido** (volumen general, música, voces, efectos), **Imagen** (pantalla completa, tamaño de la ventana, filtro, 4:3, bordes difuminados en pantallas anchas, sincronización, zonas clicables, pack HD: fondos, personajes y objetos, barra de acciones), **Juego** (saltar diálogos con un clic, velocidad de Bud al andar, subtítulos, guardado automático, **Guardar la partida**, partidas guardadas). Abajo: **Reanudar**, **Informar de un error**, **Salir del juego** |
+| **F12** | menú de ajustes, en el idioma de la versión del juego, en tres pestañas: **Sonido** (volumen general, música, voces, efectos), **Pantalla** (pantalla completa, tamaño de la ventana, filtro, 4:3, bordes difuminados en pantallas anchas, sincronización, zonas clicables, pack HD: fondos, personajes y objetos, barra de acciones), **Juego** (saltar diálogos con un clic, velocidad al andar de Bud, subtítulos, guardado automático, **Guardar la partida**, partidas guardadas). Abajo: **Continuar**, **Reportar fallo**, **Salir del juego** |
 | En el menú F12 | **Tab** / **Mayús+Tab** o **RePág** / **AvPág**: pestaña; **flechas**: elegir y ajustar; **Intro** o **Espacio**: confirmar; **Esc**: volver a la partida |
 | **Esc** | cierra el menú F12 (si no, la tecla del juego original) |
 | **F11** o **Alt+Intro** | pantalla completa / ventana |
@@ -409,11 +409,11 @@ También permite:
 **Guardado automático**: el juego también guarda por sí solo al salir de cada lugar, en `SAVEGM.99`,
 aparte de tus partidas (nunca las sustituye). Aparece arriba de la tarjeta, enmarcado en amarillo,
 con su botón **Jugar**. **Continuar mi partida** lo elige cuando es más reciente que tu última
-partida. Una casilla de la tarjeta (o F12, pestaña Jeu) lo desactiva. La ranura `SAVEGM.98` la usa el
+partida. Una casilla de la tarjeta (o F12, pestaña Juego) lo desactiva. La ranura `SAVEGM.98` la usa el
 botón **Volver a jugar** de los informes de errores.
 
-**Partidas del menú F12**: en el juego, F12, pestaña Jeu, **Sauvegarder la partie** (guardar la
-partida) crea una partida nueva cada vez, sin límite y sin sobrescribir nada, junto con una imagen
+**Partidas del menú F12**: en el juego, F12, pestaña Juego, **Guardar la partida**
+crea una partida nueva cada vez, sin límite y sin sobrescribir nada, junto con una imagen
 del juego en ese momento. La tarjeta **Partidas del menú F12** del launcher las enumera (las más
 recientes primero) con esa imagen, el lugar y la fecha: **Jugar** lanza el juego en ella,
 **Eliminar** mueve el archivo a la papelera tras una confirmación. Se guardan en
@@ -476,8 +476,8 @@ Hoja de ruta (en inglés): [ROADMAP.en.md](ROADMAP.en.md).
 | **Imagen demasiado pequeña / grande** | Resolución de la ventana en el launcher o en F12, o pantalla completa (F11). |
 | **Ajustes raros** | Elimina `%APPDATA%\DoubleTroubleRecomp\settings.ini`: el juego vuelve a los valores por defecto. |
 
-Para informar de un problema: en el juego, **F12 → Signaler un bug** (informar de un error). Elige el
-tipo de error, añade un comentario si quieres y luego **Écrire le rapport** (escribir el informe). El
+Para informar de un problema: en el juego, **F12 → Reportar fallo**. Elige el
+tipo de error, añade un comentario si quieres y luego **Guardar informe**. El
 juego crea una carpeta con una captura de pantalla, el estado del juego en ese momento y tus ajustes
 (no se envía nada). Si se cuelga, escribe un informe por sí solo (casilla **Rapport automatique si le
 jeu plante**).

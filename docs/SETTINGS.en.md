@@ -84,8 +84,8 @@ crash_report=1
 | `hd_decors` | `0` / `1` | `1` | The pack's HD backgrounds |
 | `hd_sprites` | `0` / `1` | `1` | The pack's HD characters, objects and cursor (sprites) |
 | `hd_panel` | `0` / `1` | `1` | The game's action bar and options panel in HD (the pack's `PANEL1`, `PANEL2`) |
-| `wide_fill` | `0` / `1` | `1` | Wide screen: the edges around the picture are filled with the game picture, blurred and darkened, instead of black bars (F12 menu: « Bords flous (écran large) ») |
-| `hotspots` | `0` / `1` | `1` | Holding Space shows the room's clickable areas: exits in cyan, objects in green, characters in pink, other areas in yellow (F12 menu: « Zones cliquables (Espace) »). The game doesn't use Space: at `0`, the key is passed to it again |
+| `wide_fill` | `0` / `1` | `1` | Wide screen: the edges around the picture are filled with the game picture, blurred and darkened, instead of black bars (F12 menu: "Blurred edges (widescreen)") |
+| `hotspots` | `0` / `1` | `1` | Holding Space shows the room's clickable areas: exits in cyan, objects in green, characters in pink, other areas in yellow (F12 menu: "Clickable areas (Space)"). The game doesn't use Space: at `0`, the key is passed to it again |
 
 Filters:
 
@@ -126,21 +126,21 @@ fade. The mod format is described in [MODS.en.md](MODS.en.md).
 
 | Key | Values | Default | Effect |
 |---|---|---|---|
-| `autosave` | `0` / `1` | `1` | Automatic save at each change of location, just before leaving the room (F12 menu, Jeu tab: « Sauvegarde automatique »; launcher: **Saved games** card) |
-| `skip_speech` | `0` / `1` | `0` | A left click during a line skips it: the voice is cut and the speech bubble disappears. That click isn't passed on to the game, so it starts no action. In the original game, a click during a line does nothing (F12 menu, Jeu tab: « Passer les dialogues au clic »; launcher: **Game**) |
-| `walk_speed` | `normal`, `fast`, `faster` | `normal` | Bud's walking speed: normal, × 1.5 or × 2. It only applies to moves the player asks for, not to cutscenes. While Bud walks, the whole game logic runs faster; music and voices don't change (F12 menu, Jeu tab: « Vitesse de marche de Bud »; launcher: **Game**) |
+| `autosave` | `0` / `1` | `1` | Automatic save at each change of location, just before leaving the room (F12 menu, Game tab: "Autosave"; launcher: **Saved games** card) |
+| `skip_speech` | `0` / `1` | `0` | A left click during a line skips it: the voice is cut and the speech bubble disappears. That click isn't passed on to the game, so it starts no action. In the original game, a click during a line does nothing (F12 menu, Game tab: "Click to skip dialogue"; launcher: **Game**) |
+| `walk_speed` | `normal`, `fast`, `faster` | `normal` | Bud's walking speed: normal, × 1.5 or × 2. It only applies to moves the player asks for, not to cutscenes. While Bud walks, the whole game logic runs faster; music and voices don't change (F12 menu, Game tab: "Bud's walking speed"; launcher: **Game**) |
 
-The automatic save goes to `SAVEGM.99`, in the saves folder, and to `partiesuto.sav` with a thumbnail (see « Saved games » below). It uses the game's format and goes through a temporary file, so a crash can't leave it half written. It isn't counted in `NOFILES.DTA`: the game's Load panel doesn't show it, and it replaces none of the player's games. To load it:
+The automatic save goes to `SAVEGM.99`, in the saves folder, and to `parties\auto.sav` with a thumbnail (see "Saved games" below). It uses the game's format and goes through a temporary file, so a crash can't leave it half written. It isn't counted in `NOFILES.DTA`: the game's Load panel doesn't show it, and it replaces none of the player's games. To load it:
 
-- during play: F12 menu, Jeu tab, « Parties sauvegardées ». It comes first in the list;
+- during play: F12 menu, Game tab, "Saved games". It comes first in the list;
 - at startup: `--charger 99` (the launcher's **Play** button on the automatic save, or **Resume my game** when it is the most recent).
 
 ## Saved games
 
 The original game keeps its saves in `SAVEGM.01` to `SAVEGM.NN`, through its options panel. Those saves stay where they are and nothing changes for them. The F12 menu adds its own saves, as many as you like, each with a thumbnail:
 
-- **Sauvegarder la partie** (Jeu tab) writes a new save each time; nothing is overwritten. It isn't possible during a cutscene or a line of dialogue, nor before the game has started;
-- **Parties sauvegardées** opens the list: the automatic save first, then the newest. Each box shows the game picture at the time of the save, the date and the location. **Charger** resumes the chosen game (Enter does the same): the game leaves the current location as if through an exit. **Supprimer** (or Backspace) asks for confirmation, then deletes the file. The automatic save can't be deleted from here.
+- **Save the game** (Game tab) writes a new save each time; nothing is overwritten. It isn't possible during a cutscene or a line of dialogue, nor before the game has started;
+- **Saved games** opens the list: the automatic save first, then the newest. Each box shows the game picture at the time of the save, the date and the location. **Load** resumes the chosen game (Enter does the same): the game leaves the current location as if through an exit. **Supprimer** (or Backspace) asks for confirmation, then deletes the file. The automatic save can't be deleted from here.
 
 The launcher lists the same saves in its **F12 menu saves** card (**Play**, **Delete** to the bin).
 
@@ -171,11 +171,11 @@ The picture is the last clearly visible view of the game, not one taken during a
 
 | Key | Values | Default | Effect |
 |---|---|---|---|
-| `crash_report` | `0` / `1` | `1` | Bug report written by itself if the game crashes (see "Bug reports" below). F12 menu: « Signaler un bug », then « Rapport automatique si le jeu plante ». In the launcher: **Bug reports** card |
+| `crash_report` | `0` / `1` | `1` | Bug report written by itself if the game crashes (see "Bug reports" below). F12 menu: "Report a bug", then "Automatic report if the game crashes". In the launcher: **Bug reports** card |
 
 ## Bug reports
 
-The F12 menu's **Signaler un bug** (Report a bug) button opens a page to pick the kind of bug:
+The F12 menu's **Report a bug** button opens a page to pick the kind of bug:
 
 - original graphics;
 - HD graphics;
@@ -186,7 +186,7 @@ The F12 menu's **Signaler un bug** (Report a bug) button opens a page to pick th
 - crash;
 - other.
 
-A comment can be added. **Écrire le rapport** (Write the report) creates a folder
+A comment can be added. **Write report** creates a folder
 `rapports\YYYY-MM-DD_HHMMSS` next to `settings.ini` (on Windows: `%APPDATA%\DoubleTroubleRecomp\rapports`).
 **Ouvrir le dossier** then shows it. Nothing is sent: to report the bug, attach the folder, or a zip of it,
 to your message. The launcher's **Bug reports** card lists the latest reports and can zip them, open them,

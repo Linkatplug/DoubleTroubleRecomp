@@ -247,7 +247,7 @@ Opcje obrazu obowiązują tylko w danej sesji; trwałe ustawienia są w `setting
 
 | Klawisz | Działanie |
 |---|---|
-| **F12** | menu ustawień w trzech kartach: **Dźwięk** (głośność ogólna, muzyka, głosy, efekty), **Obraz** (pełny ekran, rozmiar okna, filtr, 4:3, rozmyte krawędzie na szerokich ekranach, synchronizacja, obszary klikalne, pakiet HD: tła, postacie i przedmioty, pasek akcji), **Gra** (pomijanie dialogów kliknięciem, szybkość chodu Buda, napisy, autozapis, **Zapisz grę**, zapisane gry). Na dole: **Wznów**, **Zgłoś błąd**, **Wyjdź z gry** |
+| **F12** | menu ustawień w języku wersji gry, w trzech kartach: **Dźwięk** (głośność ogólna, muzyka, głosy, efekty), **Obraz** (pełny ekran, rozmiar okna, filtr, 4:3, rozmyte krawędzie na szerokich ekranach, synchronizacja, strefy klikalne, pakiet HD: tła, postacie i przedmioty, pasek akcji), **Gra** (pomijanie dialogów kliknięciem, szybkość chodu Buda, napisy, autozapis, **Zapisz grę**, zapisane gry). Na dole: **Wznów**, **Zgłoś błąd**, **Wyjdź z gry** |
 | W menu F12 | **Tab** / **Shift+Tab** lub **Page Up** / **Page Down**: karta; **strzałki**: wybór i regulacja; **Enter** lub **Spacja**: zatwierdzenie; **Esc**: powrót do gry |
 | **Esc** | zamyka menu F12 (w przeciwnym razie klawisz oryginalnej gry) |
 | **F11** lub **Alt+Enter** | pełny ekran / okno |
@@ -405,10 +405,10 @@ Pozwala też:
 **Automatyczny zapis**: gra zapisuje też sama przy opuszczaniu każdego miejsca, w `SAVEGM.99`,
 osobno od twoich zapisów (nigdy ich nie zastępuje). Pojawia się na górze karty, w żółtej ramce,
 z własnym przyciskiem **Graj**. **Wznów moją grę** wybiera go, gdy jest nowszy niż twój ostatni
-zapis. Pole na karcie (lub F12, zakładka Jeu) go wyłącza. Miejsce `SAVEGM.98` jest używane przez
+zapis. Pole na karcie (lub F12, karta Gra) go wyłącza. Miejsce `SAVEGM.98` jest używane przez
 przycisk **Zagraj ponownie** w raportach błędów.
 
-**Zapisy z menu F12**: w grze F12, zakładka Jeu, **Sauvegarder la partie** (zapisz grę) tworzy za
+**Zapisy z menu F12**: w grze F12, karta Gra, **Zapisz grę** tworzy za
 każdym razem nowy zapis, bez limitu i bez nadpisywania czegokolwiek, razem z obrazem gry w tej
 chwili. Karta **Zapisy z menu F12** w launcherze pokazuje je (najnowsze na górze) z tym obrazem,
 miejscem i datą: **Graj** uruchamia od niego grę, **Usuń** przenosi plik do kosza po potwierdzeniu.
@@ -472,8 +472,8 @@ Mapa drogowa (po angielsku): [ROADMAP.en.md](ROADMAP.en.md).
 | **Obraz za mały / za duży** | Rozdzielczość okna w launcherze lub w F12 albo pełny ekran (F11). |
 | **Dziwne ustawienia** | Usuń `%APPDATA%\DoubleTroubleRecomp\settings.ini`: gra wróci do ustawień domyślnych. |
 
-Aby zgłosić problem: w grze **F12 → Signaler un bug** (zgłoś błąd). Wybierz rodzaj błędu, dodaj
-komentarz, jeśli chcesz, potem **Écrire le rapport** (napisz raport). Gra tworzy folder ze zrzutem
+Aby zgłosić problem: w grze **F12 → Zgłoś błąd**. Wybierz rodzaj błędu, dodaj
+komentarz, jeśli chcesz, potem **Zapisz raport**. Gra tworzy folder ze zrzutem
 ekranu, stanem gry w tej chwili i twoimi ustawieniami (nic nie jest wysyłane). Gdy gra się zawiesi,
 sama pisze raport (pole **Rapport automatique si le jeu plante**).
 

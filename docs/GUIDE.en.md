@@ -239,7 +239,7 @@ Display options only apply to the session; lasting settings live in `settings.in
 
 | Key | Effect |
 |---|---|
-| **F12** | settings menu, in three tabs: **Sound** (master volume, music, voices, effects), **Display** (full screen, window size, filter, 4:3, blurred edges on wide screens, sync, clickable areas, HD pack: backgrounds, characters and objects, action bar), **Game** (skip dialogue with a click, Bud's walking speed, subtitles, automatic save, **Save the game**, saved games). At the bottom: **Resume**, **Report a bug**, **Quit the game** |
+| **F12** | settings menu, in the language of the game version, in three tabs: **Sound** (master volume, music, voices, effects), **Display** (full screen, window size, filter, 4:3, blurred edges on wide screens, sync, clickable areas, HD pack: backgrounds, characters and objects, action bar), **Game** (click to skip dialogue, Bud's walking speed, subtitles, autosave, **Save the game**, saved games). At the bottom: **Resume**, **Report a bug**, **Quit game** |
 | In the F12 menu | **Tab** / **Shift+Tab** or **Page Up** / **Page Down**: tab; **arrows**: choose and adjust; **Enter** or **Space**: confirm; **Esc**: back to the game |
 | **Esc** | closes the F12 menu (otherwise, the original game's key) |
 | **F11** or **Alt+Enter** | full screen / window |
@@ -395,7 +395,7 @@ from your games (it never replaces them). It shows at the top of the card, frame
 **Play** button. **Resume my game** picks it when it is more recent than your last game. A box on the
 card (or F12, Game tab) turns it off. Slot `SAVEGM.98` is used by the bug reports' **Replay** button.
 
-**F12 menu saves**: in game, F12, Jeu tab, **Sauvegarder la partie** makes a new save each time,
+**F12 menu saves**: in game, F12, Game tab, **Save the game** makes a new save each time,
 with no limit and without overwriting anything, along with a picture of the game at that moment.
 The launcher's **F12 menu saves** card lists them (newest first) with that picture, the location and
 the date: **Play** starts the game on it, **Delete** moves the file to the bin after a confirmation.
@@ -456,7 +456,7 @@ Roadmap: [ROADMAP.en.md](ROADMAP.en.md).
 | **Picture too small / too big** | Window resolution in the launcher or F12, or full screen (F11). |
 | **Odd settings** | Delete `%APPDATA%\DoubleTroubleRecomp\settings.ini`: the game starts again from the defaults. |
 
-To report a problem: in game, **F12 → Signaler un bug** (Report a bug). Pick the kind of bug, add a
+To report a problem: in game, **F12 → Report a bug**. Pick the kind of bug, add a
 comment if you like, then **Écrire le rapport** (Write the report). The game creates a folder with a
 screenshot, the game state at that moment and your settings (nothing is sent). If it crashes, it
 writes a report by itself (**Rapport automatique si le jeu plante** box).
