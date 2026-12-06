@@ -136,7 +136,8 @@ Sprites (characters, objects, cursor) are drawn by the game from two kinds of im
 recognises at drawing time:
 
 - the **PCX sheets** cut up by the game (`BUD_1.PCX` to `BUD_6.PCX` for Bud, `SCROBJ*.PCX` for the
-  room objects, `POINTER.PCX` for the cursor…): HD image `hd/SHEETS/NAME.png`, same framing as the
+  room objects, `PANOBJS1.PCX` to `PANOBJS3.PCX` for the inventory icons of the action bar (computer,
+  map, notebook, picked-up objects), `POINTER.PCX` for the cursor…): HD image `hd/SHEETS/NAME.png`, same framing as the
   320×200 sheet (1280×800 for ×4);
 - the **SPR files** (animations of the other characters, `A01_04.SPR`…): their frames are laid out in a
   sheet whose layout is set by the engine, `hd/SPRITES/NAME.png` (and `NAME_P1.png`, `NAME_P2.png`… if
@@ -162,7 +163,10 @@ recognises at drawing time:
    edges: 60 to 76 % of edges aligned on 4-pixel blocks, Upscayl included). At the border of a piece's
    rectangle, the HD image is read half an original pixel further inside: the upscaler often darkens the
    last row there. `png_alpha=1` (below) keeps the PNG's alpha as is.
-6. HD images are read and compressed (DXT5) by a loading thread: a sprite that appears is drawn in low
+6. Inventory icons are drawn into the action bar only when the inventory changes, then copied every
+   frame: the engine keeps each recorded icon as long as at least 90 % of its pixels are still on screen
+   (scrolling inventory, emptied slot, bar opening: it goes back to low resolution by itself).
+7. HD images are read and compressed (DXT5) by a loading thread: a sprite that appears is drawn in low
    resolution while it loads (a few tens of milliseconds), without stutter. The least recently seen
    sheets are freed beyond 48 MB of textures.
 

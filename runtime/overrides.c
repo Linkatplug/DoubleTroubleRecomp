@@ -169,6 +169,7 @@ void ORIG(FN_SPR_DESSINE_DERRIERE)(void);
 void ORIG(FN_SPR_DESSINE_PROFONDEUR)(void);
 void ORIG(FN_COPIE_ECRAN)(void);
 void ORIG(FN_PLANCHE_DECOUPE)(void);
+void ORIG(FN_BARRE_ICONE)(void);
 /* les trois routines de dessin des .SPR : on note le sprite, puis l'original dessine */
 void FN_SPR_DESSINE(void) { spr_blit(R(0), R(2), (int)R(3), (int)R(1), 0); ORIG(FN_SPR_DESSINE)(); }
 void FN_SPR_DESSINE_DERRIERE(void) { spr_blit(R(0), R(2), (int)R(3), (int)R(1), 0); ORIG(FN_SPR_DESSINE_DERRIERE)(); }
@@ -185,6 +186,8 @@ void FN_PLANCHE_DECOUPE(void) {
     ORIG(FN_PLANCHE_DECOUPE)();
     spr_encode(src, dest, w, h, R(0));
 }
+/* icône d'inventaire dans le tampon de la barre (mêmes registres) : notée pour les sprites HD */
+void FN_BARRE_ICONE(void) { spr_blit_bar(R(0), R(2), (int)R(3), (int)R(1)); ORIG(FN_BARRE_ICONE)(); }
 /* copie vers l'écran : l'image est complète */
 void FN_COPIE_ECRAN(void) { spr_present(R(0)); ORIG(FN_COPIE_ECRAN)(); }
 

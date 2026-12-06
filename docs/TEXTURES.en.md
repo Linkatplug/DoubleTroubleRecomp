@@ -476,7 +476,8 @@ night, each room's own palette.
 python tools\hd_export.py GAME_PATH mods\hd_upscayl\hd --sans-decors --planches --sprites --upscayl digital-art-4x
 ```
 
-- `--planches` (sheets): the PCX sheets (Bud, room objects, inventory icons, cursor);
+- `--planches` (sheets): the PCX sheets (Bud, room objects, inventory icons `PANOBJS1` to `3`: computer,
+  map, notebook and picked-up objects, cursor);
 - `--sprites`: the `.SPR` files (character animations). To try a single room first:
   `--sprites A01_*`;
 - `--sans-decors` (no backgrounds): does not redo the backgrounds.

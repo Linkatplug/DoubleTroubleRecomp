@@ -39,6 +39,9 @@ void spr_file_read(const char *rel, const char *host, long fileoff, uint32_t add
 /* overrides.c */
 void spr_blit(uint32_t dest, uint32_t src, int w, int h, int flip);   /* flip : miroir gauche-droite */
 void spr_encode(uint32_t src, uint32_t dest, int w, int h, uint32_t len);
+/* icône d'inventaire dessinée dans le tampon de la barre (ADR_TAMPON_BARRE, 320 de large) : reste notée tant
+ * qu'elle est à l'écran */
+void spr_blit_bar(uint32_t dest, uint32_t src, int w, int h);
 void spr_present(uint32_t src);
 /* hôte : sprites de la dernière image copiée à l'écran ; serial change à chaque image */
 int spr_frame(const SprDraw **list, uint32_t *serial);

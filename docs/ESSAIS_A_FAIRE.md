@@ -159,6 +159,12 @@ dans F12.
       coin noir carré du curseur remplacé par un contour arrondi. **À voir en jeu** : chambre, Bud debout de face
       (pas de trait sur la poitrine), Bud qui marche, le curseur (main jaune) et les objets : contours sans marches
       de 4 pixels ni halo. Comparer avec un mod `png_alpha=1` (ancien comportement de l'alpha).
+- [~] Icônes d'inventaire (`PANOBJS1` à `3`) en HD. Elles étaient bien exportées (`SHEETS\PANOBJS1.png`…) mais la
+      routine qui les dessine dans la barre n'était pas interceptée. Capture (2026-12-06, pack VolArt, chambre) :
+      ordinateur, carte et carnet en HD. **À voir en jeu** : ramasser un objet, faire défiler l'inventaire (flèches),
+      ouvrir le menu des options (disquette) puis revenir ; l'icône doit être en HD ou, pendant un changement, celle
+      du jeu, jamais une icône HD qui ne correspond pas. Versions EN, DE, ES, PL : adresses trouvées par
+      `port_addr.py` (accord complet), pas essayées en jeu.
 
 ## Linux PC x86_64 (AppImage `x86_64`, archive `Linux-x64`)
 

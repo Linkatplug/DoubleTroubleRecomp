@@ -388,7 +388,11 @@ Anomalies dans les données :
 - **Inventaire** :
   - liste `0x4B5E8`, nombre `0x4B688`, défilement `0x4B68C` (un mot) par pas de 3. Les flèches sont en x 200–211 : clic en haut si y < 175, en bas sinon ;
   - au départ : l'objet 30 (la disquette des options), plus les objets 1 et 0 en partie 3 (`0x2629D`) ;
-  - icônes de 32×24 dans `PANOBJSn.PCX`, 10 par ligne (`0x16EB4`) ;
+  - icônes de 32×24 dans `PANOBJSn.PCX`, 10 par ligne (`0x16EB4`, découpées par `0x10DF0`) ;
+  - elles sont dessinées par `0x170A8` (RLE, comme `0x10F18` mais avec un pas de 320) dans le tampon de la barre
+    `[0x46864]` (320 de large), seulement quand la barre est redessinée (`0x13D8C`, qui appelle `0x1716C`) ; ce tampon
+    est recopié à chaque image dans le tampon de la pièce à partir de la ligne 140 (`0x13C18` : 10 lignes de texte,
+    puis 50 lignes, resserrées pendant l'ouverture de la barre `[0x4EC84]`) ;
   - 2 × 3 cases dessinées en (212 + 34c, 150 + 26r) (`0x1716C`) ; la zone cliquable a un pas de 36 × 25 (`0x15BA0`).
 - **« Regarder »** (`0x18920`, `0x150F0`) : la réplique est dite par Bud, et sa voix porte le même numéro.
   - Zone `DATA4` : ligne 0x749 + n°texte. Si cette ligne commence par `*E`, `*M` ou `*R`, Bud dit une réplique générique 0x749 + 0x106 (resp. 0x10C, 0x119) + k, avec un compteur commun `0x47B20` (1..6 ou 1..10).

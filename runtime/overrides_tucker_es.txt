@@ -22,3 +22,4 @@
 10d88   # FN_COPIE_ECRAN                           copie du tampon de la pièce vers l'écran (eax = première ligne, défilement compris) -> fin d'image
 136e0   # FN_CHANGE_LIEU                           passage dans le lieu demandé -> --charger : la partie est chargée juste avant le premier lieu
 10df0   # FN_PLANCHE_DECOUPE                       découpe un rectangle d'une planche PCX en RLE (sprites HD : origine de chaque sprite)
+170b0   # FN_BARRE_ICONE                           icône d'inventaire (PANOBJS) dans le tampon de la barre, 320 de large -> sprites HD

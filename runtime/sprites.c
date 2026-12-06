@@ -96,12 +96,20 @@ static uint32_t serial;
 static uint8_t *pool[2];          /* pool[0] : image en cours ; pool[1] : image affichée */
 static int pool_used;
 
+/* icônes de la barre d'actions (voir spr_blit_bar) */
+#define NBAR 16
+#define BAR_MAXPIX (64 * 48)
+#define BAR_Y 140
+typedef struct { SprDraw d; uint8_t pix[BAR_MAXPIX]; } BarIcon;
+static BarIcon bar[NBAR];
+static int nbar;
+
 static void free_region(Region *r) { free(r->lay); free(r->page_wh); memset(r, 0, sizeof *r); }
 
 void spr_reset(void) {
     int i;
     for (i = 0; i < nreg; i++) free_region(&reg[i]);
-    nreg = ncur = nshown = nenc = 0;
+    nreg = ncur = nshown = nenc = nbar = 0;
     cur_pcx[0] = 0;
 }
 
@@ -227,44 +235,50 @@ static void decode(uint32_t src, int w, int h, uint8_t *out, int flip) {
             }
 }
 
+/* Origine d'un sprite RLE à l'adresse linéaire lin (w × h) : rectangle d'une planche PCX ou image d'un SPR.
+ * Remplit key, sx, sy, img_w, img_h, ref_pal ; 0 si inconnue. */
+static int find_source(uint32_t lin, int w, int h, SprDraw *d) {
+    Region *r = NULL;
+    int i, lo, hi, k = -1;
+    for (i = nenc - 1; i >= 0; i--)                       /* sprite découpé dans une planche PCX ? */
+        if (enc[i].addr == lin && enc[i].w == w && enc[i].h == h) {
+            snprintf(d->key, sizeof d->key, "SHEETS\\%s", enc[i].sheet);
+            d->sx = enc[i].sx; d->sy = enc[i].sy;
+            d->img_w = 320; d->img_h = 200;
+            d->ref_pal = pcx_palette(enc[i].sheet, NULL);
+            return 1;
+        }
+    for (i = 0; i < nreg; i++) if (lin - reg[i].addr < reg[i].len) { r = &reg[i]; break; }   /* image d'un SPR ? */
+    if (!r || (!r->nframes && !make_layout(r))) return 0;
+    lo = 0; hi = r->nframes - 1;                          /* table d'offsets croissante en tête de fichier */
+    while (lo <= hi) {
+        int m = (lo + hi) / 2;
+        uint32_t a = r->addr + RD32(r->addr + 4 + 4 * (uint32_t)m) + 12;
+        if (a == lin) { k = m; break; }
+        if (a < lin) lo = m + 1; else hi = m - 1;
+    }
+    if (k < 0) return 0;
+    if (r->lay[3 * k]) snprintf(d->key, sizeof d->key, "SPRITES\\%s_P%d", r->name, r->lay[3 * k]);
+    else snprintf(d->key, sizeof d->key, "SPRITES\\%s", r->name);
+    d->sx = r->lay[3 * k + 1]; d->sy = r->lay[3 * k + 2];
+    d->img_w = r->page_wh[2 * r->lay[3 * k]]; d->img_h = r->page_wh[2 * r->lay[3 * k] + 1];
+    d->ref_pal = spr_palette(r->name);
+    return 1;
+}
+
+static int pool_ready(void) {
+    if (!pool[0]) { pool[0] = (uint8_t *)malloc(POOL); pool[1] = (uint8_t *)malloc(POOL); }
+    return pool[0] && pool[1];
+}
+
 void spr_blit(uint32_t dest, uint32_t src, int w, int h, int flip) {
     uint32_t lin = (SB(S_DS) + src) & MEM_MASK;
     Pending *p;
-    int i;
-    if (w <= 0 || h <= 0 || w > 640 || h > 400 || ncur == NDRAW) return;
-    if (!pool[0]) { pool[0] = (uint8_t *)malloc(POOL); pool[1] = (uint8_t *)malloc(POOL); if (!pool[0] || !pool[1]) return; }
+    if (w <= 0 || h <= 0 || w > 640 || h > 400 || ncur == NDRAW || !pool_ready()) return;
     if (pool_used + w * h > POOL) return;
     p = &cur[ncur];
     memset(p, 0, sizeof *p);
-    /* sprite découpé dans une planche PCX ? */
-    for (i = nenc - 1; i >= 0; i--)
-        if (enc[i].addr == lin && enc[i].w == w && enc[i].h == h) {
-            snprintf(p->d.key, sizeof p->d.key, "SHEETS\\%s", enc[i].sheet);
-            p->d.sx = enc[i].sx; p->d.sy = enc[i].sy;
-            p->d.img_w = 320; p->d.img_h = 200;
-            p->d.ref_pal = pcx_palette(enc[i].sheet, NULL);
-            break;
-        }
-    /* image d'un fichier SPR ? */
-    if (i < 0) {
-        Region *r = NULL;
-        int lo, hi, k = -1;
-        for (i = 0; i < nreg; i++) if (lin - reg[i].addr < reg[i].len) { r = &reg[i]; break; }
-        if (!r || (!r->nframes && !make_layout(r))) return;
-        lo = 0; hi = r->nframes - 1;                      /* table d'offsets croissante en tête de fichier */
-        while (lo <= hi) {
-            int m = (lo + hi) / 2;
-            uint32_t a = r->addr + RD32(r->addr + 4 + 4 * (uint32_t)m) + 12;
-            if (a == lin) { k = m; break; }
-            if (a < lin) lo = m + 1; else hi = m - 1;
-        }
-        if (k < 0) return;
-        if (r->lay[3 * k]) snprintf(p->d.key, sizeof p->d.key, "SPRITES\\%s_P%d", r->name, r->lay[3 * k]);
-        else snprintf(p->d.key, sizeof p->d.key, "SPRITES\\%s", r->name);
-        p->d.sx = r->lay[3 * k + 1]; p->d.sy = r->lay[3 * k + 2];
-        p->d.img_w = r->page_wh[2 * r->lay[3 * k]]; p->d.img_h = r->page_wh[2 * r->lay[3 * k] + 1];
-        p->d.ref_pal = spr_palette(r->name);
-    }
+    if (!find_source(lin, w, h, &p->d)) return;
     p->d.w = w; p->d.h = h;
     p->d.flip = flip;
     p->d.pix = pool[0] + pool_used;
@@ -274,12 +288,55 @@ void spr_blit(uint32_t dest, uint32_t src, int w, int h, int flip) {
     ncur++;
 }
 
+/* ------------------------------------------------------------------ icônes de la barre d'actions
+ * Le jeu les dessine (FN_BARRE_ICONE) dans le tampon de la barre seulement quand l'inventaire change ; ce tampon
+ * est recopié à chaque image sous la pièce, à partir de la ligne BAR_Y de l'écran. Une icône notée reste donc
+ * valable d'une image à l'autre ; elle est remplacée par celle qu'on dessine au même endroit, et n'est montrée en
+ * HD que si au moins 90 % de ses pixels sont à l'écran (inventaire qui défile, barre qui s'ouvre, autre menu). */
+
+void spr_blit_bar(uint32_t dest, uint32_t src, int w, int h) {
+    uint32_t lin = (SB(S_DS) + src) & MEM_MASK, off = dest - RD32(SB(S_DS) + ADR_TAMPON_BARRE);
+    SprDraw d;
+    int i, x, y;
+    if (w <= 0 || h <= 0 || w * h > BAR_MAXPIX || off >= (200u - BAR_Y) * 320u) return;
+    memset(&d, 0, sizeof d);
+    if (!find_source(lin, w, h, &d)) return;
+    x = (int)(off % 320); y = BAR_Y + (int)(off / 320);
+    for (i = 0; i < nbar;)                                /* ce qui était dessiné là est recouvert */
+        if (bar[i].d.x < x + w && x < bar[i].d.x + bar[i].d.w && bar[i].d.y < y + h && y < bar[i].d.y + bar[i].d.h)
+            bar[i] = bar[--nbar];
+        else i++;
+    if (nbar == NBAR) { memmove(bar, bar + 1, (NBAR - 1) * sizeof *bar); nbar--; }
+    d.x = x; d.y = y; d.w = w; d.h = h;
+    decode(lin, w, h, bar[nbar].pix, 0);
+    bar[nbar].d = d;
+    nbar++;
+}
+
 /* fin d'image : src = première ligne copiée à l'écran (tampon de la pièce + défilement) */
 void spr_present(uint32_t src) {
     int i;
     uint8_t *t;
     nshown = 0;
-    for (i = 0; i < ncur; i++) {
+    if (pool_ready())                                     /* icônes de la barre : avant les sprites (curseur) */
+        for (i = 0; i < nbar && nshown < NDRAW; i++) {
+            const BarIcon *b = &bar[i];
+            int x, y, n = 0, hit = 0;
+            for (y = 0; y < b->d.h; y++)
+                for (x = 0; x < b->d.w; x++) {
+                    uint8_t v = b->pix[y * b->d.w + x];
+                    if (!v) continue;
+                    n++;
+                    hit += RD8((SB(S_DS) + src + (uint32_t)((b->d.y + y) * ROW + b->d.x + x)) & MEM_MASK) == v;
+                }
+            if (!n || hit * 10 < n * 9 || pool_used + b->d.w * b->d.h > POOL) continue;
+            shown[nshown] = b->d;
+            memcpy(pool[0] + pool_used, b->pix, (size_t)(b->d.w * b->d.h));   /* les pixels affichés restent valides */
+            shown[nshown].pix = pool[0] + pool_used;
+            pool_used += b->d.w * b->d.h;
+            nshown++;
+        }
+    for (i = 0; i < ncur && nshown < NDRAW; i++) {
         long d = (long)(int32_t)(cur[i].dest - src);
         long x = ((d % ROW) + ROW) % ROW, y = (d - x) / ROW;
         if (x >= 480) { x -= ROW; y++; }                     /* sprite qui commence à gauche de l'écran */

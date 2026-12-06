@@ -485,7 +485,8 @@ fondus, nuit, palette propre à chaque pièce.
 python tools\hd_export.py CHEMIN_DU_JEU mods\hd_upscayl\hd --sans-decors --planches --sprites --upscayl digital-art-4x
 ```
 
-- `--planches` : les planches PCX (Bud, objets des pièces, icônes d'inventaire, curseur) ;
+- `--planches` : les planches PCX (Bud, objets des pièces, icônes d'inventaire `PANOBJS1` à `3` : ordinateur,
+  carte, carnet et objets ramassés, curseur) ;
 - `--sprites` : les fichiers `.SPR` (animations des personnages). Pour essayer sur une seule pièce
   d'abord : `--sprites A01_*` ;
 - `--sans-decors` : ne refait pas les décors.

@@ -38,6 +38,7 @@
 #define FN_SPR_DESSINE_DERRIERE   F_00011038   /* idem, ne couvre pas les pixels du premier plan (indices >= 0xE0) */
 #define FN_SPR_DESSINE_PROFONDEUR F_00011168   /* idem, avec test de profondeur (2 paramètres sur la pile) */
 #define FN_PLANCHE_DECOUPE        F_00010df0   /* rectangle de ADR_TAMPON_PLANCHE -> RLE (eax = source, edx = dest, ebx, ecx) */
+#define FN_BARRE_ICONE            F_000170a8   /* icône d'inventaire RLE -> tampon de la barre, 320 de large (eax = dest, edx = pixels, ebx, ecx) */
 #define FN_COPIE_ECRAN            F_00010d88   /* tampon de la pièce -> écran 320×200 (eax = première ligne, défilement compris) */
 
 /* Parties sauvegardées (--charger) */
@@ -65,6 +66,7 @@
 #define ADR_TAMPON_PLANCHE        0x46858u     /* pointeur : tampon 320 de large où le jeu décode les planches PCX */
 #define ADR_TAMPON_PIECE          0x4685cu     /* pointeur : tampon de la pièce, 640 de large (pour mémoire) */
 #define ADR_DEFILEMENT            0x46854u     /* défilement horizontal de la pièce (pour mémoire) */
+#define ADR_TAMPON_BARRE          0x46864u     /* pointeur : barre d'actions, 320 de large, recopiée chaque image sous la pièce (ligne 140) */
 #define ADR_MIROIR                0x4d7f0u     /* dword : FN_SPR_DESSINE_PROFONDEUR dessine en miroir (colonne w - 1 - x) si non nul */
 /* cadence : la boucle principale attend « while (tics < tics_par_image) ; » (boucle d'attente, WAIT_LOOP) */
 #define ADR_TICS                  0x46634u     /* dword : +1 à chaque appel de ADR_MINUTEUR_RAPPEL (pour mémoire) */
