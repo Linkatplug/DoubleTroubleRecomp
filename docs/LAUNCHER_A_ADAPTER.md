@@ -123,7 +123,9 @@ Les archives se fabriquent avec `tools/paquet_release.sh` et `tools/paquet_appim
 Archives prévues par la feuille de route (section 8) :
 - `…-Windows-x64.zip` : essayée (84 Mo) ;
 - `…-Linux-x64.tar.xz` : essayée (53 Mo) ;
-- `.AppImage` : AppDir essayé, attend `appimagetool`.
+- `.AppImage` : essayée (54 Mo).
+
+Le workflow `release.yml` les fabrique toutes les trois. Le zip Windows garde son nom (`DoubleTroubleRecomp-<tag>.zip`).
 
 Aucune ne contient de fichier du jeu : le C est généré chez le joueur.
 

@@ -322,17 +322,42 @@ déjà généré.
 - Deuxième lancement : pas de recompilation, et le dossier du CD est repris.
 - Pas encore essayé : l'AppImage elle-même (`appimagetool`), et les dialogues zenity, absents de WSL.
 
-### GitHub Actions (à faire, après accord)
+### AppImage fabriquée par appimagetool
 
-Ce que le workflow `release.yml` devra télécharger. Rien n'est téléchargé tant que ce n'est pas accepté.
-- **zig 0.14.1.** Windows : 82 Mo ; Linux : 49 Mo. Licence MIT, SHA-256 fixées dans le workflow.
-- **SDL2 2.32.10 VC.** 3 Mo, licence zlib, déjà utilisée par `build.bat`.
-- **`libsdl2-dev`.** Par `apt` sur le runner Ubuntu, pour les en-têtes.
-- **appimagetool.** Environ 10 Mo, licence MIT.
+- **Outils.** appimagetool 1.9.1 (15 Mo, MIT) et le runtime AppImage `20251108` (0,9 Mo, MIT), versions fixées,
+  téléchargés dans `third_party/dl/appimage/` (accord de l'utilisateur, 2026-12-06). SHA-256 identiques à
+  celles publiées sur GitHub (voir `release.yml`).
+- **Runtime donné.** Le runtime est passé avec `--runtime-file` (7e argument de `paquet_appimage.sh`). Sans
+  lui, appimagetool le télécharge à chaque fabrication.
+- **Sans FUSE.** appimagetool et l'AppImage se lancent avec `APPIMAGE_EXTRACT_AND_RUN=1`.
+- **Essai (WSL2, traducteur factice).** AppImage de 54 Mo.
+  - Premier lancement avec `--cd` sur un CD aux noms en minuscules : compilation, puis intro jouée.
+  - Deuxième lancement : départ direct.
 
-Un job Linux construit `dtr-recomp` (`cargo build --release`). Le job Windows existant fait de même pour
-`dtr-recomp.exe`. On ne peut essayer le workflow qu'en poussant un tag, ce qui publie une Release : à
-décider avant.
+### Versions US et DE (installations, pas d'ISO)
+
+Les versions anglaise et allemande viennent d'un installateur : leur dossier `TUCKER` est une installation
+décompressée, pas un CD. On l'a essayé avec les outils de la release.
+- **Windows.** `build_zig.bat …\extracted\en\TUCKER` et `…\de\TUCKER` : traduction et compilation sans erreur.
+  Le jeu sans affichage joue l'intro et les premiers clics : « Look at map », « Betrachte Karte ».
+- **Linux.** `build_zig.sh nogen en|de`, avec les dossiers recopiés en noms minuscules (comme une installation
+  décompressée sous Linux) : images et sons identiques à ceux de Windows.
+
+### GitHub Actions : `release.yml`
+
+| Job | Machine | Fait |
+|---|---|---|
+| `windows` | `windows-latest` | launcher et `dtr-recomp.exe` (cargo), zig et SDL2 VC téléchargés et vérifiés, `paquet_release.sh windows` → `DoubleTroubleRecomp-<tag>.zip` (même nom qu'avant) |
+| `linux` | `ubuntu-latest` | `dtr-recomp` (cargo, glibc demandée affichée dans le journal), en-têtes de `libsdl2-dev` (apt), zig, appimagetool et runtime vérifiés → `…-Linux-x64.tar.xz` et `…-x86_64.AppImage` |
+| `publier` | `ubuntu-latest` | seulement sur un tag, après les deux autres : une Release avec les trois fichiers et `.github/release-notes.md` |
+
+- **Versions fixées.** Les versions et SHA-256 des outils sont en tête du workflow (`env`).
+- **Lancement à la main.** Actions → Release → *Run workflow*, sur n'importe quelle branche
+  (`workflow_dispatch`). Il fabrique les mêmes fichiers, gardés comme artefacts du run, sans Release.
+- **Archive Linux.** Elle contient aussi `DoubleTroubleRecomp.sh`, le même lanceur que l'AppImage.
+- **Notes de release.** Elles ont une section « Linux et Steam Deck (expérimental) ».
+- **Launcher.** Le zip Windows contient de quoi compiler sans rien installer, mais le launcher demande encore
+  Python et MSVC (voir [LAUNCHER_A_ADAPTER.md](LAUNCHER_A_ADAPTER.md)).
 
 ---
 
@@ -443,7 +468,8 @@ et DE (voir docs/VERSIONS.md).
 - [x] Compiler sur le Steam Deck lui-même : `build_zig.sh`, en-têtes SDL2 livrés, liaison aux `.so` du système
       (essayé dans WSL, pas encore sur un vrai Deck)
 - [x] Archives de release avec zig allégé, SDL2 et `dtr-recomp` : `tools/paquet_release.sh` (essayées)
-- [ ] Les fabriquer dans GitHub Actions (`release.yml`) : téléchargements à accepter
+- [x] Les fabriquer dans GitHub Actions (`release.yml`), avec l'AppImage
+- [ ] Premier run du workflow (à la main, sur `portable`) et essai de ses fichiers
 - [ ] `tools/hd_export.py` (création du pack HD) dépend encore de Python
 - [x] Casse des noms de fichiers sous Linux (`path_nocase`). Avant : `dos.c` cherchait les noms en MAJUSCULES.
 - [x] `crash.c` sous Linux : rapport de plantage sur signal (`SIGSEGV`…), avec la pile d'appels
@@ -454,4 +480,5 @@ et DE (voir docs/VERSIONS.md).
 - [ ] Nommer une sauvegarde à la manette : pas de clavier virtuel pour l'instant (choix de l'utilisateur)
 - [ ] Essai sur un vrai Steam Deck (modèle de commandes de Steam, mode jeu / gamescope)
 - [x] AppImage : `AppRun` et `tools/paquet_appimage.sh` (AppDir essayé)
-- [ ] AppImage fabriquée par `appimagetool` et essayée sur un vrai Linux (zenity) et sur le Deck
+- [x] AppImage fabriquée par `appimagetool` (essai WSL)
+- [ ] AppImage essayée sur un vrai Linux (dialogues zenity) et sur le Deck
