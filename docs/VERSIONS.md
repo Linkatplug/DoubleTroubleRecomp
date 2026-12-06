@@ -18,7 +18,7 @@ Notes :
 - L'intro allemande ne diffère de la française que par trois constantes et par ses données, décalées de 36 octets.
 - Les textes des versions EN, ES, PL et DE sont des `.ENC`, et non des `.C` comme sur le CD français. C'est le jeu qui les lit, le runtime n'a rien à faire. En revanche, un mod qui remplace `PT1TEXT.C` ne vaut que pour la version française.
 
-La version est reconnue par l'empreinte MD5 de `TUCKER.EXE` et de `INTRO.EXE` (`tools/version.py`).
+La version est reconnue par l'empreinte MD5 de `TUCKER.EXE` et de `INTRO.EXE` (`tools/version.py`). Le launcher en a une copie (`launcher/src/version.rs`) : une nouvelle version s'ajoute aux deux endroits.
 
 ## Adresses
 
@@ -47,12 +47,14 @@ Fichiers écrits :
 
 ## Compilation
 
-`build.bat DOSSIER_DU_JEU` reconnaît la version et compile dans `build\` pour la version française, ou dans `build_xx\` pour les autres. Le dossier `build\` de la version française n'est donc jamais écrasé.
+`.\build.bat DOSSIER_DU_JEU` reconnaît la version et compile dans `build\` pour la version française, ou dans `build_xx\` pour les autres. Le dossier `build\` de la version française n'est donc jamais écrasé.
 
 ```
-build.bat ..\extracted\en\TUCKER
+.\build.bat ..\extracted\en\TUCKER
 build_en\tucker.exe --cd ..\extracted\en\TUCKER --hd ..\extracted\en\TUCKER --root ..\extracted\en --exe ..\extracted\en\TUCKER\TUCKER.EXE
 ```
+
+Toujours `.\build.bat`, pas `build.bat` : avec `NoDefaultCurrentDirectoryInExePath=1`, cmd ne cherche pas dans le dossier courant et ne trouve pas le script.
 
 Une compilation ne vaut que pour une version : `addr.h` choisit `addr_xx.h` selon `DTR_ADDR_EN`, `DTR_ADDR_ES` ou `DTR_ADDR_DE`.
 

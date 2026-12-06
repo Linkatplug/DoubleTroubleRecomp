@@ -5,6 +5,8 @@
 
 Code de sortie 1 et message si la version n'est pas reconnue : ses adresses ne sont pas connues, le
 runtime ne peut pas la faire tourner telle quelle (voir tools/port_addr.py pour en ajouter une).
+
+Le launcher a sa copie de ces tables (launcher/src/version.rs) : une version ajoutée ici doit l'être là aussi.
 """
 import hashlib
 import os
