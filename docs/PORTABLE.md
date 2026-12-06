@@ -213,6 +213,75 @@ paquets de développement ne sont pas garantis. Il faut donc livrer avec le proj
 
 ---
 
+## Steam Deck : plein écran et manette (`runtime/host_sdl.c`)
+
+### Réglages par défaut
+
+Le jeu reconnaît le Deck à la variable `SteamDeck=1`, que Steam pose pour les jeux qu'il lance, ou, à défaut, à
+la carte mère de Valve (`/sys/devices/virtual/dmi/id/board_vendor`). Il prend alors, avant de lire
+`settings.ini` :
+
+- `fullscreen=1` : l'écran entier, 1280×800 ;
+- `filter=smooth` : le filtre « lissé » (*sharp bilinear*). Il se fait en un seul passage, aussi léger que
+  « net », mais donne des pixels réguliers à l'échelle 3,33 (800 / 240), là où « net » en ferait de 3 et de 4
+  lignes.
+
+`settings.ini` et la ligne de commande passent devant : le joueur garde la main. `-v` affiche
+`[réglages] … (Steam Deck)`.
+
+### Manette
+
+SDL GameController : toute manette reconnue par SDL, branchée à chaud. En mode jeu, Steam présente les
+commandes du Deck comme une manette. Son pavé tactile droit reste une souris, et la souris marche toujours.
+
+| Commande | En jeu | Dans le menu F12 |
+|---|---|---|
+| Stick gauche | curseur ; vitesse selon l'inclinaison (n², 240 px/s au bout) | choisir, régler (avec répétition) |
+| Croix, stick droit | curseur lent, pour viser (50 px/s) | croix : choisir, régler |
+| A | clic gauche | valider |
+| B | clic droit : verbe suivant, comme la souris | revenir |
+| X (maintenu) | zones cliquables (comme Espace) | — |
+| Y (maintenu) | roulette des verbes | — |
+| LB / RB | curseur sur les cases de l'inventaire et ses flèches | onglet précédent / suivant |
+| Start | menu F12 | fermer le menu |
+| Back | Échap | — |
+
+**Roulette des verbes.** Y maintenu met le jeu en pause et montre les 9 verbes en cercle : Aller en haut, puis
+dans le sens des aiguilles d'une montre. On vise avec le stick ou la croix ; le verbe courant est entouré. Y
+relâché choisit ; B annule.
+
+- **Noms des verbes.** Ils sont lus dans `INFOBAR.TXT`, celui du jeu ou d'un mod : ils sont donc toujours
+  dans la langue de la version. La page de code est la 850, ou la 852 pour le polonais.
+- **Choix du verbe.** Le verbe est transmis par le chemin du jeu lui-même. On écrit le verbe *précédent*
+  dans `ADR_VERBE`, puis on simule un clic droit. Le jeu le traite comme celui de la souris : verbe suivant,
+  figé jusqu'à l'action, phrase en cours abandonnée.
+- **Clic refusé.** Si le jeu refuse le clic (pendant une réplique, par exemple), l'ancien verbe est remis
+  250 ms plus tard.
+- **Adresses.** `ADR_VERBE` vaut FR 0x472c8, EN 0x46f94, ES/PL 0x472b0 et DE 0x47330. Elles ont été trouvées
+  par `tools/port_addr.py`, avec l'accord des 42 sites sur 42.
+
+**Inventaire.** LB / RB posent le curseur sur les 8 places de l'inventaire. Ce sont, dans l'ordre : flèche du
+haut, les 2 × 3 cases, puis flèche du bas. On clique ensuite avec A. RB part de la première case, LB de la
+dernière. Ces places sont les mêmes dans toutes les versions, et le curseur seul ne change rien au jeu.
+
+### Essais
+
+- **Manette virtuelle de SDL** (`SDL_JoystickAttachVirtual`), pilotée par un minuteur dans un essai
+  temporaire, non commité :
+  - curseur : 68 px en 2 s, stick à mi-course (34 px/s attendus) ; 50 px en 1 s à la croix ;
+  - menu F12 : Start l'ouvre, la croix tenue 1,2 s donne 10 pas (1 + 9 répétitions), RB change d'onglet,
+    Start le ferme ;
+  - roulette, sur une partie chargée : visée vers « Ouvrir », Y relâché, le jeu passe au verbe 3. B annule
+    sans rien changer. RB, RB puis LB posent le curseur sur les cases 1, 2, puis 1.
+- **Mode Steam Deck** (`SteamDeck=1`) : `settings.ini` reçoit `fullscreen=1` et `filter=smooth`, sous Windows
+  comme sous Linux (WSLg).
+- **Non-régression** : 191 fichiers identiques à la référence MSVC (zig). MSVC, zig et gcc compilent ; gcc
+  ne signale rien de neuf pour les cinq versions (`-Wall`).
+- **Sobriété** (Windows, partie chargée, 10 s, manette Switch Pro branchée) : 1,3 % d'un cœur et 173 Mo,
+  comme avant.
+
+---
+
 ## Choix
 
 | Sujet | Choix | Raison |
@@ -240,5 +309,8 @@ paquets de développement ne sont pas garantis. Il faut donc livrer avec le proj
       minuscules : il faut une recherche insensible à la casse.
 - [ ] `crash.c` sous Linux : rapport de plantage sur signal (`SIGSEGV`…), aujourd'hui seulement `rt_fatal`
 - [ ] Launcher sous Linux (dialogues, `udisksctl`, `xdg-open`, `~/.config`)
-- [ ] Steam Deck : 1280×800, manette, clavier virtuel, filtre léger
+- [x] Steam Deck : plein écran 1280×800 et filtre « lissé » par défaut
+- [x] Manette : curseur, clics, menu F12, roulette des verbes, inventaire
+- [ ] Clavier virtuel pour nommer les sauvegardes (et le commentaire du rapport de bug)
+- [ ] Essai sur un vrai Steam Deck (modèle de commandes de Steam, mode jeu / gamescope)
 - [ ] Paquets AppImage ou Flatpak
