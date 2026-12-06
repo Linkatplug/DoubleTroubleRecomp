@@ -13,7 +13,7 @@ INTRO.EXE stays local (`build/`). Mods replace files at runtime, never touching 
 
 ---
 
-## Current status (2026-12-05)
+## Current status (2026-12-06)
 
 - [x] x86 → C translator (`tools/recomp.py`): 960 functions for TUCKER.EXE, 540 for INTRO.EXE
 - [x] Runtime: CPU, FPU, DOS/DOS4GW, VGA, PIT, SDL2 and headless hosts
@@ -23,8 +23,11 @@ INTRO.EXE stays local (`build/`). Mods replace files at runtime, never touching 
 - [x] OpenGL rendering: sharp, smooth, xBR and CRT filters, 4:3 aspect, full screen, vsync
 - [x] In-game settings menu (F12) and `settings.ini` shared with the launcher
 - [x] Mods (`mods/`) and HD background pack (Upscayl or any tool)
-- [x] Launcher (Rust): game, requirements, build, settings, filter preview, saved games, mods
-- [x] Complete guide in French and English, wiki
+- [x] Launcher (Rust, in 5 languages): game, requirements, build, settings, filter preview, saved games, mods,
+      updates from main, bug reports sent as GitHub issues
+- [x] Five game versions (FR, EN US, DE, ES, PL) recognised and built, F12 menu in the game's language
+- [x] Complete guide in 5 languages, wiki
+- [x] First Release (v0.1.0) with the launcher already built, made by GitHub Actions
 - [x] HD sprites: characters, objects, cursor (`tools/hd_export.py --planches --sprites`)
 - [ ] Cutscenes: streamed intro audio, sequences *(in progress)*
 - [ ] Full playthrough from start to end, without crashes
@@ -40,6 +43,8 @@ INTRO.EXE stays local (`build/`). Mods replace files at runtime, never touching 
       originals, created from the launcher
 - [x] **HD sprites**: characters and objects (`.SPR`, `BUD_*`, `SCROBJ*`, `PANOBJS*`), colors
       following the game palette, separate switch in F12
+- [ ] HD sprites, remaining flaws (still "experimental"): boxes around some animations, a line
+      across Bud, staircase edges, inventory icons never in HD
 - [x] **Original ↔ HD toggle in game with F10**, with a crossfade (same as "HD pack" in
       F12, saved in `hd_pack`). The game only uses F10 in debug mode: the host intercepts it and
       does not pass it on
@@ -67,7 +72,8 @@ INTRO.EXE stays local (`build/`). Mods replace files at runtime, never touching 
 
 ## 4. Languages and accessibility
 
-- [ ] Language choice at startup (French, English, depending on the version owned)
+- [x] Language choice at startup: the launcher recognises the version owned and builds the right one;
+      F12 menu and bubbles in that version's language
 - [ ] "Complete French translation" mod: the French CD release is only partly translated (verbs,
       objects and **voices** in French, but ~80% of the dialogue text in English); the mod completes
       `PT1TEXT.C` to `PT3TEXT.C` (`files/` folder) so the bubbles match the voices
@@ -98,7 +104,11 @@ INTRO.EXE stays local (`build/`). Mods replace files at runtime, never touching 
 - [x] Game file hash check: the launcher recognises the version (MD5 of `TUCKER.EXE` and `INTRO.EXE`)
 - [x] Strict `.gitignore`: `build/`, `frames*/`, `saves/`, `third_party/dl/`, anything from the ISO
 - [ ] Web version (Emscripten), playable with the player's own files
-- [x] User wiki: illustrated [complete guide](GUIDE.en.md), in French and English
+- [x] User wiki: illustrated [complete guide](GUIDE.en.md), in French, English, German, Spanish and Polish
+- [x] Updates in the launcher (Git clone): launcher and game engine separately, one-click rebuild
+- [x] Bug reporting: GitHub issue form prefilled from the launcher (posted by the player, nothing sent automatically)
+- [x] GitHub Release with the launcher built (`.github/workflows/release.yml`, on each `vX.Y.Z` tag)
+- [ ] Updates from the Releases for players without Git (today: download the next Release)
 - [x] Technical wiki based on `ANALYSE_TUCKER.md`: [technical documentation](TECHNIQUE.en.md) and [game analysis](ANALYSE.en.md) (formats, cutscene language, structures)
 - [ ] README with a before/after gallery (slider, GIF or video)
 
@@ -147,13 +157,14 @@ controller, one-click updates. Our own launcher stays for those who don't use it
 - [ ] **Self-contained build** (prerequisite for everything else): ship the translator and a compiler
       (translator in Rust, llvm-mingw or similar) so the prepare step runs without MSVC, Python or
       capstone on the player's PC; our launcher benefits too
-- [ ] Nothing from the game in releases (already the case): the translated code is generated on the
+- [x] Nothing from the game in releases: the translated code is generated on the
       player's PC
 - [ ] Write everything to `{data}`: read `RECOMPLAUNCHER_DATA` and keep `settings.ini`, saves, build
       and mods there; nothing in `%APPDATA%` or `~/.config` when it is set
 - [ ] Read the ISO without mounting it (ISO 9660 reader in the prepare step): their Flatpak cannot
       mount anything
-- [ ] Releases without an installer, built by GitHub Actions on the GitHub mirror:
+- [ ] Releases without an installer, built by GitHub Actions on the GitHub mirror (done for
+      Windows: sources and built launcher, `DoubleTroubleRecomp-vX.Y.Z.zip`):
       `DoubleTroubleRecomp-vX.Y.Z-Windows-x64.zip`, `…-Linux-x64.tar.xz` and `.AppImage` (the same
       folder, which must run unpacked), with `recomplauncher.json` at the top
 - [ ] `recomplauncher.json`: `game` input (ISO or folder, `TUCKER.EXE` check, `dumps` hashes of known
@@ -170,7 +181,7 @@ Order: engine stable in French → Linux → self-contained build → automatic 
 ## Top 5 for the first public release
 
 1. ~~Original ↔ HD toggle in game with F10~~ (done)
-2. Hotspot display
+2. ~~Hotspot display~~ (done)
 3. High-quality music
-4. Install from the user's CD, no game files in the repository
+4. ~~Install from the user's CD, no game files in the repository~~ (done)
 5. README with a before/after gallery

@@ -14,7 +14,7 @@ jamais modifier les originaux.
 
 ---
 
-## État actuel (2026-12-05)
+## État actuel (2026-12-06)
 
 - [x] Traducteur x86 vers C (`tools/recomp.py`) : 960 fonctions pour TUCKER.EXE, 540 pour INTRO.EXE
 - [x] Runtime : CPU, FPU, DOS/DOS4GW, VGA, PIT, hôtes SDL2 et headless
@@ -24,8 +24,11 @@ jamais modifier les originaux.
 - [x] Rendu OpenGL : filtres net, lissé, xBR et CRT, format 4:3, plein écran, synchro verticale
 - [x] Menu de réglages en jeu (F12) et `settings.ini` partagé avec le launcher
 - [x] Mods (`mods/`) et pack HD des décors (Upscayl ou outil au choix)
-- [x] Launcher (Rust) : jeu, prérequis, compilation, réglages, aperçu des filtres, sauvegardes, mods
-- [x] Guide complet FR/EN, wiki
+- [x] Launcher (Rust, en 5 langues) : jeu, prérequis, compilation, réglages, aperçu des filtres, sauvegardes, mods,
+      mises à jour depuis main, rapports de bug envoyés en issue GitHub
+- [x] Cinq versions du jeu (FR, EN US, DE, ES, PL) reconnues et compilées, menu F12 dans la langue du jeu
+- [x] Guide complet en 5 langues, wiki
+- [x] Première Release (v0.1.0) avec le launcher déjà compilé, construite par GitHub Actions
 - [x] Sprites HD : personnages, objets, curseur (`tools/hd_export.py --planches --sprites`)
 - [ ] Cinématiques : son en flux de l'intro, séquences *(en cours)*
 - [ ] Partie complète de bout en bout, sans plantage
@@ -42,6 +45,8 @@ jamais modifier les originaux.
       originaux, créés depuis le launcher
 - [x] **Sprites HD** : personnages et objets (`.SPR`, `BUD_*`, `SCROBJ*`, `PANOBJS*`), couleurs
       suivant la palette du jeu, réglage séparé dans F12
+- [ ] Sprites HD, défauts restants (encore « expérimental ») : rectangles autour de certaines
+      animations, trait en travers de Bud, bords en escalier, icônes d'inventaire jamais en HD
 - [x] **Basculement original ↔ HD en jeu avec F10**, avec un fondu (même effet que « Pack HD »
       dans F12, enregistré dans `hd_pack`). Le jeu n'utilise F10 qu'en mode débogage : l'hôte
       l'intercepte et ne la transmet pas
@@ -70,7 +75,8 @@ jamais modifier les originaux.
 
 ## 4. Langues et accessibilité
 
-- [ ] Choix de la langue au lancement (français, anglais selon la version possédée)
+- [x] Choix de la langue au lancement : le launcher reconnaît la version possédée et compile la bonne ;
+      menu F12 et bulles dans la langue de cette version
 - [ ] Mod « traduction française complète » : la version française du CD n'est traduite qu'en
       partie (verbes, objets et **voix** en français, mais ~80 % des textes de dialogue en anglais) ;
       le mod complète `PT1TEXT.C` à `PT3TEXT.C` (dossier `files/`) pour que les bulles suivent les voix
@@ -103,7 +109,11 @@ jamais modifier les originaux.
 - [x] `.gitignore` strict : `build/`, `frames*/`, `saves/`, `third_party/dl/`, tout ce qui vient de
       l'ISO
 - [ ] Version web (Emscripten), jouable avec les fichiers du joueur
-- [x] Wiki utilisateur : [guide complet](GUIDE.md) illustré, en français et en anglais
+- [x] Wiki utilisateur : [guide complet](GUIDE.md) illustré, en français, anglais, allemand, espagnol et polonais
+- [x] Mises à jour dans le launcher (clone Git) : launcher et moteur du jeu séparément, recompilation en un clic
+- [x] Signalement de bug : formulaire d'issue GitHub pré-rempli depuis le launcher (publié par le joueur, pas d'envoi automatique)
+- [x] Release GitHub avec le launcher compilé (`.github/workflows/release.yml`, à chaque tag `vX.Y.Z`)
+- [ ] Mise à jour depuis les Releases pour qui n'a pas Git (aujourd'hui : télécharger la Release suivante)
 - [x] Wiki technique tiré de `ANALYSE_TUCKER.md` : [documentation technique](TECHNIQUE.md) et [analyse du jeu](ANALYSE.md) (formats, langage des cinématiques, structures)
 - [ ] README avec une galerie avant/après (curseur glissant, GIF ou vidéo)
 
@@ -152,12 +162,13 @@ Picture à la manette, mises à jour en un clic. Notre launcher reste pour qui n
 - [ ] **Compilation autonome** (prérequis de tout le reste) : livrer le traducteur et un compilateur
       (traducteur en Rust, llvm-mingw ou équivalent) pour que l'étape de préparation tourne sans
       MSVC, Python ni capstone chez le joueur ; profite aussi à notre launcher
-- [ ] Rien du jeu dans les releases (déjà le cas) : le code traduit est généré chez le joueur
+- [x] Rien du jeu dans les releases : le code traduit est généré chez le joueur
 - [ ] Tout écrire dans `{data}` : lire `RECOMPLAUNCHER_DATA` et y mettre `settings.ini`, sauvegardes,
       compilation, mods ; plus rien dans `%APPDATA%` ou `~/.config` quand elle est définie
 - [ ] Lire l'ISO sans la monter (lecteur ISO 9660 dans l'étape de préparation) : leur Flatpak ne
       peut rien monter
-- [ ] Releases sans installateur, construites par GitHub Actions sur le miroir GitHub :
+- [ ] Releases sans installateur, construites par GitHub Actions sur le miroir GitHub (fait pour
+      Windows : sources et launcher compilé, `DoubleTroubleRecomp-vX.Y.Z.zip`) :
       `DoubleTroubleRecomp-vX.Y.Z-Windows-x64.zip`, `…-Linux-x64.tar.xz` et `.AppImage` (le même
       dossier, qui doit tourner décompressé), avec `recomplauncher.json` à la racine
 - [ ] `recomplauncher.json` : entrée `game` (ISO ou dossier, contrôle `TUCKER.EXE`, empreintes `dumps`
@@ -174,7 +185,7 @@ Ordre : moteur stable en FR → Linux → compilation autonome → releases auto
 ## Top 5 pour la première version publique
 
 1. ~~Basculement original ↔ HD en jeu avec F10~~ (fait)
-2. Affichage des zones cliquables
+2. ~~Affichage des zones cliquables~~ (fait)
 3. Musique en haute qualité
-4. Installation à partir du CD de l'utilisateur, sans fichiers du jeu dans le dépôt
+4. ~~Installation à partir du CD de l'utilisateur, sans fichiers du jeu dans le dépôt~~ (fait)
 5. README avec une galerie avant/après
