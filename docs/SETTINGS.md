@@ -226,10 +226,14 @@ Autres options du jeu, inchangées :
 
 ## Compilation
 
-`build.bat` accepte le dossier qui contient `TUCKER.EXE` et `INTRO.EXE` :
+`build_zig.bat` (zig fourni, sans MSVC ni Python), `build.bat` (MSVC et Python) et, sous Linux,
+`sh build_zig.sh` acceptent les mêmes arguments : le dossier qui contient `TUCKER.EXE` et `INTRO.EXE`.
 
 ```
-build.bat                  dossier pris dans TUCKER_CD, sinon ..\extracted\iso\TUCKER
-build.bat D:\TUCKER        dossier donné en paramètre
-build.bat nogen            compile le C déjà généré dans build\gen_tucker et build\gen_intro
+build_zig.bat                  dossier pris dans TUCKER_CD, sinon ..\extracted\iso\TUCKER
+build_zig.bat D:\TUCKER        dossier donné en paramètre
+build_zig.bat nogen [VER]      compile le C déjà généré (build\gen_tucker et build\gen_intro, ou build_VER\)
 ```
+
+`DTR_ZIG` et `DTR_RECOMP` remplacent le compilateur et le traducteur trouvés dans le projet. Détails :
+[guide, section 14](GUIDE.md#14-compiler-depuis-les-sources).

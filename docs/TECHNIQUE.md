@@ -124,16 +124,21 @@ Le piège des fichiers `.C` : le jeu les lit **par colonnes de largeur fixe** et
 
 ## 5. Comment marche la recompilation
 
-Le jeu n'est **pas émulé** ni réécrit : son code x86 est **traduit en C**, puis compilé pour Windows.
+Le jeu n'est **pas émulé** ni réécrit : son code x86 est **traduit en C**, puis compilé pour Windows ou
+Linux (x86_64 et ARM 64 bits).
 
 ```
-TUCKER.EXE (du joueur) ──► tools/le.py : lecture du LE, relocations
-                       ──► tools/recomp.py : désassemblage (Capstone), une fonction C par fonction x86
+TUCKER.EXE (du joueur) ──► dtr-recomp (Rust, recomp/) ou tools/le.py + tools/recomp.py (Python) :
+                           lecture du LE, relocations, désassemblage (Capstone), une fonction C par fonction x86
                        ──► build/gen_*/*.c  (jamais distribué)
-                       ──► MSVC + runtime/  ──► build/tucker.exe
+                       ──► zig (fourni), MSVC ou gcc + runtime/  ──► build/tucker.exe
 ```
 
-### Le traducteur (`tools/recomp.py`)
+### Le traducteur (`recomp/`, `tools/recomp.py`)
+
+Le traducteur existe en deux versions qui produisent **le même C**, octet pour octet, pour les cinq
+versions du jeu : `dtr-recomp` en Rust (livré dans les versions publiées, sans Python) et
+`tools/recomp.py` en Python (voie MSVC).
 
 - **Découverte du code** par descente récursive depuis le point d'entrée, les cibles d'appel et
   **toutes les adresses de code relogées**. Dans un LE, un pointeur de fonction est forcément une
@@ -228,7 +233,7 @@ Relevé du 2026-12-05 sur les versions disponibles :
 
 | Ajout | Comment | Doc |
 |---|---|---|
-| Rendu moderne et filtres | l'écran 320×200 du jeu devient une texture OpenGL, filtrée par shader | [Guide § 8](GUIDE.md#8-une-belle-image-sur-grand-écran) |
+| Rendu moderne et filtres | l'écran 320×200 du jeu devient une texture OpenGL, filtrée par shader | [Guide § 8](GUIDE.md#10-une-belle-image-sur-grand-écran) |
 | Pack HD des décors | le moteur reconnaît le décor affiché (et son défilement) dans l'écran du jeu, et montre l'image HD partout où le jeu n'a rien dessiné par-dessus ; fondus reportés | [TEXTURES.md](TEXTURES.md), [MODS.md](MODS.md) |
 | Sprites HD (en cours) | les 3 routines de dessin RLE et la découpe des planches sont interceptées : on sait, pour chaque image, quel sprite est dessiné, d'où il vient et où | `runtime/sprites.h` |
 | Mods | `dos.c` sert les fichiers d'un mod à la place des originaux (`files/`) | [MODS.md](MODS.md) |

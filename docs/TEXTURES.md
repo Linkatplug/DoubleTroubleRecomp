@@ -91,11 +91,16 @@ Le fichier recherché est `resources\bin\upscayl-bin.exe` dans ce dossier.
 > (Démarrer → « variables d'environnement » → Variables utilisateur → Nouvelle), puis redémarrez le
 > launcher.
 
-### Linux (pour plus tard)
+### Linux et Steam Deck
 
-Upscayl existe en AppImage, en `.deb` et sur Flathub. Le jeu ne tourne pas encore sous Linux (c'est
-prévu, voir la [feuille de route](ROADMAP.md)) ; en attendant, les étapes B à F marchent avec Upscayl
-Linux, en déposant ensuite les images sur la machine Windows.
+Le jeu tourne sous Linux (AppImage), mais il n'y a pas encore de launcher : la création **automatique**
+du pack (section A) se fait depuis le launcher Windows. Sous Linux, deux possibilités :
+- créer le pack sous Windows, puis copier son dossier (par exemple `hd_upscayl`) dans
+  `~/.local/share/DoubleTroubleRecomp/mods/` ;
+- ou suivre les étapes B à F avec Upscayl pour Linux (AppImage, `.deb` ou Flathub), et déposer les images
+  dans `~/.local/share/DoubleTroubleRecomp/mods/<nom>/hd/`.
+
+Le pack doit venir de la même version du jeu (section « Un pack par version » du guide).
 
 ### Sans carte graphique compatible
 
@@ -402,7 +407,7 @@ que ceux des décors, parce que la planche d'objets a sa propre palette.
 | Le chargement des pièces est lent, le jeu prend beaucoup de mémoire | Les images au-delà de 2560×1600 coûtent de la mémoire sans gain visible : restez en ×4 (1280×800) ou ×8. |
 | Je veux revenir à l'original | Décochez **Pack HD** (ou F10 / F12 en jeu) ; ou renommez le dossier du mod avec un `_` devant. |
 
-Pour tout le reste : [guide complet, section Dépannage](GUIDE.md#13-dépannage) et [détails
+Pour tout le reste : [guide complet, section Dépannage](GUIDE.md#16-dépannage) et [détails
 techniques des mods](MODS.md).
 
 ---

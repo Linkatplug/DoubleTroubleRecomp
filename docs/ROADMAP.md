@@ -16,7 +16,8 @@ jamais modifier les originaux.
 
 ## État actuel (2026-12-06)
 
-- [x] Traducteur x86 vers C (`tools/recomp.py`) : 960 fonctions pour TUCKER.EXE, 540 pour INTRO.EXE
+- [x] Traducteur x86 vers C (`tools/recomp.py`, puis `dtr-recomp` en Rust, même C) : 960 fonctions pour
+      TUCKER.EXE, 540 pour INTRO.EXE
 - [x] Runtime : CPU, FPU, DOS/DOS4GW, VGA, PIT, hôtes SDL2 et headless
 - [x] L'intro (Merit, titre, labo) tourne entièrement
 - [x] Le jeu tourne : chambre de Bud, interface, verbes, déplacements
@@ -30,6 +31,9 @@ jamais modifier les originaux.
 - [x] Guide complet en 5 langues, wiki
 - [x] Première Release (v0.1.0) avec le launcher déjà compilé, construite par GitHub Actions
 - [x] Sprites HD : personnages, objets, curseur (`tools/hd_export.py --planches --sprites`)
+- [x] Compilation sans rien installer : traducteur en Rust et compilateur zig livrés ; le launcher
+      Windows s'en sert (versions de test `v0.2.0-test`)
+- [x] Linux PC, Steam Deck et Linux ARM 64 bits : AppImage, OpenGL ES 3.0, manette *(en test)*
 - [ ] Cinématiques : son en flux de l'intro, séquences *(en cours)*
 - [ ] Partie complète de bout en bout, sans plantage
 
@@ -70,7 +74,8 @@ jamais modifier les originaux.
 - [x] Démarrer sur une sauvegarde (`--charger N`) : « Reprendre ma partie » et bouton Jouer par
       sauvegarde dans le launcher ; le moteur charge la partie par la routine du jeu
 - [x] Sauvegarde automatique ; emplacements illimités avec miniature
-- [ ] Manette : curseur au joystick, roue des verbes
+- [x] Manette : curseur au joystick, roulette des verbes, inventaire, menu F12, carte d'aide des
+      boutons (noms Xbox, PlayStation, Nintendo)
 - [x] Sous-titres toujours affichés : réglage `subtitles=on` (menu F12, onglet Jeu), F2 en cours de partie
 
 ## 4. Langues et accessibilité
@@ -113,7 +118,10 @@ jamais modifier les originaux.
 - [x] Mises à jour dans le launcher (clone Git) : launcher et moteur du jeu séparément, recompilation en un clic
 - [x] Signalement de bug : formulaire d'issue GitHub pré-rempli depuis le launcher (publié par le joueur, pas d'envoi automatique)
 - [x] Release GitHub avec le launcher compilé (`.github/workflows/release.yml`, à chaque tag `vX.Y.Z`)
-- [ ] Mise à jour depuis les Releases pour qui n'a pas Git (aujourd'hui : télécharger la Release suivante)
+- [x] Releases Windows, Linux x86_64 et Linux ARM 64 bits, avec le compilateur, le traducteur et SDL2
+      (pré-releases `v0.2.0-test`)
+- [ ] Mise à jour depuis les Releases pour qui n'a pas Git (aujourd'hui : le launcher affiche sa version et
+      un lien vers la page des versions publiées)
 - [x] Wiki technique tiré de `ANALYSE_TUCKER.md` : [documentation technique](TECHNIQUE.md) et [analyse du jeu](ANALYSE.md) (formats, langage des cinématiques, structures)
 - [ ] README avec une galerie avant/après (curseur glissant, GIF ou vidéo)
 
@@ -140,13 +148,16 @@ C'est un jeu de 1996 : il ne doit mettre à genoux aucune machine, ni Windows, n
 - [x] Jeu : pas de rendu quand rien ne change (écran fixe, fenêtre réduite ou masquée)
 - [x] RAM : objectif < 256 Mo pour le jeu, même avec un pack HD (charger les décors HD à la demande,
       libérer ceux des lieux quittés)
-- [ ] Linux : construction par Makefile ou CMake à la place de `build.bat` (SDL2 et OpenGL 3.3 sont
-      déjà portables ; seuls `menu.c` et `mods.c` contiennent du code propre à Windows)
+- [x] Linux : `Makefile` (gcc) et `build_zig.sh` (zig, sans `make` ni paquets de développement)
 - [ ] Launcher sous Linux : dialogues de fichiers natifs, montage de l'ISO (`udisksctl`), ouverture des
-      dossiers (`xdg-open`), réglages dans `~/.config`
-- [ ] Steam Deck : plein écran 1280×800 (16:10, comme les décors HD), manette (voir section 3),
-      clavier virtuel pour nommer les sauvegardes, filtre léger par défaut pour l'autonomie
-- [ ] Paquets : AppImage ou Flatpak (sans les fichiers du jeu), ajout comme « jeu non-Steam »
+      dossiers (`xdg-open`), réglages dans `~/.config`. En attendant, l'AppImage demande le dossier du
+      jeu, compile et lance, sans launcher
+- [x] Steam Deck : plein écran 1280×800 et filtre « lissé » par défaut, manette (voir section 3) ;
+      clavier de Steam (Steam + X) pour nommer les sauvegardes, pas de clavier dans le jeu. Reste à
+      essayer sur un vrai Deck
+- [x] Paquets : AppImage x86_64 et aarch64 (sans les fichiers du jeu), ajout comme « jeu non-Steam »
+- [x] Linux ARM 64 bits (Raspberry Pi, ClockworkPi) : repli OpenGL ES 3.0, essayé sur un Raspberry Pi
+      Compute Module 5
 
 ## 8. Distribution : RecompLauncher
 
@@ -159,18 +170,17 @@ Picture à la manette, mises à jour en un clic. Notre launcher reste pour qui n
 
 - [ ] Vérifier qu'une recomp DOS est acceptée dans leur catalogue (Discord ou issue « Request a
       Recomp ») : il présente surtout des jeux console
-- [ ] **Compilation autonome** (prérequis de tout le reste) : livrer le traducteur et un compilateur
-      (traducteur en Rust, llvm-mingw ou équivalent) pour que l'étape de préparation tourne sans
-      MSVC, Python ni capstone chez le joueur ; profite aussi à notre launcher
+- [x] **Compilation autonome** (prérequis de tout le reste) : traducteur en Rust (`dtr-recomp`) et zig
+      livrés, l'étape de préparation tourne sans MSVC, Python ni capstone chez le joueur ; notre launcher
+      Windows s'en sert
 - [x] Rien du jeu dans les releases : le code traduit est généré chez le joueur
 - [ ] Tout écrire dans `{data}` : lire `RECOMPLAUNCHER_DATA` et y mettre `settings.ini`, sauvegardes,
       compilation, mods ; plus rien dans `%APPDATA%` ou `~/.config` quand elle est définie
 - [ ] Lire l'ISO sans la monter (lecteur ISO 9660 dans l'étape de préparation) : leur Flatpak ne
       peut rien monter
-- [ ] Releases sans installateur, construites par GitHub Actions sur le miroir GitHub (fait pour
-      Windows : sources et launcher compilé, `DoubleTroubleRecomp-vX.Y.Z.zip`) :
-      `DoubleTroubleRecomp-vX.Y.Z-Windows-x64.zip`, `…-Linux-x64.tar.xz` et `.AppImage` (le même
-      dossier, qui doit tourner décompressé), avec `recomplauncher.json` à la racine
+- [ ] Releases sans installateur, construites par GitHub Actions sur le miroir GitHub (fait :
+      `DoubleTroubleRecomp-vX.Y.Z.zip` pour Windows, `…-Linux-x64.tar.xz`, `…-Linux-arm64.tar.xz` et les
+      AppImage `x86_64` et `aarch64`, qui tournent décompressés) ; reste `recomplauncher.json` à la racine
 - [ ] `recomplauncher.json` : entrée `game` (ISO ou dossier, contrôle `TUCKER.EXE`, empreintes `dumps`
       des versions connues pour le badge « copie vérifiée »), `prepare` (traduction et compilation),
       `start`, `saves: ["{data}/saves"]`, réglages du jeu (`config` / `settings`)
