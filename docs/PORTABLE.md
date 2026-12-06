@@ -363,8 +363,9 @@ fichier, le zip de release se joue sans rien installer.
 | Job | Machine | Fait |
 |---|---|---|
 | `windows` | `windows-latest` | launcher et `dtr-recomp.exe` (cargo), zig et SDL2 VC téléchargés et vérifiés, `paquet_release.sh windows` → `DoubleTroubleRecomp-<tag>.zip` (même nom qu'avant) |
-| `linux` | `ubuntu-latest` | `dtr-recomp` (cargo, glibc demandée affichée dans le journal), en-têtes de `libsdl2-dev` (apt), zig, appimagetool et runtime vérifiés → `…-Linux-x64.tar.xz` et `…-x86_64.AppImage` |
-| `publier` | `ubuntu-latest` | seulement sur un tag, après les deux autres : une Release avec les trois fichiers et `.github/release-notes.md` |
+| `linux` (x86_64) | `ubuntu-latest` | `dtr-recomp` (cargo, glibc demandée affichée dans le journal), en-têtes de `libsdl2-dev` (apt), zig, appimagetool et runtime vérifiés → `…-Linux-x64.tar.xz` et `…-x86_64.AppImage` |
+| `linux` (aarch64) | `ubuntu-24.04-arm` | même chose pour ARM 64 bits (matrice) → `…-Linux-arm64.tar.xz` et `…-aarch64.AppImage` |
+| `publier` | `ubuntu-latest` | seulement sur un tag, après les autres : une Release avec tous les fichiers et `.github/release-notes.md` |
 
 - **Versions fixées.** Les versions et SHA-256 des outils sont en tête du workflow (`env`).
 - **Lancement à la main.** Actions → Release → *Run workflow*, sur n'importe quelle branche
@@ -504,6 +505,50 @@ contextes.
 - **Repli.** Il marche quand OpenGL est limité à 3.1 (`MESA_GL_VERSION_OVERRIDE=3.1`, comme un Pi).
 - **EGL.** Images identiques aussi sous X11 avec EGL et sous Wayland. Les fonctions GL 1.x liées à `-lGL`
   passent par GLVND.
+
+### Scripts et archives aarch64
+
+- **`build_zig.sh`.** Il lit l'architecture avec `uname -m` (`x86_64` ou `aarch64` ; ARM 32 bits refusé). Il
+  vise alors `aarch64-linux-gnu.2.28` et cherche `libSDL2` et `libGL` d'abord dans `/usr/lib/aarch64-linux-gnu`.
+- **`-fsigned-char`.** Ajouté à `build_zig.sh` et au `Makefile` : `char` n'est pas signé sur ARM. Le C généré
+  utilise `int8_t`, et les 191 fichiers d'essai sont identiques même sans l'option. Elle reste par prudence,
+  pour le runtime et les chemins que les scénarios ne parcourent pas.
+- **`tools/alleger_zig.sh DOSSIER linux-aarch64`.** Il garde `generic-glibc`, `aarch64-linux-gnu`,
+  `aarch64-linux-any` et `any-linux-any` : 302 Mo, ramenés à 189 Mo. `linux` reste l'alias de `linux-x86_64`.
+- **`paquet_release.sh linux` et `paquet_appimage.sh`.**
+  - **Architecture.** Ils la lisent dans l'en-tête ELF du zig fourni (`e_machine`).
+  - **Contrôles.** `dtr-recomp` et le runtime AppImage doivent être de la même architecture, sinon le
+    script s'arrête.
+  - **appimagetool.** Il reçoit `ARCH=aarch64`. Celui de x86_64 fabrique aussi une AppImage aarch64, si on
+    lui donne `runtime-aarch64`.
+- **Noms.** `…-Linux-arm64.tar.xz` et `…-aarch64.AppImage`, à côté de `…-Linux-x64.tar.xz` et `…-x86_64.AppImage`.
+
+**Outils aarch64** (accord de l'utilisateur, 2026-12-06). Tous sous licence MIT, rangés dans `third_party/dl/`.
+
+| Outil | Taille | SHA-256 | Vérification |
+|---|---|---|---|
+| zig 0.14.1 `zig-aarch64-linux-0.14.1.tar.xz` | 45 Mo | `f7a654ac…7c992b` | index de ziglang.org |
+| appimagetool 1.9.1 `appimagetool-aarch64.AppImage` | 14 Mo | `f0837e74…6a9158` | `digest` de l'API GitHub |
+| runtime AppImage `20251108` `runtime-aarch64` | 0,9 Mo | `00cbdfcf…d87444` | `digest` de l'API GitHub |
+
+### Essais aarch64 sans machine ARM (WSL2, qemu-user 8.2.2)
+
+- **Exactitude.** `tucker_headless` compilé en `aarch64-linux-musl` statique (zig complet), puis lancé sous
+  `qemu-aarch64` : **191 fichiers identiques** à la référence MSVC, en 12 s.
+- **Compilation croisée glibc 2.28.** Avec le zig allégé `linux-aarch64` : `tucker_headless` en 5 s (au plus
+  `GLIBC_2.17`). `host_sdl.c`, `gfx_gl.c`, `hd_sprites.c` et `dxt.c` compilent pour aarch64, avec
+  `-DSDL_DISABLE_IMMINTRIN_H`, car le `_real_SDL_config.h` livré est celui de x86.
+- **Paquets.** L'archive `Linux-arm64` (49 Mo) et l'AppImage `aarch64` (52 Mo) se fabriquent depuis un clone.
+  L'AppImage s'extrait sous qemu ; son zig et son `dtr-recomp` sont bien aarch64.
+- **zig aarch64 sur ARM.** Le zig allégé tiré de l'AppImage, lancé sous qemu comme sur un Pi, compile le jeu
+  (headless) en 43 s, cache vide. Le binaire est le même que celui du zig x86, à l'heure de compilation près
+  (`__TIME__`).
+- **qemu dans WSL.** Le paquet `qemu-user-binfmt` n'enregistre rien tout seul (pas de `systemd-binfmt` actif). Il
+  faut le faire à la main, en root, jusqu'au redémarrage de WSL :
+  `grep -v '^#' /usr/lib/binfmt.d/qemu-aarch64.conf > /proc/sys/fs/binfmt_misc/register`. Sans cela, zig
+  aarch64 ne peut pas relancer ses sous-processus, et `qemu-aarch64 BINAIRE` reste la seule voie.
+- **Limite.** Le jeu SDL n'a pas pu être lié ni lancé : il faudrait `libSDL2` et `libGL` aarch64. C'est le rôle
+  du run GitHub (machine ARM) et de l'essai sur le ClockworkPi.
 
 ---
 
