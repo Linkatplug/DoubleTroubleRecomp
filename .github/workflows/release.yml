@@ -1,7 +1,14 @@
-# Publication : à chaque tag vX.Y.Z poussé sur GitHub, compile le launcher et publie une Release avec
-#   DoubleTroubleRecomp-vX.Y.Z.zip = les sources du projet + DoubleTroubleLauncher.exe à la racine.
-# Rien du jeu dedans : le joueur fournit son CD, le launcher génère et compile le jeu chez lui.
+# Publication : à chaque tag vX.Y.Z poussé sur GitHub, fabrique et publie une Release avec :
+#   DoubleTroubleRecomp-vX.Y.Z.zip               Windows : sources, DoubleTroubleLauncher.exe, et de quoi compiler
+#                                                sans rien installer (zig allégé, SDL2, bin/dtr-recomp.exe)
+#   DoubleTroubleRecomp-vX.Y.Z-Linux-x64.tar.xz  Linux et Steam Deck : sources, zig allégé, en-têtes SDL2,
+#                                                bin/dtr-recomp, DoubleTroubleRecomp.sh (demande le CD, compile, lance)
+#   DoubleTroubleRecomp-vX.Y.Z-x86_64.AppImage   Linux et Steam Deck : la même chose en un seul fichier
+# Rien du jeu dedans : le joueur fournit son CD, le jeu est généré et compilé chez lui.
+# Lancement à la main (workflow_dispatch, sur n'importe quelle branche) : mêmes fichiers, gardés comme
+# artefacts du run, sans Release.
 #   git tag v0.1.0 && git push https://github.com/Linkatplug/DoubleTroubleRecomp.git v0.1.0
+# Outils téléchargés : versions fixées, empreintes SHA-256 vérifiées (docs/PORTABLE.md, section Release).
 name: Release
 
 on:
@@ -12,42 +19,132 @@ on:
 permissions:
   contents: write
 
+env:
+  ZIG_VERSION: "0.14.1"
+  ZIG_WINDOWS_SHA256: 554f5378228923ffd558eac35e21af020c73789d87afeabf4bfd16f2e6feed2c
+  ZIG_LINUX_SHA256: 24aeeec8af16c381934a6cd7d95c807a8cb2cf7df9fa40d359aa884195c4716c
+  SDL2_VERSION: "2.32.10"
+  SDL2_VC_SHA256: af347939395a58b365846aaea27391e69f9ec9d4dd650d6ac40802159b418a6e
+  APPIMAGETOOL_VERSION: "1.9.1"
+  APPIMAGETOOL_SHA256: ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0
+  APPIMAGE_RUNTIME_VERSION: "20251108"
+  APPIMAGE_RUNTIME_SHA256: 2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d
+
 jobs:
-  launcher:
+  windows:
     # seulement sur GitHub (le serveur Gitea n'a pas de machine Windows)
     if: github.server_url == 'https://github.com'
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # tags : git describe écrit la version dans l'archive (fichier VERSION)
+
+      - name: Nom de l'archive
+        shell: bash
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then n="DoubleTroubleRecomp-$GITHUB_REF_NAME"; else n="DoubleTroubleRecomp-${GITHUB_SHA::7}"; fi
+          echo "NAME=$n" >> "$GITHUB_ENV"
 
       - name: Compiler le launcher
         working-directory: launcher
         run: cargo build --release --locked
 
-      - name: Archive (sources + launcher)
-        shell: pwsh
+      - name: Compiler le traducteur
+        working-directory: recomp
+        run: cargo build --release --locked
+
+      - name: Télécharger zig et SDL2
+        shell: bash
         run: |
-          $name = if ($env:GITHUB_REF_TYPE -eq "tag") { "DoubleTroubleRecomp-$env:GITHUB_REF_NAME" } else { "DoubleTroubleRecomp-$($env:GITHUB_SHA.Substring(0,7))" }
-          New-Item -ItemType Directory -Force dist | Out-Null
-          git archive --format=zip --prefix="DoubleTroubleRecomp/" -o "dist/src.zip" HEAD
-          Expand-Archive dist/src.zip -DestinationPath dist
-          Copy-Item launcher/target/release/DoubleTroubleLauncher.exe dist/DoubleTroubleRecomp/
-          Compress-Archive dist/DoubleTroubleRecomp -DestinationPath "dist/$name.zip"
-          "NAME=$name" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+          mkdir -p dl
+          curl -sSfLo dl/zig.zip "https://ziglang.org/download/$ZIG_VERSION/zig-x86_64-windows-$ZIG_VERSION.zip"
+          curl -sSfLo dl/sdl.zip "https://github.com/libsdl-org/SDL/releases/download/release-$SDL2_VERSION/SDL2-devel-$SDL2_VERSION-VC.zip"
+          echo "$ZIG_WINDOWS_SHA256  dl/zig.zip" | sha256sum -c
+          echo "$SDL2_VC_SHA256  dl/sdl.zip" | sha256sum -c
+          cd dl && /c/Windows/System32/tar.exe -xf zig.zip && /c/Windows/System32/tar.exe -xf sdl.zip
+
+      - name: Archive Windows
+        shell: bash
+        run: |
+          sh tools/paquet_release.sh windows dist "$NAME" "dl/zig-x86_64-windows-$ZIG_VERSION" "dl/SDL2-$SDL2_VERSION" \
+            recomp/target/release/dtr-recomp.exe launcher/target/release/DoubleTroubleLauncher.exe
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.NAME }}-windows
+          path: dist/${{ env.NAME }}.zip
+
+  linux:
+    if: github.server_url == 'https://github.com'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Nom des archives
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then n="DoubleTroubleRecomp-$GITHUB_REF_NAME"; else n="DoubleTroubleRecomp-${GITHUB_SHA::7}"; fi
+          echo "NAME=$n" >> "$GITHUB_ENV"
+
+      - name: Compiler le traducteur
+        working-directory: recomp
+        run: |
+          cargo build --release --locked
+          echo "glibc demandée par dtr-recomp : $(objdump -T target/release/dtr-recomp | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -n 1)"
+
+      # en-têtes seulement : le jeu compilé chez le joueur se lie à la SDL2 de son système
+      - name: En-têtes SDL2 pour Linux
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libsdl2-dev
+          mkdir -p dl/sdl/include/SDL2
+          cp /usr/include/SDL2/* /usr/include/x86_64-linux-gnu/SDL2/_real_SDL_config.h dl/sdl/include/SDL2/
+          cp /usr/share/doc/libsdl2-dev/copyright dl/sdl/
+          echo "SDL2 $(dpkg-query -W -f '${Version}' libsdl2-dev)"
+
+      - name: Télécharger zig et appimagetool
+        run: |
+          curl -sSfLo dl/zig.tar.xz "https://ziglang.org/download/$ZIG_VERSION/zig-x86_64-linux-$ZIG_VERSION.tar.xz"
+          curl -sSfLo dl/appimagetool "https://github.com/AppImage/appimagetool/releases/download/$APPIMAGETOOL_VERSION/appimagetool-x86_64.AppImage"
+          curl -sSfLo dl/runtime-x86_64 "https://github.com/AppImage/type2-runtime/releases/download/$APPIMAGE_RUNTIME_VERSION/runtime-x86_64"
+          echo "$ZIG_LINUX_SHA256  dl/zig.tar.xz" | sha256sum -c
+          echo "$APPIMAGETOOL_SHA256  dl/appimagetool" | sha256sum -c
+          echo "$APPIMAGE_RUNTIME_SHA256  dl/runtime-x86_64" | sha256sum -c
+          tar -xJf dl/zig.tar.xz -C dl
+          chmod +x dl/appimagetool
+
+      - name: Archive Linux et AppImage
+        run: |
+          z="dl/zig-x86_64-linux-$ZIG_VERSION"
+          sh tools/paquet_release.sh linux dist "$NAME-Linux-x64" "$z" dl/sdl recomp/target/release/dtr-recomp
+          sh tools/paquet_appimage.sh dist "$NAME-x86_64" "$z" dl/sdl recomp/target/release/dtr-recomp dl/appimagetool dl/runtime-x86_64
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.NAME }}-linux
+          path: |
+            dist/${{ env.NAME }}-Linux-x64.tar.xz
+            dist/${{ env.NAME }}-x86_64.AppImage
+
+  publier:
+    needs: [windows, linux]
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
 
       - name: Publier la Release
-        if: github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ github.token }}
-        shell: pwsh
         # texte de la Release : .github/release-notes.md (v0.1.0 y devient le numéro du tag), puis la liste des commits
         run: |
-          (Get-Content .github/release-notes.md -Raw).Replace("v0.1.0", "${{ github.ref_name }}") | Set-Content -Encoding utf8 dist/notes.md
-          gh release create "${{ github.ref_name }}" "dist/${{ env.NAME }}.zip" --title "DoubleTroubleRecomp ${{ github.ref_name }}" --notes-file dist/notes.md --generate-notes
-
-      - name: Garder l'archive (lancement à la main)
-        if: github.ref_type != 'tag'
-        uses: actions/upload-artifact@v4
-        with:
-          name: ${{ env.NAME }}
-          path: dist/${{ env.NAME }}.zip
+          sed "s/v0\.1\.0/${{ github.ref_name }}/g" .github/release-notes.md > dist/notes.md
+          gh release create "${{ github.ref_name }}" dist/*.zip dist/*.tar.xz dist/*.AppImage \
+            --title "DoubleTroubleRecomp ${{ github.ref_name }}" --notes-file dist/notes.md --generate-notes
