@@ -135,6 +135,7 @@ void audio_stop(int group, int ch);
 void audio_set_volume(int group, int ch, int vol);
 int audio_playing(int group, int ch);
 int dos_map_path(const char *dos, char *out, size_t n, int for_write);              /* le jeu tourne à vide : rendre la main au système (~1 ms) */
+int path_nocase(char *path);                 /* fichier existant ? casse des noms corrigée sur place hors de Windows */
 int host_key_pop(uint8_t *scancode);
 int host_key_peek(uint8_t *scancode);   /* scancodes PC jeu 1, relâchement = | 0x80 */
 void host_mouse(int *x, int *y, int *buttons);

@@ -9,12 +9,16 @@
 static uint32_t u32(const uint8_t *d, uint32_t o) { return d[o] | d[o + 1] << 8 | d[o + 2] << 16 | (uint32_t)d[o + 3] << 24; }
 static uint16_t u16(const uint8_t *d, uint32_t o) { return (uint16_t)(d[o] | d[o + 1] << 8); }
 
-int load_le_image(const char *path, uint32_t *entry, uint32_t *stack) {
-    FILE *f = fopen(path, "rb");
+int load_le_image(const char *path_in, uint32_t *entry, uint32_t *stack) {
+    char path[700];
+    FILE *f;
     uint8_t *d;
     long n;
     uint32_t le, npages, eip_obj, eip, esp_obj, esp, page_size, last_page, obj_tab, nobj, opt, fpt, frt, data_pages;
     uint32_t base[8] = {0}, vsize[8], oflags[8] = {0}, pidx[8], pcnt[8], i, k;
+    snprintf(path, sizeof path, "%s", path_in);
+    path_nocase(path);                                    /* tucker.exe sur un CD en minuscules (Linux) */
+    f = fopen(path, "rb");
     if (!f) return 0;
     fseek(f, 0, SEEK_END); n = ftell(f); fseek(f, 0, SEEK_SET);
     d = (uint8_t *)malloc((size_t)n);

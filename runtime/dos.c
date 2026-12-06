@@ -9,6 +9,11 @@
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#include <sys/stat.h>
+#ifndef _WIN32
+#include <dirent.h>
+#include <strings.h>
+#endif
 #include "cpu.h"
 #include "rt.h"
 #include "mods.h"
@@ -75,6 +80,47 @@ static char *game_rel(const char *dos, char *p, size_t n) {
     return s;
 }
 
+/* chemin hôte d'un fichier existant, la casse des noms corrigée si besoin ; 0 s'il n'existe pas.
+ * Hors de Windows, les noms de fichiers distinguent la casse : le jeu demande « SPEECH\X.WAV », mais une ISO
+ * ou un dossier copié peut les montrer en minuscules. Chaque élément absent est alors cherché dans son dossier
+ * sans tenir compte de la casse (même longueur : la correction se fait sur place). */
+int path_nocase(char *p) {
+    struct stat st;
+    if (stat(p, &st) == 0) return 1;
+#ifndef _WIN32
+    {
+        char *s = p, parent[700];
+        while (*s == '/') s++;
+        while (*s) {
+            char *slash = strchr(s, '/');
+            if (slash) *slash = 0;
+            if (stat(p, &st) != 0) {                       /* p s'arrête à cet élément : on le cherche */
+                size_t n = (size_t)(s - p);
+                DIR *d;
+                struct dirent *e;
+                int found = 0;
+                if (n >= sizeof parent) found = -1;
+                else if (n == 0) snprintf(parent, sizeof parent, ".");
+                else { memcpy(parent, p, n); parent[n] = 0; }
+                if (!found && (d = opendir(parent)) != NULL) {
+                    while ((e = readdir(d)) != NULL)
+                        if (!strcasecmp(e->d_name, s)) { memcpy(s, e->d_name, strlen(s)); found = 1; break; }
+                    closedir(d);
+                }
+                if (found != 1) { if (slash) *slash = '/'; return 0; }
+            }
+            if (!slash) return 1;
+            *slash = '/';
+            s = slash + 1;
+            while (*s == '/') s++;
+        }
+        return 1;
+    }
+#else
+    return 0;
+#endif
+}
+
 /* nom DOS -> chemin hôte ; renvoie 0 si introuvable (lecture). Ordre : sauvegardes, mods, jeu installé, CD, racine */
 int dos_map_path(const char *dos, char *out, size_t n, int for_write) {
     char p[260], *s, *base;
@@ -100,6 +146,7 @@ int dos_map_path(const char *dos, char *out, size_t n, int for_write) {
         if (!dirs[i]) continue;
         snprintf(out, n, "%s/%s", dirs[i], s);
         for (k = 0; out[k]; k++) if (out[k] == '\\') out[k] = '/';
+        if (!path_nocase(out)) continue;
         f = fopen(out, "rb");
         if (f) { fclose(f); return 1; }
     }
