@@ -279,6 +279,8 @@ mod tests {
         std::fs::create_dir_all(dir.join("DoubleTroubleRecomp")).unwrap();
         // SAFETY : test isolé, aucun autre fil ne lit APPDATA ici
         unsafe { std::env::set_var("APPDATA", &dir) };
+        // SAFETY : idem ; sous Linux, le dossier des réglages vient de XDG_CONFIG_HOME
+        unsafe { std::env::set_var("XDG_CONFIG_HOME", &dir) };
         let file = dir.join("DoubleTroubleRecomp").join("settings.ini");
         std::fs::write(
             &file,

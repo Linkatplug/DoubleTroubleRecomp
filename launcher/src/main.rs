@@ -36,6 +36,7 @@ use std::thread;
 const SDL_VER: &str = "2.32.10";
 const SDL_URL: &str =
     "https://github.com/libsdl-org/SDL/releases/download/release-2.32.10/SDL2-devel-2.32.10-VC.zip";
+#[cfg(windows)]
 const VSWHERE: &str = r"C:\Program Files (x86)\Microsoft Visual Studio\Installer\vswhere.exe";
 const MAX_LOG: usize = 5000;
 /// Python du pack HD (tools/hd_export.py)
@@ -1052,6 +1053,7 @@ fn flag_button(ui: &mut egui::Ui, which: usize, selected: bool, tip: &str) -> eg
     resp
 }
 
+#[cfg(windows)]
 #[repr(C)]
 struct Point {
     x: i32,
