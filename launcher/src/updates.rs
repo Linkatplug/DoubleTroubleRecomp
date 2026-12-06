@@ -24,6 +24,17 @@ pub const LAUNCHER: [&str; 1] = ["launcher"];
 /// fichier du dossier de compilation qui retient le commit compilé
 pub const STAMP: &str = "commit.txt";
 
+/// fichier du dossier de compilation qui retient la version compilée (même fichier que DoubleTroubleRecomp.bat)
+pub const VERSION_STAMP: &str = "version.txt";
+
+/// version du projet : fichier VERSION d'une archive de release, sinon `git describe` (clone Git)
+pub fn project_version(root: &Path) -> String {
+    if let Ok(v) = std::fs::read_to_string(root.join("VERSION")) {
+        return v.trim().to_string();
+    }
+    git(root, &["describe", "--tags", "--always"]).unwrap_or_default()
+}
+
 #[derive(Clone, Default, Debug)]
 pub struct Info {
     /// le projet est un clone Git (sinon : installé depuis un ZIP, pas de mise à jour automatique)
@@ -116,6 +127,10 @@ pub fn check(root: &Path, build_dir: &Path, fetch: bool) -> Info {
 pub fn stamp_build(root: &Path, build_dir: &Path) {
     if let Ok(h) = git(root, &["rev-parse", "HEAD"]) {
         let _ = std::fs::write(build_dir.join(STAMP), h + "\n");
+    }
+    let v = project_version(root);
+    if !v.is_empty() {
+        let _ = std::fs::write(build_dir.join(VERSION_STAMP), v + "\n");
     }
 }
 

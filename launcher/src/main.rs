@@ -229,6 +229,8 @@ struct Checks {
     /// dossier de compilation de cette version : build\ (FR) ou build_xx\
     build_dir: PathBuf,
     built: bool,
+    /// version du projet au moment de la compilation (build[_xx]\version.txt, écrit après chaque compilation)
+    built_version: Option<String>,
     /// tucker.exe accepte --charger N (moteur assez récent)
     can_load: bool,
 }
@@ -269,7 +271,10 @@ impl Checks {
     /// chemin de l'exécutable compilé, relatif au projet (build\tucker.exe, build_en\tucker.exe…)
     fn exe_label(&self) -> String {
         let d = self.build_dir.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| "build".into());
-        format!("{d}\\tucker.exe")
+        match &self.built_version {
+            Some(v) if self.built => format!("{d}\\tucker.exe · {v}"),
+            _ => format!("{d}\\tucker.exe"),
+        }
     }
 }
 
@@ -410,6 +415,10 @@ fn run_checks(root: &Path, cfg: &Config) -> Checks {
         game_error,
         version,
         built: build_dir.join("tucker.exe").is_file(),
+        built_version: std::fs::read_to_string(build_dir.join(updates::VERSION_STAMP))
+            .ok()
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty()),
         can_load: engine_can_load(&build_dir.join("tucker.exe")),
         build_dir,
     }
@@ -3901,7 +3910,7 @@ fn main() -> eframe::Result {
     }
     let options = eframe::NativeOptions {
         viewport: viewport
-            .with_title("DoubleTroubleRecomp")
+            .with_title(format!("DoubleTroubleRecomp  —  launcher v{}", env!("CARGO_PKG_VERSION")))
             .with_inner_size(size)
             .with_maximized(cfg.maximized)
             .with_icon(window_icon())
