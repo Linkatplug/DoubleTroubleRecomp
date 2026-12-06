@@ -334,16 +334,34 @@ static void load_panels(const HdFrame *f) {
 }
 
 /* ------------------------------------------------------------------ cycle de vie */
+/* Steam Deck : Steam y définit SteamDeck=1 pour les jeux qu'il lance ; à défaut, la carte mère de Valve */
+static int on_steam_deck(void) {
+    const char *e = getenv("SteamDeck");
+    if (e && *e) return *e == '1';
+#ifdef __linux__
+    {
+        char s[32] = "";
+        FILE *f = fopen("/sys/devices/virtual/dmi/id/board_vendor", "r");
+        if (f) { if (!fgets(s, sizeof s, f)) s[0] = 0; fclose(f); }
+        if (!strncmp(s, "Valve", 5)) return 1;
+    }
+#endif
+    return 0;
+}
+
 int host_init(int argc, char **argv) {
-    int i;
+    int i, deck = on_steam_deck();
     const char *cfg = NULL;
     for (i = 1; i + 1 < argc; i++) if (!strcmp(argv[i], "--config")) cfg = argv[i + 1];
     snprintf(cfg_path, sizeof cfg_path, "%s", cfg ? cfg : settings_default_path());
     settings_defaults();
+    /* Steam Deck (écran 1280×800) : plein écran, et filtre « lissé » (un seul passage, pixels réguliers à
+     * l'échelle 3,33) ; settings.ini et la ligne de commande passent devant */
+    if (deck) { settings.fullscreen = 1; settings.filter = FILTER_SMOOTH; }
     settings_load(cfg_path);
     parse_options(argc, argv);
     settings_apply_audio();
-    if (rt_cfg.verbose) fprintf(stderr, "[réglages] %s\n", cfg_path);
+    if (rt_cfg.verbose) fprintf(stderr, "[réglages] %s%s\n", cfg_path, deck ? " (Steam Deck)" : "");
 
     SDL_SetMainReady();
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_TIMER | SDL_INIT_AUDIO) != 0) {
