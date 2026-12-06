@@ -343,6 +343,21 @@ décompressée, pas un CD. On l'a essayé avec les outils de la release.
 - **Linux.** `build_zig.sh nogen en|de`, avec les dossiers recopiés en noms minuscules (comme une installation
   décompressée sous Linux) : images et sons identiques à ceux de Windows.
 
+### Windows sans launcher : `DoubleTroubleRecomp.bat`
+
+C'est l'équivalent Windows de `DoubleTroubleRecomp.sh`. Le launcher demande encore Python et MSVC ; avec ce
+fichier, le zip de release se joue sans rien installer.
+1. **Dossier du jeu.** Il le prend en argument, sinon celui de la dernière fois (`build\dossier_jeu.txt`),
+   sinon il le demande (fenêtre WinForms via PowerShell). Le dossier donné ou son sous-dossier `TUCKER`
+   conviennent ; `dtr-recomp --version-jeu` le vérifie.
+2. **Compilation.** Il appelle `build_zig.bat` la première fois, quand `VERSION` change
+   (`build<_ver>\version.txt`), ou avec `--recompiler`. Le journal va dans `build\compilation_<ver>.log`.
+3. **Lancement.** Le jeu reçoit les arguments du launcher, avec les sauvegardes dans `saves` ou `saves_<ver>`.
+4. **Essais.** FR donné par son dossier parent, avec `--recompiler` placé devant ; relance sans argument ; DE ;
+   passage à l'US avec recompilation. La fenêtre de choix du dossier n'a pas été essayée automatiquement.
+5. **Pièges de cmd corrigés.** `shift` décale aussi `%0` : le dossier du script est noté avant. `set X=1 )`
+   garde l'espace. L'ancien `tucker.exe` est supprimé avant de compiler, pour qu'un échec se voie.
+
 ### GitHub Actions : `release.yml`
 
 | Job | Machine | Fait |
@@ -355,6 +370,9 @@ décompressée, pas un CD. On l'a essayé avec les outils de la release.
 - **Lancement à la main.** Actions → Release → *Run workflow*, sur n'importe quelle branche
   (`workflow_dispatch`). Il fabrique les mêmes fichiers, gardés comme artefacts du run, sans Release.
 - **Archive Linux.** Elle contient aussi `DoubleTroubleRecomp.sh`, le même lanceur que l'AppImage.
+- **Pré-release.** Un tag avec un tiret (`v0.2.0-test.1`) donne une pré-release, jamais « Latest ». Son
+  texte vient de `.github/release-notes-test.md`, un mode d'emploi FR/EN pour essayer sur d'autres machines
+  et sur le Steam Deck.
 - **Notes de release.** Elles ont une section « Linux et Steam Deck (expérimental) ».
 - **Launcher.** Le zip Windows contient de quoi compiler sans rien installer, mais le launcher demande encore
   Python et MSVC (voir [LAUNCHER_A_ADAPTER.md](LAUNCHER_A_ADAPTER.md)).
