@@ -2,15 +2,16 @@
 # Fabrique l'AppImage Linux x86_64 : AppRun (tools/appimage), runtime/ et build_zig.sh, zig allégé, en-têtes SDL2
 # et dtr-recomp. Aucun fichier du jeu : l'AppImage compile le jeu chez le joueur, à partir de son CD.
 #
-#   sh tools/paquet_appimage.sh SORTIE NOM ZIG SDL RECOMP APPIMAGETOOL
+#   sh tools/paquet_appimage.sh SORTIE NOM ZIG SDL RECOMP APPIMAGETOOL [RUNTIME]
 #
 #   ZIG, SDL, RECOMP : comme pour tools/paquet_release.sh linux
 #   APPIMAGETOOL     : appimagetool x86_64 (lancé avec APPIMAGE_EXTRACT_AND_RUN=1 : pas besoin de FUSE)
 #                      ou « aucun » pour seulement préparer SORTIE/NOM.AppDir (essai de AppRun sans paquet)
+#   RUNTIME          : runtime-x86_64 de AppImage/type2-runtime ; sans lui, appimagetool le télécharge
 # Résultat : SORTIE/NOM.AppImage. Voir docs/PORTABLE.md (AppImage).
 set -eu
 [ $# -ge 6 ] || { sed -n '5p' "$0" >&2; exit 2; }
-out=$1 nom=$2 zig=$3 sdl=$4 recomp=$5 outil=$6
+out=$1 nom=$2 zig=$3 sdl=$4 recomp=$5 outil=$6 runtime=${7:-}
 ici=$(pwd)
 cd "$(dirname "$0")/.."
 depot=$(pwd)
@@ -20,6 +21,7 @@ err() { echo "$*" >&2; exit 1; }
 [ -f "$sdl/include/SDL2/_real_SDL_config.h" ] || err "en-têtes SDL2 pour Linux introuvables dans $sdl/include/SDL2"
 [ -f "$recomp" ] || err "traducteur introuvable : $recomp"
 [ "$outil" = aucun ] || [ -f "$outil" ] || err "appimagetool introuvable : $outil"
+[ -z "$runtime" ] || [ -f "$runtime" ] || err "runtime AppImage introuvable : $runtime"
 
 mkdir -p "$out"
 out=$(cd "$out" && pwd)
@@ -45,6 +47,8 @@ if [ "$outil" = aucun ]; then
     exit 0
 fi
 rm -f "$out/$nom.AppImage"
-APPIMAGE_EXTRACT_AND_RUN=1 ARCH=x86_64 "$outil" --no-appstream "$d" "$out/$nom.AppImage"
+set -- --no-appstream
+[ -z "$runtime" ] || set -- "$@" --runtime-file "$runtime"
+APPIMAGE_EXTRACT_AND_RUN=1 ARCH=x86_64 "$outil" "$@" "$d" "$out/$nom.AppImage"
 rm -rf "$d"
 echo "AppImage : $out/$nom.AppImage ($(du -k "$out/$nom.AppImage" | cut -f1) Ko)"
