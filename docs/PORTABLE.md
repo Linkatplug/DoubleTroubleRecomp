@@ -240,11 +240,11 @@ commandes du Deck comme une manette. Son pavé tactile droit reste une souris, e
 | Croix, stick droit | curseur lent, pour viser (50 px/s) | croix : choisir, régler |
 | A | clic gauche | valider |
 | B | clic droit : verbe suivant, comme la souris | revenir |
-| X (maintenu) | zones cliquables (comme Espace) | — |
+| X (maintenu) | zones cliquables (comme Espace) | effacer (supprimer une partie) |
 | Y (maintenu) | roulette des verbes | — |
 | LB / RB | curseur sur les cases de l'inventaire et ses flèches | onglet précédent / suivant |
 | Start | menu F12 | fermer le menu |
-| Back | Échap | — |
+| Select (Back) | Échap ; maintenu : carte d'aide des boutons | — |
 
 **Roulette des verbes.** Y maintenu met le jeu en pause et montre les 9 verbes en cercle : Aller en haut, puis
 dans le sens des aiguilles d'une montre. On vise avec le stick ou la croix ; le verbe courant est entouré. Y
@@ -263,6 +263,22 @@ relâché choisit ; B annule.
 **Inventaire.** LB / RB posent le curseur sur les 8 places de l'inventaire. Ce sont, dans l'ordre : flèche du
 haut, les 2 × 3 cases, puis flèche du bas. On clique ensuite avec A. RB part de la première case, LB de la
 dernière. Ces places sont les mêmes dans toutes les versions, et le curseur seul ne change rien au jeu.
+
+**Aide des boutons.** Le jeu montre une carte « Manette » : chaque bouton et son action, dans la langue de la
+version.
+- **Quand.** 5 s à la première manette de la session (un appui la ferme), et tant que Select est maintenu ;
+  un appui bref sur Select reste Échap.
+- **Noms des boutons.** Ils suivent le type de manette donné par SDL : Xbox et Steam Deck (A B X Y, LB RB,
+  Start Select), PlayStation (Croix Rond Carré Triangle, L1 R1, Options Share), Nintendo (A B X Y, L R, + −).
+- **Menu F12.** Les lignes d'aide du bas parlent des boutons après une entrée à la manette, du clavier après
+  une touche ou un clic. La roulette nomme aussi le bon bouton (« Relâcher Triangle » sur PlayStation).
+- **Essais.** Manettes virtuelles de type Xbox et PlayStation (identifiants de Sony) : la carte apparaît à la
+  détection et un appui la ferme ; Select tenu 1 s la montre puis la cache. Les noms et les lignes du menu
+  F12 suivent le type. 191 fichiers identiques ; MSVC, zig et gcc compilent.
+
+**Sous-titres et F2 en version française.** C'est normal : la version française d'origine n'a pas de touche
+F2. Elle affiche toujours le texte des répliques avec la voix ; F2 n'existe que dans les versions EN, ES, PL
+et DE (voir docs/VERSIONS.md).
 
 ### Essais
 
@@ -311,6 +327,7 @@ dernière. Ces places sont les mêmes dans toutes les versions, et le curseur se
 - [ ] Launcher sous Linux (dialogues, `udisksctl`, `xdg-open`, `~/.config`)
 - [x] Steam Deck : plein écran 1280×800 et filtre « lissé » par défaut
 - [x] Manette : curseur, clics, menu F12, roulette des verbes, inventaire
-- [ ] Clavier virtuel pour nommer les sauvegardes (et le commentaire du rapport de bug)
+- [x] Aide des boutons de la manette (carte, menu F12)
+- [ ] Nommer une sauvegarde à la manette : pas de clavier virtuel pour l'instant (choix de l'utilisateur)
 - [ ] Essai sur un vrai Steam Deck (modèle de commandes de Steam, mode jeu / gamescope)
 - [ ] Paquets AppImage ou Flatpak
