@@ -37,7 +37,9 @@ Légende : `[x]` vérifié · `[ ]` à essayer · `[~]` vérifié en partie ou s
       MSVC) importent `VCRUNTIME140.dll`, que Windows n'a pas toujours. Relevé de leurs imports, 2026-12-06 ;
       `tucker.exe` (zig, mingw) et `SDL2.dll` n'en dépendent pas. **Corrigé après `v0.2.0-test.3`** :
       `.cargo/config.toml` (`+crt-static`) dans `launcher/` et `recomp/` ; plus d'import de `VCRUNTIME140.dll` ni
-      d'`api-ms-win-crt-*`, contrôle ajouté dans `release.yml`. Reste à essayer sur un Windows vierge.
+      d'`api-ms-win-crt-*`, contrôle ajouté dans `release.yml`. **Vérifié sur le zip de la CI `4337dbe`**
+      (2026-12-06) : le launcher et `dtr-recomp.exe` n'importent plus que des DLL de Windows. Reste à essayer sur
+      un Windows vierge.
 - [x] Le launcher du zip **sans** Python ni MSVC : voir la section « Launcher » ci-dessous.
 - [ ] Version polonaise (PL) de bout en bout sous Windows avec zig.
 
@@ -60,6 +62,8 @@ launcher lancé avec un `APPDATA` temporaire.
       `VERSION` = `v0.2.0-test.2-8-g35e29f6`). Sans Python ni git dans le `PATH` : prérequis verts ; FR (cache
       vide, ~1 min), US et DE compilés par zig et lancés ; FR : 191 fichiers identiques (PC de l'utilisateur,
       2026-12-06).
+- [x] Zip **de la CI `4337dbe`** (`VERSION` = `v0.2.0-test.3-18-g4337dbe`), décompressé : `build_zig.bat` FR
+      depuis le zip, 53 s cache vide ; **191 fichiers identiques** à la référence MSVC (2026-12-06).
 - [ ] Fenêtre de choix du dossier du jeu (WinForms) et image `.iso` depuis le zip.
 - [ ] Un autre PC Windows, sans aucun outil de développement (ni MSVC).
 - [ ] Version polonaise (PL) et espagnole (ES) par le launcher.
@@ -80,13 +84,17 @@ launcher lancé avec un `APPDATA` temporaire.
 - [~] Launcher compilé et lancé **dans WSL** (Ubuntu 24.04, WSLg) : depuis un dossier comme l'archive, et par
       l'AppImage (AppDir) qui l'ouvre ; compilation du jeu, lancement, version affichée, sauvegardes dans
       `~/.local/share/DoubleTroubleRecomp` (2026-12-06). Lié par zig : glibc 2.28 au plus.
-- [ ] Launcher Linux **de la CI** (x86_64 et aarch64).
+- [~] Launcher Linux **de la CI `4337dbe`** (x86_64 et aarch64), essayé dans WSL le 2026-12-06 :
+      - présent dans l'archive et l'AppImage (même binaire), au plus `GLIBC_2.28`, seulement libc, libm, libdl,
+        libpthread ; 21,5 Mo (x86_64) et 20,2 Mo (aarch64) ;
+      - l'AppImage ouvre le launcher, qui reste ouvert : x86_64 directement, aarch64 **sous qemu** (bibliothèques
+        arm64, OpenGL limité à 3.1) ; fenêtre ni pilotée ni regardée, fermée après 25 s et 90 s.
 - [ ] Un vrai bureau : fenêtre du launcher, choix du dossier par zenity (GNOME) ou kdialog (KDE).
 - [ ] Image `.iso` montée par le launcher (`udisksctl`).
 - [ ] Bouton Installer (SDL2 ou libGL manquants) avec `pkexec`.
 - [ ] Corbeille (`gio trash`) pour une partie ou un rapport supprimés.
 - [ ] Steam Deck en mode Bureau : le launcher s'ouvre, défauts plein écran et « lissé » affichés.
-- [ ] Raspberry Pi / ClockworkPi : launcher aarch64 (OpenGL ES pour sa fenêtre).
+- [ ] Raspberry Pi / ClockworkPi : launcher aarch64 sur la vraie machine (OpenGL ES pour sa fenêtre).
 
 ## Linux PC x86_64 (AppImage `x86_64`, archive `Linux-x64`)
 
