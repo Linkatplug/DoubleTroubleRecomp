@@ -6,7 +6,8 @@ launcher devra reprendre va dans [LAUNCHER_A_ADAPTER.md](LAUNCHER_A_ADAPTER.md).
 
 ## État
 
-**Étape 1 sur 7 terminée** (rendu OpenGL ES). Prochaine : l'architecture aarch64 dans les scripts.
+**Étapes 1 à 4 sur 7 terminées** : rendu GLES, scripts, essai sous qemu, matrice de `release.yml`.
+**Prochaine : le run GitHub**, que l'utilisateur doit lancer à la main (voir « Questions en attente »).
 
 **Origine.** L'utilisateur a essayé la pré-release `v0.2.0-test.1` sur son **ClockworkPi** (aarch64, modèle
 exact inconnu). L'AppImage x86_64 y donne « Erreur de format pour exec ».
@@ -29,6 +30,11 @@ avec l'accord de l'utilisateur, une pré-release `v0.2.0-test.2`.
 | Étape | Commit | Résumé |
 |---|---|---|
 | 1. Rendu OpenGL ES 3.0 | `f1d068a` | repli automatique, `DTR_GLES=1` pour forcer ; images identiques à OpenGL 3.3 |
+| 2. Scripts : `build_zig.sh`, `Makefile` | `9be01d8` | cible selon `uname -m`, chemins aarch64, `-fsigned-char` |
+| 2. Scripts : paquets | `8f1c967` | `alleger_zig.sh linux-aarch64` ; architecture lue dans l'ELF de zig ; contrôles ; `ARCH` pour appimagetool |
+| 3. Essai sous qemu | — | 191 fichiers identiques (headless musl aarch64) ; paquets aarch64 fabriqués et vérifiés |
+| 4. `release.yml` | `acc25cc` | job `linux` en matrice x86_64 / aarch64 (`ubuntu-24.04-arm`), SHA-256 en `env` |
+| 4. Notes de pré-release | `e20fdb9` | lignes ARM 64 bits (FR, EN) dans `.github/release-notes-test.md` |
 
 ## Décisions et raisons
 
@@ -47,6 +53,16 @@ avec l'accord de l'utilisateur, une pré-release `v0.2.0-test.2`.
 - **Fonctions GL 1.x.** Elles restent appelées en direct et liées à `-lGL`. Avec GLVND, elles marchent aussi
   sur un contexte EGL : c'est essayé, voir plus bas. Si un système ARM n'avait pas `libGL.so.1` (GLES seul),
   il faudrait les charger par `SDL_GL_GetProcAddress`, comme les fonctions de `GL_FUNCS`.
+
+- **Architecture des paquets lue dans l'ELF de zig** (`od -j 18 -N 2`, 62 = x86_64, 183 = aarch64), plutôt
+  qu'un argument de plus. Les appels existants de `release.yml` restent valables, et un mélange (zig ARM,
+  traducteur x86) arrête le script au lieu de donner une AppImage cassée.
+- **Matrice plutôt que compilation croisée** dans GitHub Actions : `dtr-recomp` (Rust, avec capstone en C) et
+  `_real_SDL_config.h` sont ainsi ceux de la machine ARM, sans chaîne croisée à installer.
+- **`-fsigned-char` gardé** même si les 191 fichiers sont identiques sans lui : il ne coûte rien, et les
+  scénarios ne parcourent pas tout le runtime.
+- **Noms de fichiers.** Les fichiers x86 gardent leur nom (cités par les notes et les guides). Les nouveaux :
+  `…-Linux-arm64.tar.xz`, `…-aarch64.AppImage`.
 
 ## Essais (résultats chiffrés)
 
@@ -70,25 +86,50 @@ avec l'accord de l'utilisateur, une pré-release `v0.2.0-test.2`.
 ## Reste à faire (dans l'ordre)
 
 1. ~~Rendu GLES, essai dans WSL~~ (fait).
-2. **Scripts.**
-   - **`build_zig.sh`.**
-     - `-fsigned-char` ;
-     - cible `aarch64-linux-gnu.2.28` selon `uname -m` ;
-     - chemins `/usr/lib/aarch64-linux-gnu` et `/lib/aarch64-linux-gnu` dans `find_lib`, et dans le repli
-       `pkg-config` (`-idirafter`).
-   - **`tools/alleger_zig.sh`.** Une cible `linux-aarch64`.
-   - **`tools/paquet_release.sh` et `tools/paquet_appimage.sh`.**
-     - l'architecture en argument ou détectée ;
-     - `ARCH=aarch64` pour appimagetool ;
-     - les noms `…-Linux-arm64.tar.xz` et `…-aarch64.AppImage`.
-3. **`tucker_headless` aarch64-linux-musl** (zig complet), sous `qemu-aarch64` dans WSL. Il faut installer
-   `qemu-user` (accepté). Attendu : 191 fichiers identiques à `build/essai_msvc`.
-4. **`release.yml`.** Le job `linux` en matrice : x86_64 sur `ubuntu-latest`, aarch64 sur `ubuntu-24.04-arm`.
-   Les SHA-256 aarch64 de zig, d'appimagetool et du runtime vont dans `env`.
-5. **Run lancé à la main** par l'utilisateur (Actions → Release → Run workflow → `portable`). Les artefacts vont
-   dans `build/ci`, puis on les essaie sous qemu, ou c'est l'utilisateur qui les essaie sur le ClockworkPi.
-6. **Documentation.** PORTABLE.md, LAUNCHER_A_ADAPTER.md, notes de release.
+2. ~~Scripts~~ (fait).
+3. ~~headless aarch64 sous qemu : 191 identiques~~ (fait).
+4. ~~Matrice ARM dans `release.yml`~~ (fait, pas encore lancée).
+5. **Run lancé à la main** par l'utilisateur : Actions → Release → *Run workflow* → branche `portable`.
+   - **Artefacts.** Il les dépose dans `build/ci`.
+   - **Contrôles.**
+     - le job aarch64 est vert ;
+     - `cargo` existe bien sur `ubuntu-24.04-arm` (à vérifier dans le journal) ;
+     - la glibc demandée par `dtr-recomp` aarch64 est affichée dans le journal ;
+     - les fichiers sont aarch64 (`file`), et l'AppImage s'extrait sous qemu.
+   - **Essai réel.** C'est l'utilisateur qui le fait, sur le ClockworkPi.
+6. **Documentation.** PORTABLE.md et LAUNCHER_A_ADAPTER.md sont à jour jusqu'à l'étape 4. Il restera à y
+   noter les résultats du run et du ClockworkPi.
 7. **Accord de l'utilisateur** avant le tag `v0.2.0-test.2`.
+
+### Risques à surveiller sur le ClockworkPi
+
+- **glibc de `dtr-recomp`.** Compilé sur Ubuntu 24.04 ARM, il demandera sans doute `GLIBC_2.34` ou plus,
+  comme sur x86. Une image ClockworkPi plus ancienne (Debian 11, glibc 2.31) le refuserait. Le jeu, lui, ne
+  demande que `GLIBC_2.17`.
+  - **Remède possible.** Compiler `dtr-recomp` en musl statique, avec la cible Rust
+    `aarch64-unknown-linux-musl` et `musl-tools`. C'est une nouvelle dépendance de CI : à demander.
+- **SDL2 du système.** Les en-têtes livrés sont ceux d'Ubuntu 24.04 (SDL 2.30). Si la SDL du ClockworkPi est
+  plus ancienne, une fonction récente appelée par le runtime manquerait au lancement (« undefined symbol »).
+- **`libGL.so.1`.** `build_zig.sh` l'exige pour lier. Sur un système GLES seul, sans GLVND, il manquerait. Il
+  faudrait alors charger les fonctions GL 1.x par `SDL_GL_GetProcAddress` et ne plus lier `-lGL`.
+- **Performances.** xBR, CRT et le pack HD (949 Mo) peuvent être lourds sur un GPU de Pi.
+
+### Étapes 2 et 3 : scripts et essais sous qemu (WSL2, qemu-user 8.2.2, 2026-12-06)
+
+| Essai | Résultat |
+|---|---|
+| `alleger_zig.sh … linux-aarch64` | 315 Mo → 202 Mo (copie du zig x86) ; 302 Mo → 189 Mo (zig aarch64) |
+| headless `aarch64-linux-gnu.2.28`, zig allégé, croisé | 5 s ; binaire aarch64, au plus `GLIBC_2.17` |
+| `host_sdl.c`, `gfx_gl.c`, `hd_sprites.c`, `dxt.c` pour aarch64 (`-c`) | compilent (`-DSDL_DISABLE_IMMINTRIN_H`) |
+| headless `aarch64-linux-musl` statique, zig complet, sous qemu | 40 s de compilation ; **191 fichiers identiques** à `build/essai_msvc`, en 12 s |
+| même chose **sans** `-fsigned-char` | 191 identiques aussi |
+| `build_zig.sh nogen` en x86_64 (WSL) | inchangé : `OK … (version fr, zig, x86_64, glibc 2.28)` |
+| `paquet_release.sh linux` avec zig aarch64, depuis un clone | `architecture : aarch64`, archive de 49 Mo |
+| `paquet_appimage.sh` avec zig aarch64, `runtime-aarch64` et appimagetool **x86_64** | AppImage aarch64 de 52 Mo (ELF aarch64 static-pie), extraite sous qemu : zig et `dtr-recomp` aarch64, en-têtes libc aarch64 seulement |
+| zig aarch64 de l'AppImage, lancé sous qemu, compile le jeu | compile en 43 s (headless, cache vide), 59 s avec les fichiers SDL ; même taille que le binaire du zig x86 (2 236 360 octets), 62 octets différents : l'heure de compilation (`__TIME__` des rapports de bug) |
+
+Le traducteur de ces essais était factice : le headless aarch64 tenait lieu de `dtr-recomp`, juste pour la
+vérification d'architecture. Le vrai `dtr-recomp` aarch64 viendra du run GitHub.
 
 ## Pièges rencontrés
 
@@ -97,6 +138,14 @@ avec l'accord de l'utilisateur, une pré-release `v0.2.0-test.2`.
 - **`sed '/A/,/B/d'`** sur un bloc ajouté laisse la ligne vide qui le suivait : contrôler `git diff` avant de
   commiter.
 - **Horloge de WSL.** `make` signale « modification time in the future » : c'est sans gravité.
+- **binfmt dans WSL.** `qemu-user-binfmt` est installé, mais rien n'est enregistré : il n'y a pas de
+  `systemd-binfmt` actif. Un binaire aarch64 donne « Exec format error ». Deux voies :
+  - passer par `qemu-aarch64 BINAIRE` (petit lanceur `build/arm/headless_qemu.sh` pour `essai_images.sh`) ;
+  - enregistrer à la main, en root : `grep -v '^#' /usr/lib/binfmt.d/qemu-aarch64.conf >
+    /proc/sys/fs/binfmt_misc/register`. C'est indispensable pour lancer zig aarch64, qui relance ses
+    sous-processus, et ça ne dure que jusqu'au redémarrage de WSL.
+- **WSL et git.** Il ne lit pas ce worktree. Pour un essai de paquet : `git bundle create build/portable.bundle
+  HEAD`, puis `git clone` dans `~/arm-paquet` (pas `/tmp`, qui peut être vidé).
 - **Pack HD.** Il est dans le dossier principal (`../tucker-recomp/mods`). On le lit avec `--mods`, sans rien y
   écrire.
 
@@ -104,5 +153,8 @@ avec l'accord de l'utilisateur, une pré-release `v0.2.0-test.2`.
 
 - **Modèle du ClockworkPi.** La sortie de `cat /proc/device-tree/model; free -h` donnerait le module (CM4, CM5,
   A06…), donc le GPU et la mémoire.
-- **Système du ClockworkPi.** La sortie de `uname -m; ldd --version | head -1; echo $XDG_SESSION_TYPE`
-  donnerait l'architecture, la version de glibc et la session (X11 ou Wayland).
+- **Système du ClockworkPi.** La sortie de `uname -m; ldd --version | head -1; echo $XDG_SESSION_TYPE;
+  ls /usr/lib/aarch64-linux-gnu/ | grep -E 'libSDL2-2|libGL.so|libGLESv2'` donnerait l'architecture, la glibc,
+  la session (X11 ou Wayland), et la présence de SDL2, libGL et GLES.
+- **Run GitHub.** L'utilisateur doit le lancer à la main : Actions → Release → *Run workflow* → `portable`.
+  Il dépose ensuite les artefacts dans `build/ci`.
