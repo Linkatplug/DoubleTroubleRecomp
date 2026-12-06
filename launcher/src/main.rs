@@ -3443,10 +3443,14 @@ impl App {
                 return;
             };
             if !u.git {
+                if !u.version.is_empty() {
+                    ui.label(RichText::new(format!("Version {}", u.version)).weak().small());
+                }
                 ui.label(RichText::new(tr(
                     "Projet installé sans Git (archive ZIP) : pas de mise à jour automatique. Téléchargez la nouvelle version, ou installez le projet avec git clone (guide, section 3).",
                     "Project installed without Git (ZIP archive): no automatic update. Download the new version, or install the project with git clone (guide, section 3).",
                 )).weak());
+                ui.hyperlink_to(tr("Versions publiées (GitHub)", "Published versions (GitHub)"), updates::RELEASES_URL);
                 return;
             }
             ui.label(RichText::new(format!("{} {} · {}", tr("Branche", "Branch"), u.branch, u.head)).weak().small());
