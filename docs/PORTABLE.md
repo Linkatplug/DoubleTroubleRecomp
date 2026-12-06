@@ -510,6 +510,14 @@ et DE (voir docs/VERSIONS.md).
 
 Chantier en cours, suivi pas à pas dans [SUIVI_ARM.md](SUIVI_ARM.md).
 
+**Systèmes pris en charge.** 64 bits seulement (décision de l'utilisateur) : Windows x64, Linux x86_64 (Steam
+Deck compris) et Linux aarch64.
+- **glibc.** Le traducteur `dtr-recomp` des releases est compilé sur Ubuntu 24.04 et demande une glibc 2.34 ou
+  plus récente : Debian 12, Raspberry Pi OS Bookworm, Ubuntu 22.04, SteamOS 3. Debian 11 et plus ancien ne
+  sont pas pris en charge (musl écarté par l'utilisateur).
+- **SDL2.** Le jeu compilé ne demande que `GLIBC_2.17`, et une SDL 2.0.14 ou plus récente (`SDL_OpenURL` est la
+  fonction la plus récente qu'il appelle).
+
 ### Rendu OpenGL ES 3.0
 
 Les GPU ARM (Raspberry Pi V3D, Mali Panfrost) n'offrent qu'OpenGL 3.1 ou OpenGL ES 3. Le jeu demandait OpenGL 3.3
