@@ -129,6 +129,9 @@ launcher lancé avec un `APPDATA` temporaire.
 
 ## Release
 
+- [x] Run manuel de `release.yml` sur `portable`, commit `4337dbe` (2026-12-06) : les 3 jobs réussis, launcher Linux
+      compilé par zig (glibc 2.28) en x86_64 **et en aarch64**. Le premier essai du job aarch64 échouait :
+      `-Wl,--fix-cortex-a53-843419` refusée par zig, retirée dans `tools/zig_linker.sh`. Artefacts pas encore essayés.
 - [x] Run manuel de `release.yml` sur `portable` (commit `a143039`). Les 3 jobs ont produit leurs fichiers.
       Traducteurs Linux statiques, fichiers de la bonne architecture, même `VERSION` partout.
 - [x] Pré-release `v0.2.0-test.2` (tag sur `f1b454f`), publiée le 2026-12-06. Vérifié par l'API GitHub :
