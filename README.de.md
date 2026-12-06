@@ -12,7 +12,7 @@ verändern oder weiterzugeben.
 > ⚠️ In Arbeit. **Sie müssen das Originalspiel besitzen**: Dieses Repository enthält keine
 > Spieldateien und keinen aus seinen ausführbaren Dateien erzeugten Code.
 
-> 💿 **Derzeit unterstützte Version: die französische CD als ISO-Abbild**, die auf [dieser Abandonware-France-Seite](https://www.abandonware-france.org/ltf_abandon/ltf_jeu.php?id=662&fic=liens) (Abschnitt „Version ISO“, dort ist alles erklärt). So prüfen Sie es: `TUCKER\TUCKER.EXE` ist **284 677 Bytes** groß. Die englische, deutsche, spanische und polnische Version erkennt der Launcher und kompiliert sie, sie sind aber noch im Test (die spanische hat keine Sprachausgabe: Ihre Dialogzeilen bleiben lange genug zum Lesen stehen) ([Details, auf Englisch](docs/TECHNIQUE.en.md#7-game-versions)).
+> 💿 **Derzeit unterstützte Version: die französische CD als ISO-Abbild**, die auf [dieser Abandonware-France-Seite](https://www.abandonware-france.org/ltf_abandon/ltf_jeu.php?id=662&fic=liens) (Abschnitt „Version ISO“, dort ist alles erklärt). So prüfen Sie es: `TUCKER\TUCKER.EXE` ist **284 677 Bytes** groß. Die englische, deutsche, spanische und polnische Version erkennt der Launcher und kompiliert sie, sie sind aber noch im Test (die spanische hat keine Sprachausgabe: Ihre Dialogzeilen bleiben lange genug zum Lesen stehen) ([Details, auf Englisch](docs/TECHNIQUE.en.md#7-game-versions)). Die englische (US), deutsche, spanische und polnische Version finden Sie auf [dieser MyAbandonware-Seite](https://www.myabandonware.com/game/bud-tucker-in-double-trouble-bov#downloads).
 
 > ⚠️ **Derzeit: HD-Hintergründe ja, HD-Sprites nein.** Die HD-Hintergründe sehen gut aus, aber
 > HD-Figuren und -Objekte (Sprites) sind noch fehlerhaft: abgeschnittene Bilder, manche Figuren

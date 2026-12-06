@@ -92,7 +92,7 @@ archivo. Evita las carpetas sincronizadas (OneDrive): allí la compilación es l
 
 ## 4. Preparar el juego original
 
-> 💿 **Versión compatible por ahora: el CD francés, como imagen ISO**, la de [esta página de Abandonware France](https://www.abandonware-france.org/ltf_abandon/ltf_jeu.php?id=662&fic=liens) (sección «Version ISO», allí se explica todo). Cómo comprobarlo: `TUCKER\TUCKER.EXE` ocupa **284 677 bytes**. Las versiones inglesa, alemana, española y polaca las reconoce el launcher y se compilan, pero aún están en pruebas (la española no tiene voces: sus frases se quedan en pantalla el tiempo de leerlas) ([detalles](TECHNIQUE.en.md#7-game-versions)).
+> 💿 **Versión compatible por ahora: el CD francés, como imagen ISO**, la de [esta página de Abandonware France](https://www.abandonware-france.org/ltf_abandon/ltf_jeu.php?id=662&fic=liens) (sección «Version ISO», allí se explica todo). Cómo comprobarlo: `TUCKER\TUCKER.EXE` ocupa **284 677 bytes**. Las versiones inglesa, alemana, española y polaca las reconoce el launcher y se compilan, pero aún están en pruebas (la española no tiene voces: sus frases se quedan en pantalla el tiempo de leerlas) ([detalles](TECHNIQUE.en.md#7-game-versions)). Las versiones inglesa (EE. UU.), alemana, española y polaca están en [esta página de MyAbandonware](https://www.myabandonware.com/game/bud-tucker-in-double-trouble-bov#downloads).
 
 El proyecto necesita la carpeta que contiene **`TUCKER.EXE`** e **`INTRO.EXE`**, junto con los
 demás archivos del CD (imágenes, sonidos, vídeos). Tres opciones:
