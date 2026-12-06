@@ -217,8 +217,12 @@ avec **F12** (onglet Affichage) et **F10**.
 toutes ses tuiles sans rendre la main. Une planche de personnages de 1024×1024 occupait ainsi la carte
 graphique de longues secondes d'affilée, assez pour que le pilote se réinitialise (écrans noirs, erreur de
 la carte), même sur une carte récente. Le launcher découpe donc chaque grande image en morceaux, avec une
-marge recouverte qu'il retire au recollage (aucune couture), envoie les morceaux un par un en priorité basse,
-avec une pause après chacun, et s'arrête de lui-même après 3 images ratées d'affilée.
+marge recouverte qu'il retire au recollage (aucune couture), et les envoie **par paquets** (16 morceaux par
+lancement d'Upscayl, 8 en « Carte graphique modeste »), en priorité basse, avec une pause après chaque paquet.
+Les paquets comptent : chaque lancement d'Upscayl coûte une dizaine de cœurs du processeur pendant 1,5 s
+(préparation de ses programmes pour la carte, chargement du modèle) ; un lancement par morceau faisait
+chauffer le processeur et durer le pack des heures. Un morceau raté est repris seul, avec des tuiles plus
+petites ; le launcher s'arrête de lui-même après 3 images ratées d'affilée.
 
 **Modèles ×2 (à ajouter soi-même).** Les modèles fournis avec Upscayl sont tous des ×4. Pour un pack ×2,
 Upscayl calcule en ×4 puis réduit : la carte graphique travaille autant qu'en ×4 (seul le pack final est plus

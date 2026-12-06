@@ -106,8 +106,14 @@ launcher lancé avec un `APPDATA` temporaire.
 - [x] Compilation : `@fichiers 50` ; zig `--verbose-cc` annonce 576 fichiers la première fois sous Windows
       (526 de la bibliothèque C mingw), 121 sous Linux (71 de glibc) ; test `compilation_et_morceaux`.
 - [x] `cargo test --release` : 25 tests verts ; le launcher compile sans avertissement (Windows).
-- [ ] **Vrai Upscayl sur la RTX 5070 de l'utilisateur** : décors, puis personnages et objets, sans écran noir
-      ni erreur de la carte ; temps total ; « Carte graphique modeste » si besoin.
+- [~] **Vrai Upscayl sur la RTX 5070 de l'utilisateur**, version « un lancement par morceau » (2026-12-06) :
+      `high-fidelity-4x`, ×4, carte modeste ; décors, cinématiques, barre puis export des sprites sans écran
+      noir ; carte calme (50 W, 49 °C), mais **processeur à 136 W** : chaque lancement d'Upscayl ≈ 16 s de temps
+      processeur (une dizaine de cœurs pendant 1,5 s), 2 669 lancements prévus pour les sprites. Arrêté à 1/2669.
+- [x] **Paquets** : un lancement d'Upscayl par paquet de morceaux (16, ou 8 en carte modeste), petites images
+      regroupées ; test avec le faux Upscayl : 3 lancements au lieu de 17, recollage exact, reprise et arrêt.
+      Sprites du jeu : 1 740 morceaux en 109 lancements (normal), 2 681 en 336 (carte modeste).
+- [ ] Vrai Upscayl avec les paquets : sprites jusqu'au bout, sans écran noir, processeur et durée raisonnables.
 - [ ] La fenêtre du launcher : choix Méthode / Taille, avertissement, barre qui avance pendant le pack et la
       compilation.
 - [ ] Pack ×2 et ×3 dans le jeu (décors, barre, sprites) ; pack Processeur ×2 sur le ClockworkPi.

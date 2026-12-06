@@ -76,7 +76,10 @@ sprites ; on croyait que c'était planté faute de vraie barre. Fait (commits `2
 - **Barres** : `@progression FAIT TOTAL` (pack), `@fichiers N` + lignes de zig `--verbose-cc` (compilation,
   `DTR_PROGRESSION=1` posé par le launcher), temps écoulé pendant la préparation ; lignes techniques cachées.
 - **Réparer** passe encore par `hd_export.py --upscayl` (avec `--upscayl-echelle`, tuiles 64/32, pause 1 s).
-- Pas encore essayé avec le vrai Upscayl (règle : ne jamais lancer soi-même un calcul GPU lourd) : c'est à
+- **Paquets** (après un premier essai réel : processeur à 136 W) : un lancement d'Upscayl coûte ≈ 16 s de temps
+  processeur ; les morceaux partent donc par paquets de 16 (8 en carte modeste), `@agrandir` a un 9e champ (LOT).
+  Le faux Upscayl de test traite aussi un dossier et note ses lancements (`FAUX_UPSCAYL_JOURNAL`).
+- Pas encore essayé jusqu'au bout avec le vrai Upscayl (règle : ne jamais lancer soi-même un calcul GPU lourd) : c'est à
   l'utilisateur. Voir `ESSAIS_A_FAIRE.md`, section « Pack HD ».
 
 ## Essais

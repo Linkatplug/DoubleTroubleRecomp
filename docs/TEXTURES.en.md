@@ -212,8 +212,11 @@ game with **F12** (Display tab) and **F10**.
 **Why in pieces.** Upscayl has no pause or throttle: once a picture is started, it runs all its tiles without
 letting go. A 1024×1024 character sheet thus kept the graphics card busy for long seconds in a row, enough for
 the driver to reset (black screens, card error), even on a recent card. The launcher therefore cuts every
-large picture into pieces, with an overlapping margin it removes when stitching back (no seam), sends the
-pieces one by one at low priority, with a pause after each, and stops by itself after 3 failed pictures in a row.
+large picture into pieces, with an overlapping margin it removes when stitching back (no seam), and sends them
+**in batches** (16 pieces per Upscayl run, 8 with "Modest graphics card"), at low priority, with a pause after each
+batch. Batches matter: every Upscayl run costs about ten processor cores for 1.5 s (preparing its programs for
+the card, loading the model); one run per piece made the processor hot and the pack last hours. A failed piece
+is redone alone with smaller tiles; the launcher stops by itself after 3 failed pictures in a row.
 
 **×2 models (to add yourself).** The models shipped with Upscayl are all ×4. For a ×2 pack, Upscayl computes
 at ×4 then shrinks: the graphics card works as hard as for ×4 (only the final pack is lighter). A true ×2
