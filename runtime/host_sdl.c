@@ -1,5 +1,6 @@
 /* Hôte SDL2 + OpenGL 3.3 : fenêtre, temps réel, souris, clavier, son, menu de réglages.
  * F12 : menu de réglages (le jeu est en pause) ; F11 ou Alt+Entrée : plein écran ; fermer la fenêtre : quitter.
+ * Manette (SDL GameController) : curseur au stick, A / B clics gauche / droit, Start menu F12 (voir « manette »).
  * Réglages lus et écrits dans settings.ini (%APPDATA%\DoubleTroubleRecomp\ par défaut, ou --config FICHIER),
  * partagé avec le launcher. Options d'affichage en ligne de commande (valables pour la session, voir docs/SETTINGS.md) :
  *   --resolution LxH   --echelle N   --plein   --fenetre   --filtre nearest|smooth|xbr|crt   --format43 0|1   --vsync 0|1
@@ -8,6 +9,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <math.h>
 #include <sys/stat.h>
 #define SDL_MAIN_HANDLED
 #include <SDL.h>
@@ -87,6 +89,65 @@ static uint8_t pc_scancode(SDL_Scancode s) {
     size_t i;
     for (i = 0; i < sizeof map / sizeof map[0]; i++) if (map[i].s == s) return map[i].pc;
     return 0;
+}
+
+/* ------------------------------------------------------------------ manette (SDL GameController) */
+/* En jeu : stick gauche : curseur, d'autant plus vite qu'il est incliné ; croix et stick droit : curseur lent,
+ * pour viser ; A : clic gauche ; B : clic droit (verbe suivant, comme la souris) ; X maintenu : zones
+ * cliquables (comme Espace) ; Start : menu F12 ; Back : Échap. Dans le menu F12 : croix ou stick gauche pour
+ * choisir et régler, A valide, B revient, LB / RB changent d'onglet, Start ferme.
+ * Sur Steam Deck, Steam présente les commandes comme une manette ; son pavé tactile droit reste une souris. */
+static SDL_GameController *pad;
+static int pad_mb;                          /* boutons de souris tenus par la manette (A, B) */
+static float pad_x, pad_y;                  /* curseur au sous-pixel près, pendant un déplacement à la manette */
+static uint64_t pad_t;                      /* temps du dernier déplacement calculé */
+#define PAD_DEAD 0.18f                      /* zone morte des sticks */
+#define PAD_FAST 240.f                      /* pixels du jeu par seconde, stick gauche au bout */
+#define PAD_SLOW 50.f                       /* pixels du jeu par seconde, croix ou stick droit au bout */
+
+static float pad_axis(SDL_GameControllerAxis a) {
+    float v = SDL_GameControllerGetAxis(pad, a) / 32767.f;
+    if (v > -PAD_DEAD && v < PAD_DEAD) return 0;
+    v = v > 0 ? (v - PAD_DEAD) / (1 - PAD_DEAD) : (v + PAD_DEAD) / (1 - PAD_DEAD);
+    return v > 1 ? 1 : v < -1 ? -1 : v;
+}
+
+static int pad_held(SDL_GameControllerButton b) { return pad && SDL_GameControllerGetButton(pad, b); }
+
+static void pad_open(int index) {
+    if (pad || !SDL_IsGameController(index)) return;
+    pad = SDL_GameControllerOpen(index);
+    if (pad && rt_cfg.verbose) fprintf(stderr, "[manette] %s\n", SDL_GameControllerName(pad));
+}
+
+static void pad_close(SDL_JoystickID id) {
+    int i;
+    if (!pad || SDL_JoystickInstanceID(SDL_GameControllerGetJoystick(pad)) != id) return;
+    SDL_GameControllerClose(pad);
+    pad = NULL; pad_mb = 0;
+    for (i = 0; i < SDL_NumJoysticks(); i++) pad_open(i);   /* une autre manette branchée prend le relais */
+}
+
+/* menu F12 : direction tenue (croix ou stick gauche), répétée comme une touche du clavier */
+static int pad_menu_dir(int *dirty) {
+    static int last = -1;
+    static Uint32 next;
+    Uint32 now = SDL_GetTicks();
+    int d = -1;
+    if (pad) {
+        float x = SDL_GameControllerGetAxis(pad, SDL_CONTROLLER_AXIS_LEFTX) / 32767.f;
+        float y = SDL_GameControllerGetAxis(pad, SDL_CONTROLLER_AXIS_LEFTY) / 32767.f;
+        if (pad_held(SDL_CONTROLLER_BUTTON_DPAD_UP) || y < -0.6f) d = MK_UP;
+        else if (pad_held(SDL_CONTROLLER_BUTTON_DPAD_DOWN) || y > 0.6f) d = MK_DOWN;
+        else if (pad_held(SDL_CONTROLLER_BUTTON_DPAD_LEFT) || x < -0.6f) d = MK_LEFT;
+        else if (pad_held(SDL_CONTROLLER_BUTTON_DPAD_RIGHT) || x > 0.6f) d = MK_RIGHT;
+    }
+    if (d < 0) { last = -1; return 0; }
+    if (d == last && (Sint32)(now - next) < 0) return 0;
+    next = now + (d == last ? 90 : 400);
+    last = d;
+    *dirty = 1;
+    return menu_key((MenuKey)d);
 }
 
 /* ------------------------------------------------------------------ son */
@@ -368,6 +429,8 @@ int host_init(int argc, char **argv) {
         fprintf(stderr, "SDL : %s\n", SDL_GetError());
         return 0;
     }
+    if (SDL_InitSubSystem(SDL_INIT_GAMECONTROLLER) != 0)  /* manettes : facultatives (SDL_CONTROLLERDEVICEADDED) */
+        fprintf(stderr, "SDL : pas de manette (%s)\n", SDL_GetError());
     if (settings.window_scale > max_scale()) settings.window_scale = max_scale();
     game_h = settings.aspect_43 ? 240 : 200;
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
@@ -635,9 +698,23 @@ static void menu_modal(void) {
                 break;
             case SDL_WINDOWEVENT: dirty = 1; break;
             case SDL_TEXTINPUT: menu_text(e.text.text); dirty = 1; break;
+            case SDL_CONTROLLERDEVICEADDED: pad_open(e.cdevice.which); break;
+            case SDL_CONTROLLERDEVICEREMOVED: pad_close(e.cdevice.which); break;
+            case SDL_CONTROLLERBUTTONDOWN:
+                switch (e.cbutton.button) {
+                case SDL_CONTROLLER_BUTTON_A: r |= menu_key(MK_OK); break;
+                case SDL_CONTROLLER_BUTTON_B: r |= menu_key(MK_BACK); break;
+                case SDL_CONTROLLER_BUTTON_LEFTSHOULDER: r |= menu_key(MK_PREV_TAB); break;
+                case SDL_CONTROLLER_BUTTON_RIGHTSHOULDER: r |= menu_key(MK_NEXT_TAB); break;
+                case SDL_CONTROLLER_BUTTON_START: r |= MENU_CLOSE; break;
+                default: break;
+                }
+                dirty = 1;
+                break;
             default: break;
             }
         }
+        r |= pad_menu_dir(&dirty);
         if (r & MENU_REPORT) { write_report(); dirty = 1; }
         if (r & MENU_OPEN_DIR) open_folder(menu_report_dir());
         if (r & MENU_DISPLAY) apply_display();
@@ -655,12 +732,53 @@ static void menu_modal(void) {
     t0 += SDL_GetPerformanceCounter() - start;            /* le temps du jeu ne s'est pas écoulé pendant le menu */
 }
 
+/* ------------------------------------------------------------------ manette en jeu (voir plus haut) */
+static void pad_button(const SDL_ControllerButtonEvent *b) {
+    int down = b->state == SDL_PRESSED, bit;
+    switch (b->button) {
+    case SDL_CONTROLLER_BUTTON_A: bit = 1; break;
+    case SDL_CONTROLLER_BUTTON_B: bit = 2; break;
+    case SDL_CONTROLLER_BUTTON_X:
+        if (settings.hotspots && down != zones_held) { zones_held = down; zones_n = -1; redraw = 1; }
+        return;
+    case SDL_CONTROLLER_BUTTON_START: if (down) menu_modal(); return;
+    case SDL_CONTROLLER_BUTTON_BACK: key_push(down ? 0x01 : 0x81); return;
+    default: return;
+    }
+    if (down) { pad_mb |= bit; press_until[bit >> 1] = host_time_us() + 80000; }
+    else pad_mb &= ~bit;
+}
+
+/* curseur : vitesse des sticks et de la croix × temps écoulé depuis le dernier appel */
+static void pad_move(void) {
+    uint64_t now = host_time_us();
+    float dt = pad_t && now > pad_t ? (float)(now - pad_t) / 1e6f : 0, lx, ly, n, vx, vy;
+    pad_t = now;
+    if (!pad || dt <= 0) return;
+    if (dt > 0.05f) dt = 0.05f;
+    lx = pad_axis(SDL_CONTROLLER_AXIS_LEFTX); ly = pad_axis(SDL_CONTROLLER_AXIS_LEFTY);
+    n = sqrtf(lx * lx + ly * ly);                         /* vitesse en n² : précis près du centre */
+    vx = lx * n * PAD_FAST + pad_axis(SDL_CONTROLLER_AXIS_RIGHTX) * PAD_SLOW;
+    vy = ly * n * PAD_FAST + pad_axis(SDL_CONTROLLER_AXIS_RIGHTY) * PAD_SLOW;
+    vx += (pad_held(SDL_CONTROLLER_BUTTON_DPAD_RIGHT) - pad_held(SDL_CONTROLLER_BUTTON_DPAD_LEFT)) * PAD_SLOW;
+    vy += (pad_held(SDL_CONTROLLER_BUTTON_DPAD_DOWN) - pad_held(SDL_CONTROLLER_BUTTON_DPAD_UP)) * PAD_SLOW;
+    if (vx == 0 && vy == 0) return;
+    if ((int)pad_x != mx || (int)pad_y != my) { pad_x = mx + 0.5f; pad_y = my + 0.5f; }   /* la souris a bougé */
+    pad_x += vx * dt; pad_y += vy * dt;
+    if (pad_x < 0) pad_x = 0; if (pad_x > 319.99f) pad_x = 319.99f;
+    if (pad_y < 0) pad_y = 0; if (pad_y > 199.99f) pad_y = 199.99f;
+    mx = (int)pad_x; my = (int)pad_y;
+}
+
 /* ------------------------------------------------------------------ événements */
 void host_pump(void) {
     SDL_Event e;
     while (SDL_PollEvent(&e)) {
         switch (e.type) {
         case SDL_QUIT: host_quit = 1; break;
+        case SDL_CONTROLLERDEVICEADDED: pad_open(e.cdevice.which); break;
+        case SDL_CONTROLLERDEVICEREMOVED: pad_close(e.cdevice.which); break;
+        case SDL_CONTROLLERBUTTONDOWN: case SDL_CONTROLLERBUTTONUP: pad_button(&e.cbutton); break;
         case SDL_WINDOWEVENT:                             /* exposée, redimensionnée, restaurée… */
             if (e.window.event == SDL_WINDOWEVENT_FOCUS_LOST) zones_held = 0;   /* Espace relâché hors de la fenêtre */
             redraw = 1;
@@ -706,6 +824,7 @@ void host_pump(void) {
         default: break;
         }
     }
+    pad_move();
     if (mx < 0) mx = 0; if (mx > 319) mx = 319;
     if (my < 0) my = 0; if (my > 199) my = 199;
 }
@@ -714,7 +833,7 @@ void host_sleep_us(uint64_t us) { SDL_Delay((Uint32)((us + 999) / 1000)); }   /*
 
 void host_mouse(int *x, int *y, int *b) {
     uint64_t now = host_time_us();
-    int i, held = mb;
+    int i, held = mb | pad_mb;
     for (i = 0; i < 3; i++) if (now < press_until[i]) held |= 1 << i;
     *x = mx; *y = my; *b = held;
 }
