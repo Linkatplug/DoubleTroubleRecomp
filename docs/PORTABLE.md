@@ -264,6 +264,75 @@ sh build_zig.sh nogen [VER]   # recompile sans retraduire
 - Le binaire n'exige au plus que `GLIBC_2.14`, avec `libSDL2-2.0.so.0` et `libGL.so.1` pris dans le système.
 - 191 fichiers identiques à la référence MSVC.
 - Le jeu s'ouvre sous WSLg (OpenGL 4.5, Mesa).
+- `build_zig.sh` trouve `TUCKER.EXE` et `INTRO.EXE` à la casse près, comme `dtr-recomp --version-jeu`
+  (`find_nocase`) : une ISO montée sous Linux montre souvent des noms en minuscules.
+
+---
+
+## Release : archives Windows et Linux, AppImage
+
+Aucune archive ne contient de fichier du jeu : le C est généré chez le joueur, à partir de son CD. Les scripts
+prennent les outils déjà téléchargés en arguments ; ils ne téléchargent rien eux-mêmes.
+
+| Archive | Script | Contenu en plus des sources (`git archive`) | Taille (essai) |
+|---|---|---|---|
+| `…-Windows-x64.zip` | `tools/paquet_release.sh windows` | `third_party/zig` (allégé), `third_party/SDL2-2.32.10` (en-têtes, `SDL2.lib`, `SDL2.dll`, licence), `bin/dtr-recomp.exe`, le launcher s'il est donné | 84 Mo (297 Mo décompressé) |
+| `…-Linux-x64.tar.xz` | `tools/paquet_release.sh linux` | `third_party/zig-linux` (allégé), `third_party/SDL2-linux` (en-têtes et `copyright`), `bin/dtr-recomp` | 53 Mo (226 Mo décompressé) |
+| `….AppImage` | `tools/paquet_appimage.sh` | `runtime/` et `build_zig.sh` seulement, zig allégé, en-têtes SDL2, `dtr-recomp`, `AppRun` | — (attend `appimagetool`) |
+
+```sh
+sh tools/paquet_release.sh windows SORTIE NOM ZIG SDL RECOMP [LAUNCHER]
+sh tools/paquet_release.sh linux   SORTIE NOM ZIG SDL RECOMP
+sh tools/paquet_appimage.sh        SORTIE NOM ZIG SDL RECOMP APPIMAGETOOL   # « aucun » : AppDir seul
+```
+
+- **`VERSION`.** Les archives n'ont pas de `.git`. Le script y écrit `git describe --tags --always`.
+  `build_zig.bat` et `build_zig.sh` le lisent : c'est la version inscrite dans les rapports de bug, au lieu de
+  « inconnu+ ».
+- **Traducteur.** `bin/dtr-recomp(.exe)` passe avant `recomp/target/release/` dans les deux scripts.
+  `DTR_RECOMP` les remplace tous les deux.
+- **Zip Windows.** Il est écrit par le `tar.exe` de Windows (`tar -a`), sinon par `zip`, sinon par PowerShell.
+- **Essais.**
+  - **Windows.** Archive décompressée, `build_zig.bat "…\TUCKER"` : traduction et compilation en 52 s, cache
+    vide compris. 191 fichiers identiques.
+  - **Linux.** L'archive a été faite dans WSL, depuis un clone (WSL ne lit pas ce worktree), avec un
+    traducteur factice. `build_zig.sh nogen` y compile en 5 s, avec `libSDL2` et `libGL` du système.
+    191 fichiers identiques.
+
+### AppImage : `tools/appimage/AppRun`
+
+1. **Première ouverture.** `AppRun` demande le dossier `TUCKER` du CD. Le dialogue vient de zenity (GNOME, SteamOS)
+   ou de kdialog (KDE). On peut aussi le donner avec `--cd DOSSIER`. Le dossier choisi ou son sous-dossier
+   `TUCKER` conviennent ; `dtr-recomp --version-jeu` le vérifie.
+2. **Compilation.** `runtime/`, `build_zig.sh` et `VERSION` sont copiés dans
+   `~/.local/share/DoubleTroubleRecomp/` (`XDG_DATA_HOME`). `third_party/SDL2-linux` y est un lien vers l'AppImage.
+   La compilation se fait là, avec `DTR_ZIG` et `DTR_RECOMP` pris dans l'AppImage. Une barre zenity
+   s'affiche pendant ce temps, et le journal va dans `compilation.log`.
+3. **Lancement.** Le jeu reçoit les arguments du launcher Windows : `--cd`, `--exe`, `--hd` (= le CD),
+   `--root`, `--saves` (`saves/` ou `saves_<ver>/` dans le même dossier) et `--son`. Les autres options
+   passent au jeu. Réglages et rapports restent dans `~/.config/DoubleTroubleRecomp`.
+4. **Ouvertures suivantes.** Le dossier est repris (`cd.txt`). On recompile seulement si la version de
+   l'AppImage ou celle du jeu change (`build/appimage.txt`), ou avec `--recompiler`. Si le CD a disparu, on
+   le redemande.
+5. **Messages.** En français si `LANG` est français, sinon en anglais.
+
+**Essai (WSL2).** AppDir préparé avec `paquet_appimage.sh … aucun` et un traducteur factice, qui recopie le C
+déjà généré.
+- CD aux noms en minuscules : compilation, puis intro jouée.
+- Deuxième lancement : pas de recompilation, et le dossier du CD est repris.
+- Pas encore essayé : l'AppImage elle-même (`appimagetool`), et les dialogues zenity, absents de WSL.
+
+### GitHub Actions (à faire, après accord)
+
+Ce que le workflow `release.yml` devra télécharger. Rien n'est téléchargé tant que ce n'est pas accepté.
+- **zig 0.14.1.** Windows : 82 Mo ; Linux : 49 Mo. Licence MIT, SHA-256 fixées dans le workflow.
+- **SDL2 2.32.10 VC.** 3 Mo, licence zlib, déjà utilisée par `build.bat`.
+- **`libsdl2-dev`.** Par `apt` sur le runner Ubuntu, pour les en-têtes.
+- **appimagetool.** Environ 10 Mo, licence MIT.
+
+Un job Linux construit `dtr-recomp` (`cargo build --release`). Le job Windows existant fait de même pour
+`dtr-recomp.exe`. On ne peut essayer le workflow qu'en poussant un tag, ce qui publie une Release : à
+décider avant.
 
 ---
 
@@ -373,7 +442,8 @@ et DE (voir docs/VERSIONS.md).
 - [x] zig sous Linux (`make CC="zig cc"`) et binaire portable glibc 2.28 : images identiques
 - [x] Compiler sur le Steam Deck lui-même : `build_zig.sh`, en-têtes SDL2 livrés, liaison aux `.so` du système
       (essayé dans WSL, pas encore sur un vrai Deck)
-- [ ] Livrer zig allégé, SDL2 et `dtr-recomp` dans la release (GitHub Actions)
+- [x] Archives de release avec zig allégé, SDL2 et `dtr-recomp` : `tools/paquet_release.sh` (essayées)
+- [ ] Les fabriquer dans GitHub Actions (`release.yml`) : téléchargements à accepter
 - [ ] `tools/hd_export.py` (création du pack HD) dépend encore de Python
 - [x] Casse des noms de fichiers sous Linux (`path_nocase`). Avant : `dos.c` cherchait les noms en MAJUSCULES.
 - [x] `crash.c` sous Linux : rapport de plantage sur signal (`SIGSEGV`…), avec la pile d'appels
@@ -383,4 +453,5 @@ et DE (voir docs/VERSIONS.md).
 - [x] Aide des boutons de la manette (carte, menu F12)
 - [ ] Nommer une sauvegarde à la manette : pas de clavier virtuel pour l'instant (choix de l'utilisateur)
 - [ ] Essai sur un vrai Steam Deck (modèle de commandes de Steam, mode jeu / gamescope)
-- [ ] Paquets AppImage ou Flatpak
+- [x] AppImage : `AppRun` et `tools/paquet_appimage.sh` (AppDir essayé)
+- [ ] AppImage fabriquée par `appimagetool` et essayée sur un vrai Linux (zenity) et sur le Deck

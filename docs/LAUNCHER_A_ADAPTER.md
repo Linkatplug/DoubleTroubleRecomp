@@ -15,11 +15,15 @@ reprendre, pour que le travail se fasse en une fois et sans conflit.
 | Outil | Rôle | Interface |
 |---|---|---|
 | `build_zig.bat` (Windows) | compile sans MSVC ni Python | **mêmes arguments et sorties que `build.bat`** : `build_zig.bat DOSSIER` (traduit puis compile), `build_zig.bat nogen [VER]` (compile seulement) ; sortie dans `build\` ou `build_<ver>\` ; code de sortie ≠ 0 en cas d'échec ; écrit `Version du jeu : xx` puis `OK : …` |
-| `Makefile` (Linux, Steam Deck) | même chose avec `make` | `make gen CD=DOSSIER VER=xx RECOMP=recomp/target/release/dtr-recomp` (traduit puis compile), `make VER=xx` (compile seulement), `CC="zig cc"` facultatif ; sortie `build/tucker` et `build/tucker_headless`, **sans `.exe`** |
+| `build_zig.sh` (Linux, Steam Deck) | compile sans `make`, Python ni paquets `-dev` | mêmes arguments que `build_zig.bat` ; sortie `build/tucker` et `build/tucker_headless`, **sans `.exe`** |
+| `Makefile` (Linux, développeurs) | même chose avec `make` et gcc | `make gen CD=DOSSIER VER=xx RECOMP=recomp/target/release/dtr-recomp` (traduit puis compile), `make VER=xx` (compile seulement), `CC="zig cc"` facultatif ; sortie `build/tucker` et `build/tucker_headless`, **sans `.exe`** |
 | `dtr-recomp` (Rust, `recomp/`) | traducteur, remplace `tools/recomp.py` + capstone | `dtr-recomp EXE DOSSIER [module] [préfixe] [version]`, mêmes arguments que `recomp.py` |
 | `dtr-recomp --version-jeu DOSSIER [addr]` | reconnaît la version du jeu | affiche `fr`, `en`, `es`, `pl` ou `de` (avec `addr` : le jeu d'adresses, `pl` → `es`) ; code 1 et message si inconnue |
-| `third_party\zig\` | compilateur zig 0.14.1 (MIT) | Windows : 82 Mo en zip, 327 Mo décompressé ; Linux : 49 Mo (`third_party/zig-linux`) |
+| `third_party\zig\` | compilateur zig 0.14.1 (MIT) | Windows : 273 Mo allégé ; Linux : 205 Mo allégé (`third_party/zig-linux`) |
 | `third_party\SDL2-2.32.10\` | SDL2 (zlib) | inchangé : la même archive `-VC` que `build.bat` |
+| `third_party/SDL2-linux/` | en-têtes SDL2 pour Linux (zlib) | ceux de `libsdl2-dev` ; la bibliothèque vient du système |
+| `bin\dtr-recomp(.exe)` | traducteur livré dans la release | les scripts le préfèrent à `recomp	argetelease\` ; `DTR_RECOMP` et `DTR_ZIG` remplacent les deux outils |
+| `VERSION` | version de la release | écrit par `tools/paquet_release.sh` ; inscrit dans les rapports de bug à la place du commit |
 
 Le jeu, de son côté, a reçu des nouveautés que le launcher doit connaître :
 - **Steam Deck.** Il reconnaît la machine et y prend d'autres valeurs par défaut (section 4).
@@ -106,14 +110,20 @@ tenir compte de la casse. Le runtime a le même travail à faire (reste à faire
 | À livrer | Taille | Licence |
 |---|---|---|
 | `dtr-recomp` Windows et Linux | 2,7 Mo chacun | MIT ; capstone (embarqué) BSD-3 |
-| zig 0.14.1 allégé (en-têtes Windows x86_64 et Linux glibc seulement) | < 200 Mo décompressé (327 Mo entier) | MIT |
+| zig 0.14.1 allégé (`tools/alleger_zig.sh`) | Windows 273 Mo, Linux 205 Mo décompressés | MIT |
 | SDL2 2.32.10 Windows (DLL, lib, en-têtes) | 3 Mo | zlib |
-| SDL2 en-têtes Linux (pour compiler sur le Deck) | ~8 Mo d'archive source, à demander | zlib |
+| SDL2 en-têtes Linux (pour compiler sur le Deck) | 2,8 Mo, ceux de `libsdl2-dev` | zlib |
+
+Les archives se fabriquent avec `tools/paquet_release.sh` et `tools/paquet_appimage.sh` (PORTABLE.md, section
+« Release »). Pour le launcher :
+- **Dans l'archive Windows**, tout est déjà là : rien à télécharger ni à installer pour compiler.
+- **Le chemin du traducteur** devient `bin\dtr-recomp.exe`.
+- **L'AppImage n'a pas besoin du launcher** : son `AppRun` demande le CD, compile et lance.
 
 Archives prévues par la feuille de route (section 8) :
-- `…-Windows-x64.zip` ;
-- `…-Linux-x64.tar.xz` ;
-- `.AppImage`.
+- `…-Windows-x64.zip` : essayée (84 Mo) ;
+- `…-Linux-x64.tar.xz` : essayée (53 Mo) ;
+- `.AppImage` : AppDir essayé, attend `appimagetool`.
 
 Aucune ne contient de fichier du jeu : le C est généré chez le joueur.
 
