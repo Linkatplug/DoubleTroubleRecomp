@@ -55,9 +55,10 @@ import zlib
 SPR_PAGE_W = 1024
 SPR_PAGE_H = 1024
 SPR_PAD = 8
-UPSCAYL_TUILES = (64, 32)     # taille des tuiles Upscayl, puis reprise plus petite (Réparer : prudence)
+UPSCAYL_TUILES = (64,)        # taille des tuiles Upscayl ; pas de reprise : relancer un morceau raté sur un pilote
+                              # en défaut a fini en écrans noirs (RTX 5070, 2026-12-06)
 UPSCAYL_PAUSE = 1.0           # secondes rendues à l'affichage entre deux calculs
-UPSCAYL_ARRET = 3             # images ratées d'affilée avant d'arrêter
+UPSCAYL_ARRET = 1             # arrêt dès la première image ratée (relancer reprend : images déjà faites gardées)
 SHEETS = "BUD_*,BUDL00_*,PEG_*,MAC_*,SCROBJ*,PANOBJS*,POINTER,CHARSET*,CHAR2,CLIO*,COGS*"
 
 

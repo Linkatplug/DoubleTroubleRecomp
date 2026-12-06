@@ -9,8 +9,14 @@
 //!   dizaine de cœurs pendant 1,5 s : compilation de ses programmes pour la carte, chargement du modèle). Les
 //!   morceaux partent donc par paquets (un dossier par lancement : `lot` morceaux au plus, de plusieurs images
 //!   si elles sont petites), en priorité basse, avec une pause après chaque paquet.
-//! - **Reprise.** Un morceau raté (image absente, vide ou de travers) est repris seul avec des tuiles plus
-//!   petites ; s'il rate encore, son image garde l'original. Arrêt après 3 images ratées d'affilée.
+//! - **Arrêt au premier échec.** Sur une RTX 5070, Upscayl a provoqué des erreurs mémoire de la carte
+//!   (« MMU Fault », nvlddmkm 13 et 153) ; relancer un morceau raté sur un pilote en défaut a fini en écrans
+//!   noirs (redémarrage forcé). Donc : au premier morceau raté (image absente, vide ou de travers), ou dès que
+//!   le journal de Windows montre une erreur du pilote graphique depuis le début (nvlddmkm, Display), on
+//!   s'arrête, sans rien relancer sur la carte.
+//! - **Reprise.** Une image déjà présente dans la destination, à la bonne taille, est sautée : relancer la
+//!   création (ou « Compléter les sprites ») reprend à la première image manquante ; un nouvel échec arrête
+//!   de nouveau, sans rien perdre.
 //!
 //! Le journal reçoit des lignes « @progression FAIT TOTAL » (morceaux), lues par la barre de progression du
 //! launcher. Voir docs/TEXTURES.md.
@@ -21,10 +27,52 @@ use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 
 /// pixels d'origine ajoutés autour d'un morceau, retirés au recollage
 const MARGE: usize = 16;
-/// tailles de tuile Upscayl : la première pour les paquets, les suivantes pour reprendre un morceau raté
-const TUILES: [u32; 3] = [128, 64, 32];
-/// images ratées d'affilée avant d'arrêter (la carte graphique est sans doute en difficulté)
-const ARRET: usize = 3;
+/// taille des tuiles d'Upscayl
+const TUILE: u32 = 128;
+
+/// date UTC au format du journal de Windows (2026-12-06T14:09:38.000Z)
+#[cfg(windows)]
+fn date_utc(t: std::time::SystemTime) -> String {
+    let s = t.duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0) as i64;
+    let (jours, rem) = (s.div_euclid(86400), s.rem_euclid(86400));
+    // jours depuis 1970 → date civile (algorithme de H. Hinnant)
+    let z = jours + 719468;
+    let era = z.div_euclid(146097);
+    let doe = z - era * 146097;
+    let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let y = yoe + era * 400 + if m <= 2 { 1 } else { 0 };
+    format!("{y:04}-{m:02}-{d:02}T{:02}:{:02}:{:02}.000Z", rem / 3600, rem % 3600 / 60, rem % 60)
+}
+
+/// erreur du pilote graphique dans le journal système de Windows depuis `depuis` (nvlddmkm : réinitialisation,
+/// erreur mémoire de la carte ; Display : pilote qui ne répondait plus). None : rien, ou journal illisible.
+#[cfg(windows)]
+pub fn erreur_pilote(depuis: std::time::SystemTime) -> Option<String> {
+    use std::os::windows::process::CommandExt;
+    let q = format!(
+        "/q:*[System[(Provider[@Name='nvlddmkm'] or Provider[@Name='Display']) and TimeCreated[@SystemTime>='{}']]]",
+        date_utc(depuis)
+    );
+    let out = Command::new("wevtutil")
+        .args(["qe", "System", &q, "/c:1", "/rd:true", "/f:text"])
+        .stdin(Stdio::null())
+        .stderr(Stdio::null())
+        .creation_flags(0x0800_0000)
+        .output()
+        .ok()?;
+    let t = String::from_utf8_lossy(&out.stdout);
+    let champ = |k: &str| t.lines().find_map(|l| l.trim().strip_prefix(k).map(|v| v.trim().to_string())).unwrap_or_default();
+    (out.status.success() && !t.trim().is_empty()).then(|| format!("{} {}", champ("Source:"), champ("Event ID:")))
+}
+
+#[cfg(not(windows))]
+pub fn erreur_pilote(_depuis: std::time::SystemTime) -> Option<String> {
+    None
+}
 
 pub struct Reglages {
     pub bin: PathBuf,
@@ -133,7 +181,6 @@ struct Image {
     alpha: bool,
     toile: Vec<u8>,
     restants: usize,
-    ratee: bool,
 }
 
 /// un morceau : rectangle utile (x0, y0, ww, hh) et rectangle envoyé, marge comprise (mx0, my0, mw, mh)
@@ -176,14 +223,17 @@ fn agrandir_dossier(src: &Path, dst: &Path, r: &Reglages, log: &dyn Fn(String), 
         r.pause_ms
     ));
     log(format!("@progression 0 {total}"));
+    // erreurs du pilote graphique : seulement celles survenues pendant ce travail (une erreur d'avant, déjà
+    // passée, ne doit pas empêcher de reprendre)
+    let debut = std::time::SystemTime::now();
+    let mut deja = 0usize;
     let tmp = src.join(".morceaux");
     let (d_in, d_out) = (tmp.join("entree"), tmp.join("sortie"));
     let s = r.echelle as usize;
     let mut en_cours: HashMap<usize, Image> = HashMap::new();
     let mut attente: VecDeque<Morceau> = VecDeque::new();
     let mut suivante = 0usize;
-    let (mut fait, mut ecrites, mut ratees_suite) = (0usize, 0usize, 0usize);
-    let mut ratees: Vec<String> = Vec::new();
+    let (mut fait, mut ecrites) = (0usize, 0usize);
     loop {
         // remplir un paquet : morceaux en attente, puis ceux des images suivantes
         while attente.len() < lot && suivante < liste.len() {
@@ -191,6 +241,12 @@ fn agrandir_dossier(src: &Path, dst: &Path, r: &Reglages, log: &dyn Fn(String), 
             suivante += 1;
             let (w, h) = tailles[i];
             let nom = liste[i].display().to_string().replace('\\', "/");
+            // reprise : image déjà agrandie à la bonne taille lors d'un passage précédent
+            if w > 0 && taille_png(&dst.join(&liste[i])) == Some((w * s, h * s)) {
+                fait += nb_morceaux(w, h, r.morceau);
+                deja += 1;
+                continue;
+            }
             let Some(img) = crate::mods::load_png(&src.join(&liste[i])).filter(|g| (g.w, g.h) == (w, h) && w > 0 && h > 0) else {
                 log(format!("{nom} : illisible, ignorée"));
                 fait += nb_morceaux(w, h, r.morceau);
@@ -217,7 +273,6 @@ fn agrandir_dossier(src: &Path, dst: &Path, r: &Reglages, log: &dyn Fn(String), 
                     alpha: img.px.chunks(4).any(|c| c[3] != 255),
                     toile: vec![0u8; w * s * h * s * 4],
                     restants: cx.len() * cy.len(),
-                    ratee: false,
                     px: img.px,
                 },
             );
@@ -226,91 +281,68 @@ fn agrandir_dossier(src: &Path, dst: &Path, r: &Reglages, log: &dyn Fn(String), 
             break;
         }
         let paquet: Vec<Morceau> = attente.drain(..attente.len().min(lot)).collect();
-        // tuile normale pour le paquet ; morceaux ratés repris seuls avec des tuiles plus petites
-        let mut a_faire: Vec<usize> = (0..paquet.len()).collect();
-        for (k, tuile) in TUILES.into_iter().enumerate() {
-            if a_faire.is_empty() {
-                break;
-            }
-            let groupes: Vec<Vec<usize>> = if k == 0 { vec![a_faire.clone()] } else { a_faire.iter().map(|&j| vec![j]).collect() };
-            let mut encore = Vec::new();
-            for g in groupes {
-                if stop.load(Ordering::SeqCst) {
-                    return Err("arrêté".into());
-                }
-                let _ = std::fs::remove_dir_all(&d_in);
-                std::fs::create_dir_all(&d_in).map_err(|e| e.to_string())?;
-                for &j in &g {
-                    let mo = paquet[j];
-                    let img = &en_cours[&mo.image];
-                    let mut px = Vec::with_capacity(mo.mw * mo.mh * 4);
-                    for y in mo.my0..mo.my0 + mo.mh {
-                        px.extend_from_slice(&img.px[(y * img.w + mo.mx0) * 4..(y * img.w + mo.mx0 + mo.mw) * 4]);
-                    }
-                    ecrire_png(&d_in.join(format!("{j:04}.png")), mo.mw, mo.mh, &px, true)?;
-                }
-                upscayl(r, &modeles, &d_in, &d_out, tuile, pid)?;
-                std::thread::sleep(std::time::Duration::from_millis(r.pause_ms));
-                if stop.load(Ordering::SeqCst) {
-                    return Err("arrêté".into());
-                }
-                for &j in &g {
-                    let mo = paquet[j];
-                    // Upscayl rend parfois une image vide sans signaler d'erreur : c'est un échec
-                    let bon = crate::mods::load_png(&d_out.join(format!("{j:04}.png"))).filter(|o| {
-                        let img = &en_cours[&mo.image];
-                        let vide_source = (mo.my0..mo.my0 + mo.mh)
-                            .all(|y| img.px[(y * img.w + mo.mx0) * 4..(y * img.w + mo.mx0 + mo.mw) * 4].chunks(4).all(|c| c[3] == 0));
-                        o.w == mo.mw * s && o.h == mo.mh * s && (vide_source || o.px.chunks(4).any(|c| c[3] != 0))
-                    });
-                    let Some(o) = bon else {
-                        encore.push(j);
-                        continue;
-                    };
-                    // recollage : partie intérieure du morceau agrandi, sans la marge
-                    let img = en_cours.get_mut(&mo.image).unwrap();
-                    let ow = img.w * s;
-                    let (ix, iy) = ((mo.x0 - mo.mx0) * s, (mo.y0 - mo.my0) * s);
-                    for y in 0..mo.hh * s {
-                        let a = ((iy + y) * o.w + ix) * 4;
-                        let b = ((mo.y0 * s + y) * ow + mo.x0 * s) * 4;
-                        img.toile[b..b + mo.ww * s * 4].copy_from_slice(&o.px[a..a + mo.ww * s * 4]);
-                    }
-                }
-            }
-            a_faire = encore;
+        if stop.load(Ordering::SeqCst) {
+            return Err("arrêté".into());
         }
-        // morceaux ratés malgré les reprises : leur image garde l'original
-        for &j in &a_faire {
-            if let Some(img) = en_cours.get_mut(&paquet[j].image) {
-                img.ratee = true;
+        let _ = std::fs::remove_dir_all(&d_in);
+        std::fs::create_dir_all(&d_in).map_err(|e| e.to_string())?;
+        for (j, mo) in paquet.iter().enumerate() {
+            let img = &en_cours[&mo.image];
+            let mut px = Vec::with_capacity(mo.mw * mo.mh * 4);
+            for y in mo.my0..mo.my0 + mo.mh {
+                px.extend_from_slice(&img.px[(y * img.w + mo.mx0) * 4..(y * img.w + mo.mx0 + mo.mw) * 4]);
             }
+            ecrire_png(&d_in.join(format!("{j:04}.png")), mo.mw, mo.mh, &px, true)?;
         }
-        for mo in &paquet {
-            if let Some(img) = en_cours.get_mut(&mo.image) {
-                img.restants -= 1;
+        upscayl(r, &modeles, &d_in, &d_out, TUILE, pid)?;
+        std::thread::sleep(std::time::Duration::from_millis(r.pause_ms));
+        if stop.load(Ordering::SeqCst) {
+            return Err("arrêté".into());
+        }
+        // le pilote graphique a-t-il signalé une erreur pendant ce travail ? Alors on s'arrête tout de suite :
+        // relancer quoi que ce soit sur la carte peut finir en écrans noirs
+        if let Some(e) = erreur_pilote(debut) {
+            return Err(format!(
+                "le pilote de la carte graphique a signalé une erreur ({e}) : arrêt, rien n'est relancé sur la carte. \
+                 {ecrites} image(s) faites dans ce passage, gardées. Attendez que l'écran soit normal (ou redémarrez), \
+                 fermez les jeux et applis 3D, puis relancez pour reprendre à la première image manquante ; si ça \
+                 recommence, essayez « Carte graphique modeste », un autre modèle, ou la méthode Processeur."
+            ));
+        }
+        for (j, mo) in paquet.iter().enumerate() {
+            // Upscayl rend parfois une image absente, vide ou de travers sans signaler d'erreur : arrêt aussi
+            let bon = crate::mods::load_png(&d_out.join(format!("{j:04}.png"))).filter(|o| {
+                let img = &en_cours[&mo.image];
+                let vide_source = (mo.my0..mo.my0 + mo.mh)
+                    .all(|y| img.px[(y * img.w + mo.mx0) * 4..(y * img.w + mo.mx0 + mo.mw) * 4].chunks(4).all(|c| c[3] == 0));
+                o.w == mo.mw * s && o.h == mo.mh * s && (vide_source || o.px.chunks(4).any(|c| c[3] != 0))
+            });
+            let Some(o) = bon else {
+                let nom = en_cours[&mo.image].rel.display().to_string().replace('\\', "/");
+                return Err(format!(
+                    "Upscayl a raté un morceau de {nom} : arrêt, rien n'est relancé sur la carte. {ecrites} image(s) \
+                     faites dans ce passage, gardées. Relancez pour reprendre à {nom} ; si ça recommence, essayez \
+                     « Carte graphique modeste », un autre modèle, ou la méthode Processeur."
+                ));
+            };
+            // recollage : partie intérieure du morceau agrandi, sans la marge
+            let img = en_cours.get_mut(&mo.image).unwrap();
+            let ow = img.w * s;
+            let (ix, iy) = ((mo.x0 - mo.mx0) * s, (mo.y0 - mo.my0) * s);
+            for y in 0..mo.hh * s {
+                let a = ((iy + y) * o.w + ix) * 4;
+                let b = ((mo.y0 * s + y) * ow + mo.x0 * s) * 4;
+                img.toile[b..b + mo.ww * s * 4].copy_from_slice(&o.px[a..a + mo.ww * s * 4]);
             }
+            img.restants -= 1;
         }
         fait += paquet.len();
         log(format!("@progression {fait} {total}"));
-        // images terminées, dans l'ordre : écrites, ou laissées d'origine si un morceau a raté
+        // images terminées, dans l'ordre
         let mut finies: Vec<usize> = en_cours.iter().filter(|(_, g)| g.restants == 0).map(|(&i, _)| i).collect();
         finies.sort();
         for i in finies {
             let img = en_cours.remove(&i).unwrap();
-            let nom = img.rel.display().to_string().replace('\\', "/");
-            if img.ratee {
-                ratees.push(nom.clone());
-                ratees_suite += 1;
-                log(format!("{nom} : Upscayl a échoué, image laissée d'origine"));
-                if ratees_suite >= ARRET {
-                    return Err(format!(
-                        "{ratees_suite} images ratées d'affilée : arrêt pour ne pas surcharger la carte graphique. \
-                         Fermez les jeux et applis 3D, cochez « Carte graphique modeste » ou choisissez Processeur, puis relancez."
-                    ));
-                }
-                continue;
-            }
             let out = dst.join(&img.rel);
             if let Some(p) = out.parent() {
                 std::fs::create_dir_all(p).map_err(|e| e.to_string())?;
@@ -318,11 +350,10 @@ fn agrandir_dossier(src: &Path, dst: &Path, r: &Reglages, log: &dyn Fn(String), 
             let h = img.px.len() / 4 / img.w;
             ecrire_png(&out, img.w * s, h * s, &img.toile, img.alpha)?;
             ecrites += 1;
-            ratees_suite = 0;
         }
     }
-    if !ratees.is_empty() {
-        log(format!("Upscayl a échoué pour {} image(s) : {}", ratees.len(), ratees.join(", ")));
+    if deja > 0 {
+        log(format!("{deja} image(s) déjà faites lors d'un passage précédent, gardées"));
     }
     log(format!("@progression {total} {total}"));
     log(format!("{ecrites} image(s) HD dans {}", dst.display()));
@@ -403,18 +434,38 @@ mod tests {
         let p: Vec<usize> = l.iter().filter_map(|s| s.strip_prefix("@progression ")?.split(' ').next()?.parse().ok()).collect();
         assert!(l.contains(&"@progression 17 17".to_string()), "{l:?}");
         assert!(p.windows(2).all(|w| w[0] <= w[1]), "{p:?}");
-        let appels = std::fs::read_to_string(&journal).unwrap_or_default();
-        assert_eq!(appels.lines().count(), 3, "{appels}");
-        // panne : Upscayl rend des images vides ; reprises plus petites, puis arrêt après 3 images ratées
+        let appels = || std::fs::read_to_string(&journal).unwrap_or_default().lines().count();
+        assert_eq!(appels(), 3);
+        // reprise : tout est déjà fait → aucun lancement ; une image supprimée → elle seule est refaite
+        ecrire();
+        assert_eq!(agrandir(&src, &dst, &r, &log, &stop, &pid), Ok(0));
+        assert_eq!(appels(), 3);
+        assert!(lignes.lock().unwrap().iter().any(|l| l.starts_with("4 image(s) déjà faites")));
+        std::fs::remove_file(dst.join("SPRITES/A01_04.png")).unwrap();
+        ecrire();
+        assert_eq!(agrandir(&src, &dst, &r, &log, &stop, &pid), Ok(1));
+        assert_eq!(appels(), 3 + 2, "12 morceaux de A01_04 en paquets de 8");
+        // panne : Upscayl rend des images vides → arrêt dès le premier paquet, rien n'est relancé, rien d'écrit
         ecrire();
         let dst2 = base.join("dst2");
         std::env::set_var("FAUX_UPSCAYL_VIDE", "1");
         let res = agrandir(&src, &dst2, &r, &log, &stop, &pid);
         std::env::remove_var("FAUX_UPSCAYL_VIDE");
         std::env::remove_var("FAUX_UPSCAYL_JOURNAL");
-        assert!(res.as_ref().is_err_and(|e| e.contains("images ratées")), "{res:?}");
+        assert!(res.as_ref().is_err_and(|e| e.contains("a raté un morceau de LOC01.png")), "{res:?}");
+        assert_eq!(appels(), 3 + 2 + 1, "un seul lancement avant l'arrêt");
         assert!(!dst2.join("LOC01.png").exists());
         let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn journal_du_pilote() {
+        use std::time::{Duration, UNIX_EPOCH};
+        assert_eq!(date_utc(UNIX_EPOCH), "1970-01-01T00:00:00.000Z");
+        assert_eq!(date_utc(UNIX_EPOCH + Duration::from_secs(951_782_400 + 3_723)), "2000-02-29T01:02:03.000Z");
+        // rien ne peut venir du futur : la requête au journal marche et ne trouve rien
+        assert_eq!(erreur_pilote(std::time::SystemTime::now() + Duration::from_secs(3600)), None);
     }
 
     #[test]
