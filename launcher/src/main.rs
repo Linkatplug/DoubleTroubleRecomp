@@ -503,7 +503,8 @@ const LIBC_FILES: usize = 75;
 /// une étape de tâche : commande du système, ou étape faite par le launcher lui-même (ligne qui commence par
 /// « @ », champs séparés par des tabulations) :
 ///   @vider DOSSIER                                         supprime un dossier de travail
-///   @agrandir SOURCE DESTINATION UPSCAYL MODÈLE ÉCHELLE MORCEAU PAUSE_MS   agrandit SOURCE par morceaux (upscale.rs)
+///   @agrandir SOURCE DESTINATION UPSCAYL MODÈLE ÉCHELLE MORCEAU PAUSE_MS LOT   agrandit SOURCE par morceaux,
+///             LOT morceaux par lancement d'Upscayl (upscale.rs)
 fn run_step(ui: &Ui, cwd: &Path, line: &str) -> bool {
     let f: Vec<&str> = line.split('\t').collect();
     match f.as_slice() {
@@ -513,7 +514,7 @@ fn run_step(ui: &Ui, cwd: &Path, line: &str) -> bool {
             let _ = std::fs::remove_dir_all(&d);
             true
         }
-        ["@agrandir", src, dst, bin, modele, echelle, morceau, pause] => {
+        ["@agrandir", src, dst, bin, modele, echelle, morceau, pause, lot] => {
             ui.log(format!("> Upscayl : {modele}, ×{echelle}, morceaux de {morceau} px"));
             let r = upscale::Reglages {
                 bin: PathBuf::from(bin),
@@ -521,6 +522,7 @@ fn run_step(ui: &Ui, cwd: &Path, line: &str) -> bool {
                 echelle: echelle.parse().unwrap_or(4),
                 morceau: morceau.parse().unwrap_or(384),
                 pause_ms: pause.parse().unwrap_or(500),
+                lot: lot.parse().unwrap_or(16),
             };
             let log = |s: String| ui.log(s);
             match upscale::agrandir(&cwd.join(src), &cwd.join(dst), &r, &log, &TASK_STOP, &TASK_PID) {
@@ -1562,11 +1564,12 @@ impl App {
         }
         // dossier de travail (images d'origine), commence par « . » : ignoré par le jeu, supprimé après
         let work = target.join(".source");
-        let (piece, pause) = if self.pack_gentle { (256, 1500) } else { (384, 500) };
+        // carte modeste : morceaux plus petits, moins par lancement d'Upscayl, pauses plus longues
+        let (piece, pause, lot) = if self.pack_gentle { (256, 1500, 8) } else { (384, 500, 16) };
         let vider = format!("@vider\t{}", work.display());
         let export = |extra: &str| format!("{PY} -I tools/hd_export.py \"{}\" \"{}\" {extra}", game.display(), work.display());
         let agrandir = |m: &str| {
-            format!("@agrandir\t{}\t{}\t{}\t{m}\t{scale}\t{piece}\t{pause}", work.display(), target.join("hd").display(), bin.display())
+            format!("@agrandir\t{}\t{}\t{}\t{m}\t{scale}\t{piece}\t{pause}\t{lot}", work.display(), target.join("hd").display(), bin.display())
         };
         // images fixes, regroupées par modèle
         let mut models: Vec<&String> = parts.iter().filter(|(i, _)| *i < 3).map(|(_, m)| m).collect();
