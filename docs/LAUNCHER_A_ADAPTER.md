@@ -152,7 +152,22 @@ Aucune ne contient de fichier du jeu : le C est généré chez le joueur.
 
 ---
 
-## 7. Plus tard : RecompLauncher
+## 7. Linux ARM (aarch64) : ClockworkPi, Raspberry Pi
+
+Chantier en cours (suivi : [SUIVI_ARM.md](SUIVI_ARM.md)). Ce qu'il change pour le launcher, au fur et à mesure :
+
+- **Rendu.** Le jeu passe seul en OpenGL ES 3.0 quand OpenGL 3.3 manque (GPU ARM). Il n'y a **aucune nouvelle
+  clé** dans `settings.ini`. `DTR_GLES=1` force GLES : c'est une variable d'environnement d'essai, que le
+  launcher n'a pas à proposer.
+- **Prérequis affichés.** Sous Linux ARM, il faut écrire « OpenGL 3.3 ou OpenGL ES 3.0 », et non plus
+  « OpenGL 3.3 ».
+- **Filtres sur un Pi.** xBR et CRT risquent d'être lourds pour le GPU, comme le pack HD (949 Mo) pour la
+  mémoire. Les mesures sur la machine de l'utilisateur viendront plus tard. Les réglages par défaut ne changent
+  pas sans son accord.
+
+---
+
+## 8. Plus tard : RecompLauncher
 
 Compatibilité avec [RecompLauncher](https://github.com/elripalda/RecompLauncher), **sur une branche à part**
 (demande de l'utilisateur). La liste est dans [ROADMAP.md](ROADMAP.md), section 8 :
