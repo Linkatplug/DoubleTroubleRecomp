@@ -63,6 +63,9 @@ int menu_key(MenuKey k);
 int menu_mouse(int x, int y, int down, int up, int wheel);
 void menu_draw(uint32_t *px);                 /* MENU_W × MENU_H, ARGB non prémultiplié, fond transparent */
 void menu_draw_toast(uint32_t *px, const char *text);   /* bulle discrète en bas à droite, fond transparent */
+/* roulette des verbes (manette) : n noms UTF-8 en cercle, le premier en haut puis dans le sens des aiguilles
+ * d'une montre ; sel : verbe visé (-1 : aucun), cur : verbe courant du jeu (-1 : aucun) */
+void menu_draw_wheel(uint32_t *px, const char *const *names, int n, int sel, int cur);
 /* page « Signaler un bug » : saisie du commentaire (texte UTF-8 de l'hôte, Espace compris quand le champ attend du texte) */
 int menu_text_wanted(void);
 void menu_text(const char *utf8);

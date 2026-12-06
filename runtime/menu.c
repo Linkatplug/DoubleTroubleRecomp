@@ -933,6 +933,29 @@ void menu_draw_toast(uint32_t *px, const char *msg) {
     text(&font_small, x1 - w + 18, y1 - h + 9, msg, C_TEXT, 255);
 }
 
+void menu_draw_wheel(uint32_t *px, const char *const *names, int n, int sel, int cur) {
+    static const char *const hint[2] = {TR("Relâcher Y : choisir", "Release Y: choose", "Suelta Y: elegir",
+                                           "Y loslassen: wählen", "Puść Y: wybierz"),
+                                        TR("B : annuler", "B: cancel", "B: cancelar", "B: abbrechen", "B: anuluj")};
+    const float cx = MENU_W / 2.f, cy = MENU_H / 2.f, rad = 220.f;
+    int i, h = font_normal.height + 16;
+    fb = px;
+    memset(px, 0, (size_t)MENU_W * MENU_H * 4);
+    disc(cx, cy, rad + 70, C_PANEL, 200);
+    outline_rect(cx - rad - 70, cy - rad - 70, cx + rad + 70, cy + rad + 70, rad + 70, 2, C_BORDER, 255);
+    for (i = 0; i < 2; i++)
+        text(&font_small, (int)cx - text_width(&font_small, hint[i]) / 2, (int)cy - font_small.height + i * (font_small.height + 8),
+             hint[i], C_MUTED, 255);
+    for (i = 0; i < n; i++) {                              /* verbe i à l'angle -90° + i × 360° / n (le premier en haut) */
+        double a = (-90.0 + 360.0 * i / n) * 3.14159265358979 / 180.0;
+        int w = text_width(&font_normal, names[i]) + 40;
+        float x = cx + (float)(rad * cos(a)), y = cy + (float)(rad * sin(a));
+        round_rect(x - w / 2.f, y - h / 2.f, x + w / 2.f, y + h / 2.f, h / 2.f, i == sel ? C_ACCENT : C_TRACK, 255);
+        if (i == cur) outline_rect(x - w / 2.f - 4, y - h / 2.f - 4, x + w / 2.f + 4, y + h / 2.f + 4, h / 2.f + 4, 2, C_ACCENT, 255);
+        text(&font_normal, (int)x - (w - 40) / 2, (int)y - font_normal.height / 2, names[i], i == sel ? C_DARK : C_TEXT, 255);
+    }
+}
+
 void menu_draw_zones(uint32_t *px, const Zone *z, int n, float gx, float gy, float sx, float sy) {
     static const uint32_t col[4] = { RGB(255, 216, 74), RGB(64, 224, 255), RGB(106, 255, 122), RGB(255, 106, 216) };
     static const char *const lab[4] = { TR("décor", "scenery", "decorado", "Kulisse", "dekoracja"),
