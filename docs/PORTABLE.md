@@ -359,6 +359,19 @@ décompressée, pas un CD. On l'a essayé avec les outils de la release.
 - **Launcher.** Le zip Windows contient de quoi compiler sans rien installer, mais le launcher demande encore
   Python et MSVC (voir [LAUNCHER_A_ADAPTER.md](LAUNCHER_A_ADAPTER.md)).
 
+**Premier run (2026-12-06, lancé à la main sur `portable`, commit `d3aa5de`) : vert, sans Release.** Les
+artefacts ont été téléchargés et essayés sur le PC.
+
+| Fichier | Taille | Essai |
+|---|---|---|
+| `DoubleTroubleRecomp-d3aa5de.zip` (Windows) | 97 Mo | `build_zig.bat` depuis l'archive décompressée : FR 53 s (cache vide), US et DE 8 s ; FR 191 fichiers identiques à MSVC, US et DE identiques aux essais précédents |
+| `…-Linux-x64.tar.xz` | 53 Mo | dans WSL, avec le **vrai** `dtr-recomp` Linux, sur des copies en minuscules : FR, US et DE traduits et compilés en 5 s chacun ; **C généré identique à celui de Windows** ; mêmes images |
+| `…-x86_64.AppImage` | 55 Mo | dans WSL : FR (CD en minuscules) compilé puis intro jouée ; passage à l'US (recompilation, `saves_en/`) ; relance sans recompiler |
+
+- **`VERSION`.** Il vaut `v0.1.0-40-gd3aa5de` : les tags sont bien lus (`fetch-depth: 0`).
+- **glibc.** Le `dtr-recomp` Linux, compilé sur `ubuntu-latest`, demande au plus `GLIBC_2.34`. Ça
+  couvre SteamOS 3, Ubuntu 22.04 et plus, Debian 12. Le jeu compilé, lui, ne demande que `GLIBC_2.14`.
+
 ---
 
 ## Steam Deck : plein écran et manette (`runtime/host_sdl.c`)
@@ -469,7 +482,7 @@ et DE (voir docs/VERSIONS.md).
       (essayé dans WSL, pas encore sur un vrai Deck)
 - [x] Archives de release avec zig allégé, SDL2 et `dtr-recomp` : `tools/paquet_release.sh` (essayées)
 - [x] Les fabriquer dans GitHub Actions (`release.yml`), avec l'AppImage
-- [ ] Premier run du workflow (à la main, sur `portable`) et essai de ses fichiers
+- [x] Premier run du workflow (à la main, sur `portable`) et essai de ses fichiers : tout marche
 - [ ] `tools/hd_export.py` (création du pack HD) dépend encore de Python
 - [x] Casse des noms de fichiers sous Linux (`path_nocase`). Avant : `dos.c` cherchait les noms en MAJUSCULES.
 - [x] `crash.c` sous Linux : rapport de plantage sur signal (`SIGSEGV`…), avec la pile d'appels
