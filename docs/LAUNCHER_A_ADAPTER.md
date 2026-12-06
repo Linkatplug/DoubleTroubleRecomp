@@ -6,7 +6,8 @@ reprendre, pour que le travail se fasse en une fois et sans conflit.
 
 - **Versions du jeu.** Tout vaut pour les cinq versions (FR, EN, ES, DE, PL) : les outils ci-dessous prennent
   la version en argument ou la reconnaissent eux-mêmes.
-- **Références.** Les numéros de ligne renvoient à `launcher/src` tel qu'il est sur `main` au commit `80e5893`.
+- **Références.** Les numéros de ligne renvoient à `launcher/src` tel qu'il est sur `main` au commit `80e5893`
+  (toujours la tête de `main` au 2026-12-06).
 
 ---
 
@@ -18,7 +19,8 @@ reprendre, pour que le travail se fasse en une fois et sans conflit.
 | `build_zig.sh` (Linux, Steam Deck) | compile sans `make`, Python ni paquets `-dev` | mêmes arguments que `build_zig.bat` ; sortie `build/tucker` et `build/tucker_headless`, **sans `.exe`** |
 | `Makefile` (Linux, développeurs) | même chose avec `make` et gcc | `make gen CD=DOSSIER VER=xx RECOMP=recomp/target/release/dtr-recomp` (traduit puis compile), `make VER=xx` (compile seulement), `CC="zig cc"` facultatif ; sortie `build/tucker` et `build/tucker_headless`, **sans `.exe`** |
 | `dtr-recomp` (Rust, `recomp/`) | traducteur, remplace `tools/recomp.py` + capstone | `dtr-recomp EXE DOSSIER [module] [préfixe] [version]`, mêmes arguments que `recomp.py` |
-| `dtr-recomp --version-jeu DOSSIER [addr]` | reconnaît la version du jeu | affiche `fr`, `en`, `es`, `pl` ou `de` (avec `addr` : le jeu d'adresses, `pl` → `es`) ; code 1 et message si inconnue |
+| `dtr-recomp --version-jeu DOSSIER [addr]` | reconnaît la version du jeu | affiche `fr`, `en`, `es`, `pl` ou `de` (avec `addr` : le jeu d'adresses, `pl` → `es`) ; code 1 et message si inconnue ; trouve `TUCKER.EXE` à la casse près |
+| `DoubleTroubleRecomp.sh` / AppImage (Linux) | lanceur sans interface : demande le dossier du jeu, compile, lance | voir section 3 : il fait déjà sous Linux ce que fait le launcher (sans sauvegardes, mods ni rapports) |
 | `third_party\zig\` | compilateur zig 0.14.1 (MIT) | Windows : 273 Mo allégé ; Linux : 205 Mo allégé (`third_party/zig-linux`) |
 | `third_party\SDL2-2.32.10\` | SDL2 (zlib) | inchangé : la même archive `-VC` que `build.bat` |
 | `third_party/SDL2-linux/` | en-têtes SDL2 pour Linux (zlib) | ceux de `libsdl2-dev` ; la bibliothèque vient du système |
@@ -59,20 +61,27 @@ Aujourd'hui, le launcher **ne compile pas** hors de Windows :
 |---|---|---|
 | `main.rs:419-431` (étapes d'une tâche) | `cmd /C` | `sh -c` |
 | `main.rs:2545` (bouton Arrêter) | `taskkill /F /T /PID` | lancer l'étape dans son propre groupe de processus (`setsid`), puis `kill -TERM -PGID` |
-| `main.rs:2568` (compilation) | `build.bat` / `build_zig.bat` | `make gen CD=… VER=… RECOMP=…` ou `make VER=…` (section 1) |
+| `main.rs:2568` (compilation) | `build.bat` / `build_zig.bat` | `sh build_zig.sh DOSSIER` ou `sh build_zig.sh nogen VER` (section 1) : pas `make`, absent de SteamOS |
 | `main.rs:242`, `371-372`, `2651` (exécutable) | `build\tucker.exe` | `build/tucker` (sans `.exe`, séparateur `/`) |
 | `main.rs:303-317` (image `.iso`) | `Mount-DiskImage` (PowerShell) | `udisksctl loop-setup -r -f X.iso` puis `udisksctl mount -b /dev/loopN` ; mieux encore : lire l'ISO 9660 sans la monter (indispensable sous Flatpak et pour RecompLauncher) |
 | `main.rs:470` (choisir un fichier) | boîte de dialogue WinForms via PowerShell | `zenity --file-selection` ou `kdialog`, ou le portail `xdg-desktop-portal` (une crate comme `rfd` serait une **nouvelle dépendance** : à demander) |
 | `reports.rs:138`, `saves.rs:187` (ouvrir un dossier) | `explorer /select,…` | `xdg-open DOSSIER` (pas d'équivalent de `/select`) |
+| `main.rs:2645-2658` (lancement du jeu, `play_slot`) | `--cd`, `--exe`, `--hd`, `--root`, `--saves` (`racine/saves`) | mêmes arguments ; `AppRun` range les sauvegardes dans `~/.local/share/DoubleTroubleRecomp/saves` (ou `saves_<ver>`) et le dernier dossier du jeu dans `cd.txt` au même endroit : les reprendre, pour que launcher et AppImage voient les mêmes parties |
 | `main.rs:135`, `settings.rs:78`, `reports.rs` (réglages, rapports) | `%APPDATA%\DoubleTroubleRecomp\` | `$XDG_CONFIG_HOME/DoubleTroubleRecomp/`, sinon `~/.config/DoubleTroubleRecomp/` : **exactement** le chemin du jeu (`settings_default_path`, `runtime/menu.c:144`), sinon le jeu et le launcher ne partagent plus `settings.ini` |
 | `main.rs:38`, `273` (MSVC) | `vswhere`, `vcvars64.bat` | sans objet : cacher ces lignes |
 | `mods.rs:179-198` (Upscayl) | `%LOCALAPPDATA%\Programs\Upscayl\…\upscayl-bin.exe` | `upscayl-bin` dans le `PATH` ou l'AppImage d'Upscayl ; rappel : tâche lourde pour le GPU, jamais lancée sans le joueur |
 | `main.rs:1079`, `3286-3317` (mise à jour du launcher) | `DoubleTroubleLauncher.exe`, `.old.exe` | nom sans `.exe` ; sous Linux on peut remplacer un exécutable en cours d'usage, le `.old` n'y est pas nécessaire |
 | `build.rs` (icône) | `rc.exe` du SDK Windows | rien à compiler : fichier `.desktop` + `assets/icon/dtr-256.png` (le jeu cherche déjà `dtr-256.png` à côté de l'exécutable) |
 
-**Noms de fichiers.** Sous Linux, ils dépendent de la casse. Une ISO montée montre souvent `tucker.exe`, en
-minuscules. Le launcher (détection de la version, contrôle du dossier) doit donc chercher `TUCKER.EXE` sans
-tenir compte de la casse. Le runtime a le même travail à faire (reste à faire de PORTABLE.md).
+**Noms de fichiers.** Sous Linux, ils dépendent de la casse. Une ISO montée ou une installation décompressée
+montre souvent `tucker.exe`, en minuscules. Le runtime (`path_nocase`), `dtr-recomp` et `build_zig.sh` le gèrent
+déjà. Le launcher (`version.rs`, contrôle du dossier) doit chercher `TUCKER.EXE` sans tenir compte de la casse,
+ou appeler `dtr-recomp --version-jeu`.
+
+**Faut-il un launcher sous Linux ?** L'AppImage et `DoubleTroubleRecomp.sh` jouent déjà sans lui. Le launcher
+n'y ajouterait que le confort : sauvegardes, mods, pack HD, rapports, réglages. Pour qu'il soit livré, il
+faudrait aussi le compiler dans le job `linux` de `release.yml` (egui demande alors des paquets X11/Wayland sur
+le runner). C'est à décider.
 
 ---
 
@@ -101,7 +110,12 @@ tenir compte de la casse. Le runtime a le même travail à faire (reste à faire
   - F2 : rappeler que la version française n'a pas de F2 et affiche toujours le texte (question posée par
     un joueur).
 - **Prérequis.** Les remplacer par « rien à installer » quand la release livre zig, le traducteur et SDL2.
-- **Linux et Steam Deck.** Écrire une section d'installation : où mettre le jeu, `make`, ajout à Steam.
+- **Linux et Steam Deck.** Écrire une section d'installation dans les guides. Points à couvrir :
+  - AppImage : la rendre exécutable, puis l'ouvrir ;
+  - le dossier `TUCKER` à choisir : l'ISO doit être décompressée (Ark) ou montée ;
+  - l'ajout à Steam comme « jeu non-Steam » ;
+  - Steam + X pour le clavier.
+  Les notes de release en ont déjà un résumé (`.github/release-notes.md`).
 
 ---
 
@@ -116,16 +130,22 @@ tenir compte de la casse. Le runtime a le même travail à faire (reste à faire
 
 Les archives se fabriquent avec `tools/paquet_release.sh` et `tools/paquet_appimage.sh` (PORTABLE.md, section
 « Release »). Pour le launcher :
-- **Dans l'archive Windows**, tout est déjà là : rien à télécharger ni à installer pour compiler.
+- **Dans l'archive Windows**, tout est déjà là : rien à télécharger ni à installer pour compiler. Le
+  launcher ne le sait pas encore : il demande toujours Python et MSVC (section 2).
 - **Le chemin du traducteur** devient `bin\dtr-recomp.exe`.
+- **Version affichée.** Une archive n'a pas de `.git` : la mise à jour par git (`updates.rs`) n'y marche pas.
+  Le fichier `VERSION` donne la version (`git describe`, par ex. `v0.1.0-40-gd3aa5de`), à afficher.
 - **L'AppImage n'a pas besoin du launcher** : son `AppRun` demande le CD, compile et lance.
 
-Archives prévues par la feuille de route (section 8) :
-- `…-Windows-x64.zip` : essayée (84 Mo) ;
-- `…-Linux-x64.tar.xz` : essayée (53 Mo) ;
-- `.AppImage` : essayée (54 Mo).
+Le workflow `release.yml` les fabrique toutes les trois. Premier run (lancé à la main sur `portable`) : vert, et
+les trois fichiers ont été essayés sur le PC.
+- `DoubleTroubleRecomp-<tag>.zip` (Windows, 97 Mo avec le launcher) : il garde son nom, que citent les
+  notes de release. La feuille de route prévoyait `…-Windows-x64.zip`.
+- `DoubleTroubleRecomp-<tag>-Linux-x64.tar.xz` : 53 Mo.
+- `DoubleTroubleRecomp-<tag>-x86_64.AppImage` : 55 Mo.
 
-Le workflow `release.yml` les fabrique toutes les trois. Le zip Windows garde son nom (`DoubleTroubleRecomp-<tag>.zip`).
+`release.yml` n'est que sur `portable` : un tag posé sur `main` utiliserait encore l'ancien workflow (zip sans
+zig ni traducteur) tant que `portable` n'y est pas fusionnée.
 
 Aucune ne contient de fichier du jeu : le C est généré chez le joueur.
 
