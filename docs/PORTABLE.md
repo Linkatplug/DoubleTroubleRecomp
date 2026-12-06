@@ -520,6 +520,16 @@ Deck compris) et Linux aarch64.
   - **Ce que ça couvre en principe.** Debian 11, Raspberry Pi OS Bullseye, Ubuntu 20.04 et plus récent.
     Avant, il fallait une glibc 2.34 ou plus.
   - **Pas encore essayé** sur un vrai Debian 11.
+  - **Compilation locale** (WSL ou PC Linux) : `sh tools/dtr_recomp_musl.sh x86_64|aarch64`. Il faut rustup,
+    les cibles musl et, pour x86_64, `musl-tools`. En x86_64, c'est la même chaîne que la CI (`musl-gcc`). En
+    aarch64, c'est une compilation croisée où zig remplace `musl-gcc` et l'éditeur de liens :
+    - l'enveloppe retire `--target=` (cc-rs) et `-Wl,--fix-cortex-a53-843419` (rustc) ;
+    - `-C link-self-contained=no` évite les `crt1.o` en double, en prenant la libc musl de zig.
+  - **Essais locaux** (WSL2, Rust 1.100.1, 2026-12-06).
+    - **x86_64.** Compilé en 10 s : `static-pie linked`, 3,0 Mo.
+    - **aarch64.** Compilé en 17 à 26 s : `statically linked`, 2,8 Mo, lancé sous qemu.
+    - **Comparaison.** Les deux donnent un C **identique** à celui du `dtr-recomp` glibc du premier run, pour
+      les 5 versions (FR, EN, DE, ES, PL) : 158 fichiers, 0 différence.
   - **Dans `release.yml`.** `musl-tools` (apt) et `rustup target add` sur les machines de GitHub (accord de
     l'utilisateur, 2026-12-06). Le run échoue si le binaire n'est pas statique ou ne se lance pas.
 - **SDL2.** Le jeu compilé ne demande que `GLIBC_2.17`, et une SDL 2.0.14 ou plus récente (`SDL_OpenURL` est la
