@@ -21,6 +21,7 @@
 #include "hd_sprites.h"
 #include "mods.h"
 #include "png.h"
+#include "texts.h"
 
 int host_quit;
 static SDL_Window *win;
@@ -375,7 +376,7 @@ int host_init(int argc, char **argv) {
     init_mods();
     hds_init();
     crash_install();                                      /* rapport si le jeu plante (debug.crash_report) */
-    menu_draw_toast(ovl_px, "F12 : réglages");
+    menu_draw_toast(ovl_px, TXT[TXT_F12]);
     gfx_set_overlay(ovl_px, MENU_W, MENU_H);
     SDL_ShowCursor(SDL_DISABLE);                         /* le jeu dessine son propre curseur */
     {
@@ -493,24 +494,26 @@ void host_frame(void) {
     present(0, zones_held ? 1.f : toast);
 }
 
+void host_toast(const char *msg) {
+    if (!ovl_px) return;
+    menu_draw_toast(ovl_px, msg);
+    gfx_set_overlay(ovl_px, MENU_W, MENU_H);
+    toast_t0 = SDL_GetPerformanceCounter() - freq * 5 / 2;   /* bulle : 1,5 s, puis fondu d'1 s */
+    redraw = 1;
+}
+
 /* F10 : pack HD activé / désactivé en jeu (même réglage que « Pack HD (mods) » dans F12), avec un fondu */
 static void toggle_hd(void) {
     int w, h;
     float k;
-    if (!menu_hd_available) {
-        menu_draw_toast(ovl_px, "Aucun pack HD installé");
-    } else {
-        out_size(&w, &h, &k);
-        if (settings.filter != FILTER_CRT && gfx_snapshot(w, h, settings.filter, game_h)) fade_t0 = SDL_GetPerformanceCounter();
-        settings.hd_pack ^= 1;
-        hd_set_enabled(settings.hd_pack && settings.hd_decors);
-        hd_set_panel_enabled(settings.hd_pack && settings.hd_panel);
-        settings_save(cfg_path);
-        menu_draw_toast(ovl_px, settings.hd_pack ? "HD : activé (F10)" : "HD : désactivé (F10)");
-    }
-    gfx_set_overlay(ovl_px, MENU_W, MENU_H);
-    toast_t0 = SDL_GetPerformanceCounter() - freq * 5 / 2;   /* bulle : 1,5 s, puis fondu d'1 s */
-    redraw = 1;
+    if (!menu_hd_available) { host_toast(TXT[TXT_NO_HD]); return; }
+    out_size(&w, &h, &k);
+    if (settings.filter != FILTER_CRT && gfx_snapshot(w, h, settings.filter, game_h)) fade_t0 = SDL_GetPerformanceCounter();
+    settings.hd_pack ^= 1;
+    hd_set_enabled(settings.hd_pack && settings.hd_decors);
+    hd_set_panel_enabled(settings.hd_pack && settings.hd_panel);
+    settings_save(cfg_path);
+    host_toast(TXT[settings.hd_pack ? TXT_HD_ON : TXT_HD_OFF]);
 }
 
 /* ------------------------------------------------------------------ menu de réglages (modal : le jeu est en pause) */

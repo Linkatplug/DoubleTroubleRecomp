@@ -266,5 +266,6 @@ int host_key_pop(uint8_t *sc) {
     memmove(keyq, keyq + 1, (size_t)--keyq_n);
     return 1;
 }
+void host_toast(const char *msg) { fprintf(stderr, "[bulle] %s\n", msg); }
 int host_key_peek(uint8_t *sc) { if (!keyq_n) return 0; *sc = keyq[0]; return 1; }
 void host_mouse(int *x, int *y, int *b) { *x = mx; *y = my; *b = mb; }

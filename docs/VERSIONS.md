@@ -77,6 +77,10 @@ Rapport du traducteur, mêmes chiffres partout sauf les instructions non traduit
 | Sauvegarde du menu F12, puis rechargement | ok | ok | ok | ok | ok |
 | Sauvegarde française `SAVEGM.07` chargée | ok | titre « PART TWO » d'abord | ok, cuisine | titre « TEIL II » d'abord | |
 
+## Bulles en jeu
+
+Les bulles en bas à droite (« F12 : réglages » au démarrage, pack HD avec F10, sous-titres avec F2) sont dans la langue de la version du jeu (`runtime/texts.h`). La police du menu ne couvre que Latin-1 : en polonais, « TAK / NIE » remplace « włączone / wyłączone ». Le menu F12 lui-même reste en français.
+
 ## Reste à faire
 
 - **Sous-titres (EN, ES, PL, DE) : fait.** Ces quatre versions ont une touche F2, absente de la version française, qui affiche ou cache le texte des répliques. Au démarrage, le texte est caché : seule la voix passe. F2 l'affiche, au moins 70 tours de jeu (environ 3 secondes), et tant que la voix dure. Sans voix, la version espagnole n'affichait donc rien avant F2. Le réglage `game.subtitles` (menu F12, onglet Jeu, « Sous-titres (F2) » ; absent de la version française) fixe l'état de départ : `auto` affiche le texte quand il n'y a pas de voix (`SPEECH\SAM0000.WAV` introuvable) ou que le volume des voix est nul. Adresses dans `runtime/addr.h` : drapeau `0x467b8` et durée `0x420b8` en ES et PL, `0x46698` et `0x420b0` en EN, `0x46838` et `0x42138` en DE. Essai sans fenêtre de la touche : `--touche 300,0x3c`.

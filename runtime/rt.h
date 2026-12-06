@@ -138,6 +138,7 @@ int dos_map_path(const char *dos, char *out, size_t n, int for_write);          
 int host_key_pop(uint8_t *scancode);
 int host_key_peek(uint8_t *scancode);   /* scancodes PC jeu 1, relâchement = | 0x80 */
 void host_mouse(int *x, int *y, int *buttons);
+void host_toast(const char *msg);           /* bulle discrète en bas à droite, 1,5 s puis fondu (texts.h) */
 extern int host_quit;
 
 /* clavier */

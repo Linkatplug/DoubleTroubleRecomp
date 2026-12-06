@@ -9,6 +9,7 @@
 #include "recomp_intro.h"
 #include "sprites.h"
 #include "menu.h"
+#include "texts.h"
 #include "report.h"
 #include "saves.h"
 
@@ -282,23 +283,27 @@ static int click_masked;
 /* Sous-titres (game.subtitles) : les versions EN, ES, PL et DE démarrent texte caché, et F2 l'affiche. Sans
  * voix (version espagnole), aucune réplique n'est donc lisible avant F2. Le réglage choisit l'état de départ
  * (Auto : affiché si le jeu n'a pas de voix ou si le volume des voix est nul) et l'applique quand il change ;
- * F2 reste libre entre deux changements. */
+ * F2 reste libre entre deux changements : une bulle annonce alors le nouvel état, dans la langue du jeu. */
 #ifdef ADR_SOUSTITRES
 static void subtitles_frame(void) {
-    static int voices = -1, applied = -1;
-    int want;
+    static int voices = -1, applied = -1, seen = -1;
+    int want, now;
     char path[600];
-    if (!rt_cfg.in_game) { applied = -1; return; }
+    if (!rt_cfg.in_game) { applied = seen = -1; return; }
     if (voices < 0)
         voices = dos_map_path("TUCKER\\SPEECH\\SAM0000.WAV", path, sizeof path, 0) ||
                  dos_map_path("TUCKER\\SPEECH\\SAM0001.WAV", path, sizeof path, 0);
     want = settings.subtitles == 1 ? 1 : settings.subtitles == 2 ? 0
          : (!voices || settings.vol[VOL_VOIX] == 0 || settings.vol[VOL_GENERAL] == 0);
-    if (want == applied) return;
-    applied = want;
-    WR32(ADR_SOUSTITRES, (uint32_t)want);
-    WR32(ADR_TEXTE_DUREE, want ? TUCKER_TEXTE_DUREE : 1);
-    if (rt_cfg.verbose) fprintf(stderr, "[sous-titres] %s (voix %s)\n", want ? "affichés" : "cachés", voices ? "présentes" : "absentes");
+    if (want != applied) {
+        applied = seen = want;
+        WR32(ADR_SOUSTITRES, (uint32_t)want);
+        WR32(ADR_TEXTE_DUREE, want ? TUCKER_TEXTE_DUREE : 1);
+        if (rt_cfg.verbose) fprintf(stderr, "[sous-titres] %s (voix %s)\n", want ? "affichés" : "cachés", voices ? "présentes" : "absentes");
+        return;
+    }
+    now = RD32(ADR_SOUSTITRES) != 0;                       /* F2 : le jeu a basculé de lui-même */
+    if (now != seen) { seen = now; host_toast(TXT[now ? TXT_SUBS_ON : TXT_SUBS_OFF]); }
 }
 #endif
 
