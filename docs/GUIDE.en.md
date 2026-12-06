@@ -88,7 +88,7 @@ archive. Avoid synced folders (OneDrive): building there is slow.
 
 ## 4. Prepare the original game
 
-> 💿 **Supported version for now: the French CD, as an ISO image**, the one on [this Abandonware France page](https://www.abandonware-france.org/ltf_abandon/ltf_jeu.php?id=662&fic=liens) ("ISO version" section, everything is explained there). How to check: `TUCKER\TUCKER.EXE` is **284,677 bytes**. The English, German, Spanish and Polish versions are not supported yet: their executable is different ([details](TECHNIQUE.en.md#7-game-versions)).
+> 💿 **Supported version for now: the French CD, as an ISO image**, the one on [this Abandonware France page](https://www.abandonware-france.org/ltf_abandon/ltf_jeu.php?id=662&fic=liens) ("ISO version" section, everything is explained there). How to check: `TUCKER\TUCKER.EXE` is **284,677 bytes**. The English, German, Spanish and Polish versions are recognised by the launcher and can be built, but are still being tested (the Spanish one has no voices: for now, lines go by too fast) ([details](TECHNIQUE.en.md#7-game-versions)).
 
 The project needs the folder that contains **`TUCKER.EXE`** and **`INTRO.EXE`**, along with the
 other CD files (pictures, sounds, videos). Three options:
@@ -137,9 +137,10 @@ cannot be started yet:
    - SDL2 missing: **Download** (official SDL 2.32.10 archive, unzipped into `third_party\`);
    - Python or MSVC not found: go back to [step 2](#2-install-the-tools), then **Check**.
 3. **Build**:
-   - **Game version**: the language of your CD. For now only the **French** version can be built;
-     the others (English, German, Spanish, Polish) are already in the list, marked "coming soon",
-     and will come later.
+   - **Game version**: the language of your CD, detected by itself from `TUCKER.EXE` and
+     `INTRO.EXE` (French, English, German, Spanish or Polish). Each version is built in its own
+     folder: `build\` for the French one, `build_en\`, `build_de\`… for the others, and **PLAY**
+     starts the one of the chosen game. An unknown `TUCKER.EXE` is flagged in red.
    - **Generate and build**: the launcher translates `TUCKER.EXE` and `INTRO.EXE` to C
      (about 1,500 functions), then compiles. It takes one to five minutes; the **Log** shows
      progress. At the end: "Game built".

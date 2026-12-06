@@ -93,7 +93,7 @@ Unikaj folderów synchronizowanych (OneDrive): kompilacja jest tam powolna.
 
 ## 4. Przygotowanie oryginalnej gry
 
-> 💿 **Obecnie obsługiwana wersja: francuskie CD jako obraz ISO**, ta z [tej strony Abandonware France](https://www.abandonware-france.org/ltf_abandon/ltf_jeu.php?id=662&fic=liens) (sekcja „Version ISO”, tam wszystko jest wyjaśnione). Jak sprawdzić: `TUCKER\TUCKER.EXE` ma **284 677 bajtów**. Wersje angielska, niemiecka, hiszpańska i polska nie są jeszcze obsługiwane: ich plik wykonywalny jest inny ([szczegóły](TECHNIQUE.en.md#7-game-versions)).
+> 💿 **Obecnie obsługiwana wersja: francuskie CD jako obraz ISO**, ta z [tej strony Abandonware France](https://www.abandonware-france.org/ltf_abandon/ltf_jeu.php?id=662&fic=liens) (sekcja „Version ISO”, tam wszystko jest wyjaśnione). Jak sprawdzić: `TUCKER\TUCKER.EXE` ma **284 677 bajtów**. Wersje angielską, niemiecką, hiszpańską i polską launcher rozpoznaje i kompiluje, ale są jeszcze w testach (hiszpańska nie ma głosów: na razie kwestie znikają zbyt szybko) ([szczegóły](TECHNIQUE.en.md#7-game-versions)).
 
 Projekt potrzebuje folderu zawierającego **`TUCKER.EXE`** i **`INTRO.EXE`** razem z pozostałymi
 plikami z CD (obrazy, dźwięki, filmy). Trzy możliwości:
@@ -142,9 +142,11 @@ gra, której nie da się jeszcze uruchomić:
    - brak SDL2: **Pobierz** (oficjalne archiwum SDL 2.32.10, rozpakowane do `third_party\`);
    - nie znaleziono Pythona lub MSVC: wróć do [kroku 2](#2-instalacja-narzędzi), potem **Sprawdź**.
 3. **Kompilacja**:
-   - **Wersja gry**: język twojej płyty. Na razie da się skompilować tylko wersję **francuską**;
-     pozostałe (angielska, niemiecka, hiszpańska, polska) są już na liście z dopiskiem „wkrótce”
-     i pojawią się później.
+   - **Wersja gry**: język twojej płyty, rozpoznawany automatycznie na podstawie `TUCKER.EXE`
+     i `INTRO.EXE` (francuska, angielska, niemiecka, hiszpańska lub polska). Każda wersja jest
+     kompilowana we własnym folderze: `build\` dla francuskiej, `build_en\`, `build_de\`… dla
+     pozostałych, a **GRAJ** uruchamia wersję wybranej gry. Nieznany `TUCKER.EXE` jest oznaczany
+     na czerwono.
    - **Wygeneruj i skompiluj**: launcher tłumaczy `TUCKER.EXE` i `INTRO.EXE` na C (około 1500
      funkcji), a potem kompiluje. Trwa to od jednej do pięciu minut; **Dziennik** pokazuje postęp.
      Na koniec: „Gra skompilowana”.

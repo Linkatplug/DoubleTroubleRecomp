@@ -90,7 +90,7 @@ l'archive. Évitez les dossiers synchronisés (OneDrive) : la compilation y est 
 
 ## 4. Préparer le jeu original
 
-> 💿 **Version compatible pour le moment : la version française du CD, en image ISO**, celle de [cette fiche Abandonware France](https://www.abandonware-france.org/ltf_abandon/ltf_jeu.php?id=662&fic=liens) (partie « version ISO », tout y est expliqué). Repère : `TUCKER\TUCKER.EXE` fait **284 677 octets**. Les versions anglaise, allemande, espagnole et polonaise ne sont pas encore prises en charge : leur exécutable est différent ([détails](TECHNIQUE.md#7-les-versions-du-jeu)).
+> 💿 **Version compatible pour le moment : la version française du CD, en image ISO**, celle de [cette fiche Abandonware France](https://www.abandonware-france.org/ltf_abandon/ltf_jeu.php?id=662&fic=liens) (partie « version ISO », tout y est expliqué). Repère : `TUCKER\TUCKER.EXE` fait **284 677 octets**. Les versions anglaise, allemande, espagnole et polonaise sont reconnues par le launcher et se compilent, mais sont encore en test (l'espagnole n'a pas de voix : pour l'instant, les répliques passent trop vite) ([détails](TECHNIQUE.md#7-les-versions-du-jeu)).
 
 Le projet a besoin du dossier qui contient **`TUCKER.EXE`** et **`INTRO.EXE`**, avec les autres
 fichiers du CD (images, sons, vidéos). Trois possibilités :
@@ -141,9 +141,10 @@ le jeu, qui ne peut pas encore être lancé :
      `third_party\`) ;
    - Python ou MSVC introuvable : revenez à l'[étape 2](#2-installer-les-outils), puis **Vérifier**.
 3. **Compilation** :
-   - **Version du jeu** : la langue de votre CD. Pour l'instant, seule la version **française** se
-     compile ; les autres (anglaise, allemande, espagnole, polonaise) figurent déjà dans la liste,
-     marquées « bientôt », et arriveront plus tard.
+   - **Version du jeu** : la langue de votre CD, reconnue toute seule d'après `TUCKER.EXE` et
+     `INTRO.EXE` (française, anglaise, allemande, espagnole ou polonaise). Chaque version se compile
+     dans son propre dossier : `build\` pour la française, `build_en\`, `build_de\`… pour les
+     autres, et **JOUER** lance celle du jeu choisi. Un `TUCKER.EXE` inconnu est signalé en rouge.
    - **Générer et compiler** : le launcher traduit `TUCKER.EXE` et `INTRO.EXE` en C
      (environ 1 500 fonctions), puis compile. Comptez de une à cinq minutes ; le **Journal**
      affiche l'avancement. À la fin : « Jeu compilé ».

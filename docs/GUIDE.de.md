@@ -95,7 +95,7 @@ ist dort langsam.
 
 ## 4. Das Originalspiel vorbereiten
 
-> 💿 **Derzeit unterstützte Version: die französische CD als ISO-Abbild**, die auf [dieser Abandonware-France-Seite](https://www.abandonware-france.org/ltf_abandon/ltf_jeu.php?id=662&fic=liens) (Abschnitt „Version ISO“, dort ist alles erklärt). So prüfen Sie es: `TUCKER\TUCKER.EXE` ist **284 677 Bytes** groß. Die englische, deutsche, spanische und polnische Version werden noch nicht unterstützt: Ihre ausführbare Datei ist anders ([Details](TECHNIQUE.en.md#7-game-versions)).
+> 💿 **Derzeit unterstützte Version: die französische CD als ISO-Abbild**, die auf [dieser Abandonware-France-Seite](https://www.abandonware-france.org/ltf_abandon/ltf_jeu.php?id=662&fic=liens) (Abschnitt „Version ISO“, dort ist alles erklärt). So prüfen Sie es: `TUCKER\TUCKER.EXE` ist **284 677 Bytes** groß. Die englische, deutsche, spanische und polnische Version erkennt der Launcher und kompiliert sie, sie sind aber noch im Test (die spanische hat keine Sprachausgabe: Derzeit laufen die Dialogzeilen zu schnell vorbei) ([Details](TECHNIQUE.en.md#7-game-versions)).
 
 Das Projekt braucht den Ordner, der **`TUCKER.EXE`** und **`INTRO.EXE`** enthält, zusammen mit den
 übrigen Dateien der CD (Bilder, Töne, Videos). Drei Möglichkeiten:
@@ -145,9 +145,11 @@ Spiel, das sich noch nicht starten lässt:
    - SDL2 fehlt: **Herunterladen** (offizielles Archiv SDL 2.32.10, entpackt nach `third_party\`);
    - Python oder MSVC nicht gefunden: Zurück zu [Schritt 2](#2-die-werkzeuge-installieren), dann **Prüfen**.
 3. **Kompilierung**:
-   - **Spielversion**: die Sprache Ihrer CD. Derzeit lässt sich nur die **französische** Version
-     kompilieren; die anderen (Englisch, Deutsch, Spanisch, Polnisch) sind schon in der Liste, mit
-     dem Vermerk „bald“, und kommen später.
+   - **Spielversion**: die Sprache Ihrer CD, automatisch erkannt anhand von `TUCKER.EXE` und
+     `INTRO.EXE` (Französisch, Englisch, Deutsch, Spanisch oder Polnisch). Jede Version wird in
+     einem eigenen Ordner kompiliert: `build\` für die französische, `build_en\`, `build_de\`…
+     für die anderen, und **SPIELEN** startet die des gewählten Spiels. Eine unbekannte
+     `TUCKER.EXE` wird rot angezeigt.
    - **Erzeugen und kompilieren**: Der Launcher übersetzt `TUCKER.EXE` und `INTRO.EXE` in C (etwa
      1 500 Funktionen) und kompiliert dann. Das dauert eine bis fünf Minuten; das **Protokoll**
      zeigt den Fortschritt. Am Ende: „Spiel kompiliert“.

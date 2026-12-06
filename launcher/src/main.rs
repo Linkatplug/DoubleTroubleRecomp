@@ -18,6 +18,7 @@ mod preview;
 mod reports;
 mod saves;
 mod settings;
+mod version;
 
 use eframe::egui::{self, Color32, CornerRadius, Rect, RichText, Stroke};
 use std::io::{BufRead, BufReader, Read};
@@ -38,7 +39,7 @@ const MAX_LOG: usize = 5000;
 
 // ------------------------------------------------------------------ langue
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum Lang {
     Fr,
     En,
@@ -207,6 +208,10 @@ struct Checks {
     /// dossier qui contient TUCKER.EXE et INTRO.EXE
     game_dir: Option<PathBuf>,
     game_error: Option<String>,
+    /// version du jeu choisi (empreinte de TUCKER.EXE et INTRO.EXE)
+    version: Option<version::Detect>,
+    /// dossier de compilation de cette version : build\ (FR) ou build_xx\
+    build_dir: PathBuf,
     built: bool,
     /// tucker.exe accepte --charger N (moteur assez récent)
     can_load: bool,
@@ -214,7 +219,21 @@ struct Checks {
 
 impl Checks {
     fn can_build(&self) -> bool {
-        self.python.is_some() && self.capstone.is_some() && self.vcvars.is_some() && self.sdl && self.game_dir.is_some()
+        self.python.is_some() && self.capstone.is_some() && self.vcvars.is_some() && self.sdl && self.game_version().is_some()
+    }
+
+    /// version reconnue du jeu choisi (None : pas de jeu, ou version inconnue)
+    fn game_version(&self) -> Option<Lang> {
+        match self.version {
+            Some(version::Detect::Ok(v)) => Some(v),
+            _ => None,
+        }
+    }
+
+    /// chemin de l'exécutable compilé, relatif au projet (build\tucker.exe, build_en\tucker.exe…)
+    fn exe_label(&self) -> String {
+        let d = self.build_dir.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| "build".into());
+        format!("{d}\\tucker.exe")
     }
 }
 
@@ -326,6 +345,14 @@ fn run_checks(root: &Path, cfg: &Config) -> Checks {
         Ok(d) => (Some(d), None),
         Err(e) => (None, Some(e)),
     };
+    let version = game_dir.as_deref().map(version::detect);
+    let build_dir = version::build_dir(
+        root,
+        match version {
+            Some(version::Detect::Ok(v)) => v,
+            _ => Lang::Fr,
+        },
+    );
     Checks {
         done: true,
         python,
@@ -334,8 +361,10 @@ fn run_checks(root: &Path, cfg: &Config) -> Checks {
         sdl: root.join("third_party").join(format!("SDL2-{SDL_VER}")).join("include").join("SDL.h").is_file(),
         game_dir,
         game_error,
-        built: root.join("build").join("tucker.exe").is_file(),
-        can_load: engine_can_load(&root.join("build").join("tucker.exe")),
+        version,
+        built: build_dir.join("tucker.exe").is_file(),
+        can_load: engine_can_load(&build_dir.join("tucker.exe")),
+        build_dir,
     }
 }
 
@@ -2361,8 +2390,11 @@ impl App {
     fn build(&mut self, regenerate: bool) {
         let (Some(dir), Some(vc)) = (self.checks.game_dir.clone(), self.checks.vcvars.clone()) else { return };
         // build.bat DOSSIER régénère le C depuis le jeu choisi, build.bat nogen recompile seulement
-        let arg = if regenerate { format!("\"{}\"", dir.display()) } else { "nogen".to_string() };
-        let steps = vec![format!("call \"{}\" >nul && build.bat {arg}", vc.display())];
+        // (avec nogen, la version est donnée : build.bat ne relit pas le jeu)
+        let Some(v) = self.checks.game_version() else { return };
+        let arg = if regenerate { format!("\"{}\"", dir.display()) } else { format!("nogen {}", v.code()) };
+        // .\ : sans lui, cmd ne cherche pas dans le dossier courant si NoDefaultCurrentDirectoryInExePath est réglé
+        let steps = vec![format!("call \"{}\" >nul && .\\build.bat {arg}", vc.display())];
         self.start_task(if regenerate { "build" } else { "build-nogen" }, steps);
     }
 
@@ -2386,7 +2418,8 @@ impl App {
         if !self.cfg.install_dir.trim().is_empty() {
             return PathBuf::from(self.cfg.install_dir.trim());
         }
-        if let Some(r) = &self.root {
+        // ..\Install\C\TUCKER : installation DOS du CD français, sans objet pour les autres versions
+        if let (Some(r), Some(Lang::Fr)) = (&self.root, self.checks.game_version()) {
             let d = r.join("..").join("Install").join("C").join("TUCKER");
             if d.is_dir() {
                 return d;
@@ -2444,7 +2477,7 @@ impl App {
         let hd_root = hd.parent().map(Path::to_path_buf).unwrap_or_else(|| hd.clone());
         let saves = root.join("saves");
         let _ = std::fs::create_dir_all(&saves);
-        let mut cmd = hidden(&root.join("build").join("tucker.exe").to_string_lossy());
+        let mut cmd = hidden(&self.checks.build_dir.join("tucker.exe").to_string_lossy());
         cmd.current_dir(&root)
             .arg("--cd").arg(&dir)
             .arg("--exe").arg(dir.join("TUCKER.EXE"))
@@ -2859,7 +2892,7 @@ impl App {
         });
     }
 
-    fn setup_column(&mut self, ui: &mut egui::Ui, root: &Path) {
+    fn setup_column(&mut self, ui: &mut egui::Ui) {
         let busy = self.busy != Busy::No;
         let c = self.checks.clone();
         if self.config_open == Some(false) {
@@ -2869,7 +2902,7 @@ impl App {
                 ui.horizontal(|ui| status(ui, c.game_dir.is_some(), self.t("Jeu original", "Original game"),
                     &c.game_dir.as_ref().map(|d| d.display().to_string()).unwrap_or_default()));
                 ui.horizontal(|ui| status(ui, self.prereqs_ok(), self.t("Prérequis", "Requirements"), "Python · capstone · MSVC · SDL2"));
-                ui.horizontal(|ui| status(ui, c.built, self.t("Jeu compilé", "Game built"), "build\\tucker.exe"));
+                ui.horizontal(|ui| status(ui, c.built, self.t("Jeu compilé", "Game built"), &c.exe_label()));
                 ui.add_space(6.0);
                 if ui.button(self.t("Configurer / recompiler…", "Setup / rebuild…")).clicked() {
                     self.config_open = Some(true);
@@ -2979,40 +3012,14 @@ impl App {
                 "Traduit TUCKER.EXE et INTRO.EXE en C, puis compile. Quelques minutes la première fois.",
                 "Translates TUCKER.EXE and INTRO.EXE to C, then compiles. Takes a few minutes the first time.",
             )).weak());
-            // version du jeu à compiler : seule la française est prise en charge pour l'instant (adresses du moteur
-            // dans runtime/addr_fr.h) ; les autres sont montrées pour la suite, sans effet
-            ui.horizontal(|ui| {
-                let lang = self.cfg.lang;
-                ui.label(i18n::tr(lang, "Version du jeu", "Game version"));
-                egui::ComboBox::from_id_salt("game_version").selected_text(Lang::Fr.name()).show_ui(ui, |ui| {
-                    for l in Lang::ALL {
-                        let ok = l == Lang::Fr;
-                        ui.add_enabled_ui(ok, |ui| {
-                            ui.horizontal(|ui| {
-                                let (r, _) = ui.allocate_exact_size(egui::vec2(22.0, 14.0), egui::Sense::hover());
-                                paint_flag(ui.painter(), r, l.index());
-                                let text = if ok {
-                                    l.name().to_string()
-                                } else {
-                                    format!("{} ({})", l.name(), i18n::tr(lang, "bientôt", "coming soon"))
-                                };
-                                let _ = ui.selectable_label(ok, text);
-                            });
-                        });
-                    }
-                });
-            })
-            .response
-            .on_hover_text(self.t(
-                "Langue de votre CD. Pour l'instant, seule la version française du jeu se compile : les autres versions (anglaise, allemande, espagnole, polonaise) arriveront plus tard.",
-                "Language of your CD. For now, only the French version of the game can be built: the other versions (English, German, Spanish, Polish) will come later.",
-            ));
+            // version du jeu : reconnue d'après ses exécutables, chacune compilée dans son dossier
+            self.version_row(ui, &c);
             ui.horizontal_wrapped(|ui| {
                 let can = !busy && c.can_build();
                 if ui.add_enabled(can, egui::Button::new(RichText::new(self.t("Générer et compiler", "Generate and build")).strong())).clicked() {
                     self.build(true);
                 }
-                if ui.add_enabled(can && root.join("build").join("gen_tucker").is_dir(), egui::Button::new(self.t("Recompiler seulement", "Rebuild only"))).clicked() {
+                if ui.add_enabled(can && c.build_dir.join("gen_tucker").is_dir(), egui::Button::new(self.t("Recompiler seulement", "Rebuild only"))).clicked() {
                     self.build(false);
                 }
                 if let Busy::Task(_) = self.busy {
@@ -3022,8 +3029,61 @@ impl App {
                         .color(if ok { OK } else { BAD }));
                 }
             });
-            ui.horizontal(|ui| status(ui, c.built, self.t("Jeu compilé", "Game built"), "build\\tucker.exe"));
+            ui.horizontal(|ui| status(ui, c.built, self.t("Jeu compilé", "Game built"), &c.exe_label()));
         });
+    }
+
+    /// carte Compilation : version du jeu choisi, reconnue d'après TUCKER.EXE et INTRO.EXE
+    fn version_row(&self, ui: &mut egui::Ui, c: &Checks) {
+        let lang = self.cfg.lang;
+        ui.horizontal(|ui| {
+            ui.label(i18n::tr(lang, "Version du jeu", "Game version"));
+            match &c.version {
+                None => {
+                    ui.label(RichText::new("—").weak());
+                }
+                Some(version::Detect::Ok(v)) => {
+                    let (r, _) = ui.allocate_exact_size(egui::vec2(22.0, 14.0), egui::Sense::hover());
+                    paint_flag(ui.painter(), r, v.index());
+                    ui.label(RichText::new(v.name()).strong());
+                    ui.label(RichText::new(i18n::tr(lang, "(reconnue)", "(detected)")).weak());
+                }
+                Some(version::Detect::Unknown(sum)) => {
+                    ui.label(RichText::new(i18n::tr(lang, "non reconnue", "not recognised")).color(BAD))
+                        .on_hover_text(format!("TUCKER.EXE : MD5 {sum}"));
+                }
+                Some(version::Detect::BadIntro(v)) => {
+                    ui.label(RichText::new(i18n::tr(
+                        lang,
+                        "INTRO.EXE ne correspond pas à cette version : prenez les fichiers d'un même CD.",
+                        "INTRO.EXE does not match this version: use files from a single CD.",
+                    ).to_string() + " (" + v.name() + ")").color(BAD));
+                }
+            }
+        })
+        .response
+        .on_hover_text(i18n::tr(
+            lang,
+            "Reconnue d'après TUCKER.EXE et INTRO.EXE. Chaque version se compile dans son propre dossier : build pour la française, build_en, build_de, build_es ou build_pl pour les autres.",
+            "Detected from TUCKER.EXE and INTRO.EXE. Each version is built in its own folder: build for the French one, build_en, build_de, build_es or build_pl for the others.",
+        ));
+        match c.version {
+            Some(version::Detect::Unknown(_)) => {
+                ui.label(RichText::new(i18n::tr(
+                    lang,
+                    "Ce TUCKER.EXE n'est pas connu : versions prises en charge, française, anglaise, allemande, espagnole et polonaise.",
+                    "This TUCKER.EXE is unknown: supported versions are French, English, German, Spanish and Polish.",
+                )).weak());
+            }
+            Some(version::Detect::Ok(Lang::Es)) => {
+                ui.label(RichText::new(i18n::tr(
+                    lang,
+                    "La version espagnole n'a pas de voix : pour l'instant, les répliques ne restent affichées qu'un instant.",
+                    "The Spanish version has no voices: for now, lines only stay on screen for a moment.",
+                )).color(ACCENT));
+            }
+            _ => {}
+        }
     }
 
     /// ligne sous « Reprendre ma partie » : quelle sauvegarde, avec sa vignette
@@ -3257,7 +3317,7 @@ impl eframe::App for App {
         egui::CentralPanel::default()
             .frame(egui::Frame::NONE.fill(BG).inner_margin(egui::Margin::symmetric(16, 10)))
             .show(ui, |ui| {
-                let Some(root) = self.root.clone() else {
+                if self.root.is_none() {
                     ui.label(RichText::new(self.t(
                         "Dossier du projet introuvable : placez le launcher dans DoubleTroubleRecomp (à côté de build.bat).",
                         "Project folder not found: put the launcher inside DoubleTroubleRecomp (next to build.bat).",
@@ -3266,7 +3326,7 @@ impl eframe::App for App {
                 };
                 egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
                     ui.columns(2, |cols| {
-                        self.setup_column(&mut cols[0], &root);
+                        self.setup_column(&mut cols[0]);
                         self.play_column(&mut cols[1]);
                         cols[1].add_space(10.0);
                         self.mods_card(&mut cols[1]);
