@@ -17,8 +17,12 @@ conseillée sous Windows). **Pré-release `v0.2.0-test.3` publiée** (accord de 
 **Cap sur une vraie `v0.2.0` publiée depuis `main`** (demande de l'utilisateur), avec, avant : version visible
 (launcher et jeu, fait), **launcher sous Linux** (fait et essayé dans WSL, dans l'AppImage et l'archive), notes
 de release avec le détail des changements depuis `v0.1.0`, doc réécrite (FR fait, puis EN, DE, ES, PL) et
-wiki. **Prochaine étape : run manuel de `release.yml` sur `portable` par l'utilisateur** pour fabriquer le
-launcher Linux en CI (x86_64 et aarch64), puis essai des artefacts. Fusion dans `main` et tag `v0.2.0` :
+wiki. Fait aussi : messages hors launcher en 5 langues (`--langue`), doc réécrite dans les 5 langues (README, guides,
+textures HD par machine, notes de release v0.2.0 avec tout le détail depuis v0.1.0), wiki régénéré mais **pas
+publié** (à publier avec la release, liens vers `main`).
+**Run CI `af33f42` : launcher aarch64 en échec à l'édition de liens** (`-Wl,--fix-cortex-a53-843419`), corrigé
+par une autre session (`4337dbe`). **Prochaine étape : relancer le run sur `portable`** (l'utilisateur), essayer
+les artefacts, relire `ESSAIS_A_FAIRE.md` avec l'utilisateur, puis fusion dans `main`, tag `v0.2.0` et wiki :
 seulement avec son accord.
 Sauvegarde de `main` : branche `backup-main-2026-12-06` (= `80e5893`), sur Gitea et GitHub, à ne jamais toucher.
 
