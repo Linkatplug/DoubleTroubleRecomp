@@ -10,6 +10,7 @@
 #include "mods.h"
 #include "zones.h"
 #include "report.h"
+#include "texts.h"
 #ifdef _WIN32
 #include <direct.h>
 #define MKDIR(d) _mkdir(d)
@@ -24,8 +25,18 @@
 #endif
 
 const char *const bug_types[BUG_COUNT] = {
-    "Graphismes (image d'origine)", "Graphismes HD (décors, sprites, barre)", "Son ou musique",
-    "Texte ou traduction", "Zone ou clic", "Blocage (impossible d'avancer)", "Plantage ou gel", "Autre",
+    TR("Graphismes (image d'origine)", "Graphics (original image)", "Gráficos (imagen original)",
+       "Grafik (Originalbild)", "Grafika (oryginalny obraz)"),
+    TR("Graphismes HD (décors, sprites, barre)", "HD graphics (backgrounds, sprites, bar)",
+       "Gráficos HD (fondos, sprites, barra)", "HD-Grafik (Hintergründe, Sprites, Leiste)",
+       "Grafika HD (tła, sprite'y, pasek)"),
+    TR("Son ou musique", "Sound or music", "Sonido o música", "Ton oder Musik", "Dźwięk lub muzyka"),
+    TR("Texte ou traduction", "Text or translation", "Texto o traducción", "Text oder Übersetzung", "Tekst lub tłumaczenie"),
+    TR("Zone ou clic", "Area or click", "Zona o clic", "Zone oder Klick", "Strefa lub kliknięcie"),
+    TR("Blocage (impossible d'avancer)", "Stuck (can't progress)", "Bloqueo (no se puede avanzar)",
+       "Feststecken (kein Weiterkommen)", "Blokada (nie da się iść dalej)"),
+    TR("Plantage ou gel", "Crash or freeze", "Cierre o cuelgue", "Absturz oder Einfrieren", "Awaria lub zawieszenie"),
+    TR("Autre", "Other", "Otro", "Sonstiges", "Inne"),
 };
 
 static char root[600];

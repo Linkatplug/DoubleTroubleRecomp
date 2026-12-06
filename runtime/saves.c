@@ -9,6 +9,7 @@
 #include "menu.h"
 #include "report.h"
 #include "saves.h"
+#include "texts.h"
 #ifdef _WIN32
 #include <direct.h>
 #include <io.h>
@@ -126,8 +127,8 @@ static int write_file(const char *file, const uint8_t *state, int lieu, int64_t 
 }
 
 int saves_can_save(char *why, size_t n) {
-    if (!game_in_location()) { snprintf(why, n, "pas de partie en cours"); return 0; }
-    if (RD32(ADR_BUD_SCRIPT) || (int32_t)RD32(ADR_PAROLE_DUREE) > 0) { snprintf(why, n, "pas pendant une scène"); return 0; }
+    if (!game_in_location()) { snprintf(why, n, TR("pas de partie en cours", "no game in progress", "ninguna partida en curso", "kein laufendes Spiel", "brak trwającej gry")); return 0; }
+    if (RD32(ADR_BUD_SCRIPT) || (int32_t)RD32(ADR_PAROLE_DUREE) > 0) { snprintf(why, n, TR("pas pendant une scène", "not during a scene", "no durante una escena", "nicht während einer Szene", "nie podczas sceny")); return 0; }
     return 1;
 }
 

@@ -77,9 +77,11 @@ Rapport du traducteur, mêmes chiffres partout sauf les instructions non traduit
 | Sauvegarde du menu F12, puis rechargement | ok | ok | ok | ok | ok |
 | Sauvegarde française `SAVEGM.07` chargée | ok | titre « PART TWO » d'abord | ok, cuisine | titre « TEIL II » d'abord | |
 
-## Bulles en jeu
+## Menu F12 et bulles dans la langue du jeu
 
-Les bulles en bas à droite (« F12 : réglages » au démarrage, pack HD avec F10, sous-titres avec F2) sont dans la langue de la version du jeu (`runtime/texts.h`). La police du menu ne couvre que Latin-1 : en polonais, « TAK / NIE » remplace « włączone / wyłączone ». Le menu F12 lui-même reste en français.
+Le menu F12 (réglages, parties sauvegardées, rapport de bug) et les bulles en bas à droite (« F12 : réglages » au démarrage, pack HD avec F10, sous-titres avec F2) sont dans la langue de la version du jeu. Chaque texte passe par la macro TR(fr, en, es, de, pl) de runtime/texts.h, qui garde à la compilation celui de la version, comme pour les adresses. La police du menu (tools/gen_font.py) couvre les lettres de ces cinq langues. Le contenu de rapport.txt reste en français : c'est un fichier technique, lu aussi par le launcher (ligne « Version »).
+
+Pour ajouter un texte au menu : l'écrire avec TR(...) dans ses cinq langues, puis vérifier les pages avec tucker_headless --menu-bmp dans chaque version.
 
 ## Reste à faire
 

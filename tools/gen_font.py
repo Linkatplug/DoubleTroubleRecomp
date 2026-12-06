@@ -12,7 +12,9 @@ import sys
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else "runtime/menu_font.h"
 FAMILY = sys.argv[2] if len(sys.argv) > 2 else "Roboto"
-CHARS = "".join(chr(c) for c in range(32, 127)) + "éèêëàâäçôöîïùûüœÉÈÊÀÂÇÔÎ×←→↑↓·…–°"
+CHARS = ("".join(chr(c) for c in range(32, 127)) + "éèêëàâäçôöîïùûüœÉÈÊÀÂÇÔÎ×←→↑↓·…–°"
+         + "áíóúñÁÍÓÚÑ¿¡ÄÖÜß«»"            # espagnol, allemand ; guillemets
+         + "ąćęłńśźżĄĆĘŁŃÓŚŹŻ")             # polonais (menu traduit selon la version du jeu)
 SIZES = [("small", 22, 400), ("normal", 30, 400), ("title", 46, 700)]   # hauteur de cellule en pixels
 
 gdi = ctypes.WinDLL("gdi32")
