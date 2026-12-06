@@ -63,7 +63,7 @@ INTRO.EXE stays local (`build/`). Mods replace files at runtime, never touching 
       launcher; the engine loads the game through the game's own routine
 - [x] Autosave; unlimited save slots with thumbnails
 - [ ] Gamepad: joystick cursor, verb wheel
-- [ ] Always-on subtitles
+- [x] Always-on subtitles: `subtitles=on` setting (F12 menu, Game tab), F2 while playing
 
 ## 4. Languages and accessibility
 
@@ -95,7 +95,7 @@ INTRO.EXE stays local (`build/`). Mods replace files at runtime, never touching 
 ## 6. Preservation and distribution
 
 - [x] Legal setup: the launcher asks for the CD, folder or ISO, then generates and compiles
-- [ ] Game file hash check (known version)
+- [x] Game file hash check: the launcher recognises the version (MD5 of `TUCKER.EXE` and `INTRO.EXE`)
 - [x] Strict `.gitignore`: `build/`, `frames*/`, `saves/`, `third_party/dl/`, anything from the ISO
 - [ ] Web version (Emscripten), playable with the player's own files
 - [x] User wiki: illustrated [complete guide](GUIDE.en.md), in French and English

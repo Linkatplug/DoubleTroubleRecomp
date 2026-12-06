@@ -40,11 +40,16 @@ installieren**) oder mit dem Werkzeug Ihrer Wahl.
 | Laufzeit: CPU, x87-FPU, DOS/4GW, VGA, PIT-Timer | ✅ |
 | Intro (Merit-Logo, Titel, Labor) | ✅ |
 | Spiel: Orte, Oberfläche, Verben, Laufen | ✅ spielbar, im Test |
-| Ton: SDL2-Mixer, Emulation des AIL-Treibers (Effekte, Musik, Sprache) | 🚧 |
+| Ton: SDL2-Mixer, Emulation des AIL-Treibers (Effekte, Musik, Sprache) | ✅ |
 | Zwischensequenzen | 🚧 |
 | Einstellungsmenü im Spiel (F12), `settings.ini` gemeinsam mit dem Launcher | ✅ |
 | OpenGL-Darstellung, Filter (scharf, weich, xBR, CRT), 4:3-Format | ✅ |
 | Mods und HD-Hintergrundpaket (Upscayl oder beliebiges Werkzeug) | ✅ |
+| HD-Sprites: Figuren, Objekte, Mauszeiger | ✅ experimentell |
+| Spielversionen: Französisch, Englisch (US), Deutsch, Spanisch, Polnisch | ✅ FR; andere im Test |
+| Untertitel (F2) in den Versionen EN, DE, ES, PL | ✅ |
+| Launcher: Kompilierung, Spielstände pro Version, Mods, Aktualisierungen | ✅ |
+| Fehlerberichte (F12 oder Absturz), Meldung auf GitHub | ✅ |
 
 Die vollständige Roadmap (auf Englisch): [docs/ROADMAP.en.md](docs/ROADMAP.en.md).
 
@@ -146,7 +151,7 @@ build\tucker.exe --son
 | `-v` | ausführliches Protokoll |
 
 **F11** oder **Alt+Eingabe**: Vollbild ein/aus. **F10**: HD-Paket ein/aus. **Leertaste** (gedrückt
-halten): anklickbare Bereiche. **F12**: Einstellungsmenü. Alle Optionen und Einstellungsschlüssel (auf
+halten): anklickbare Bereiche. **F2**: Untertitel (englische, deutsche, spanische, polnische Version). **F12**: Einstellungsmenü. Alle Optionen und Einstellungsschlüssel (auf
 Englisch): [docs/SETTINGS.en.md](docs/SETTINGS.en.md). Mods und HD-Paket: [docs/TEXTURES.en.md](docs/TEXTURES.en.md)
 (Anleitung) und [docs/MODS.en.md](docs/MODS.en.md) (Format).
 

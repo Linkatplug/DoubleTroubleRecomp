@@ -66,7 +66,7 @@ jamais modifier les originaux.
       sauvegarde dans le launcher ; le moteur charge la partie par la routine du jeu
 - [x] Sauvegarde automatique ; emplacements illimités avec miniature
 - [ ] Manette : curseur au joystick, roue des verbes
-- [ ] Sous-titres toujours affichés
+- [x] Sous-titres toujours affichés : réglage `subtitles=on` (menu F12, onglet Jeu), F2 en cours de partie
 
 ## 4. Langues et accessibilité
 
@@ -99,7 +99,7 @@ jamais modifier les originaux.
 ## 6. Préservation et diffusion
 
 - [x] Installation légale : le launcher demande le CD, le dossier ou l'ISO, puis génère et compile
-- [ ] Vérification des empreintes des fichiers du jeu (version reconnue)
+- [x] Vérification des empreintes des fichiers du jeu : le launcher reconnaît la version (MD5 de `TUCKER.EXE` et `INTRO.EXE`)
 - [x] `.gitignore` strict : `build/`, `frames*/`, `saves/`, `third_party/dl/`, tout ce qui vient de
       l'ISO
 - [ ] Version web (Emscripten), jouable avec les fichiers du joueur

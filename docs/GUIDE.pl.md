@@ -247,10 +247,12 @@ Opcje obrazu obowiązują tylko w danej sesji; trwałe ustawienia są w `setting
 
 | Klawisz | Działanie |
 |---|---|
-| **F12** | menu ustawień: głośności, pełny ekran, rozdzielczość, filtr, 4:3, synchronizacja, rozmyte krawędzie na szerokich ekranach, obszary klikalne, pakiet HD (tła, postacie i przedmioty, pasek akcji), wyjście z gry |
+| **F12** | menu ustawień w trzech kartach: **Dźwięk** (głośność ogólna, muzyka, głosy, efekty), **Obraz** (pełny ekran, rozmiar okna, filtr, 4:3, rozmyte krawędzie na szerokich ekranach, synchronizacja, obszary klikalne, pakiet HD: tła, postacie i przedmioty, pasek akcji), **Gra** (pomijanie dialogów kliknięciem, szybkość chodu Buda, napisy, autozapis, **Zapisz grę**, zapisane gry). Na dole: **Wznów**, **Zgłoś błąd**, **Wyjdź z gry** |
+| W menu F12 | **Tab** / **Shift+Tab** lub **Page Up** / **Page Down**: karta; **strzałki**: wybór i regulacja; **Enter** lub **Spacja**: zatwierdzenie; **Esc**: powrót do gry |
 | **Esc** | zamyka menu F12 (w przeciwnym razie klawisz oryginalnej gry) |
 | **F11** lub **Alt+Enter** | pełny ekran / okno |
 | **F10** | pakiet HD wł./wył., z przejściem (do porównania z oryginalnym obrazem); potwierdza to dymek |
+| **F2** | napisy wł./wył., w wersjach angielskiej, niemieckiej, hiszpańskiej i polskiej (francuska zawsze je pokazuje); potwierdza to dymek. Stan przy starcie ustawia się w F12, karta Gra, „Napisy (F2)”: *Auto* pokazuje je, gdy gra nie ma głosów (wersja hiszpańska) |
 | **Spacja** (przytrzymana) | pokazuje klikalne obszary pomieszczenia: wyjścia na turkusowo, przedmioty na zielono, postacie na różowo, resztę na żółto (można wyłączyć: launcher lub F12) |
 | Mysz | jak w oryginalnej grze: czasowniki na dole, kliknięcie, by działać |
 

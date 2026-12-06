@@ -39,11 +39,16 @@ troubleshooting.
 | Runtime: CPU, x87 FPU, DOS/4GW, VGA, PIT timer | ✅ |
 | Intro (Merit logo, title, lab) | ✅ |
 | Game: locations, interface, verbs, walking | ✅ playable, in testing |
-| Sound: SDL2 mixer, AIL driver emulation (effects, music, speech) | 🚧 |
+| Sound: SDL2 mixer, AIL driver emulation (effects, music, speech) | ✅ |
 | Cutscenes | 🚧 |
 | In-game settings menu (F12), `settings.ini` shared with the launcher | ✅ |
 | OpenGL rendering, filters (sharp, smooth, xBR, CRT), 4:3 format | ✅ |
 | Mods and HD background pack (Upscayl or any tool) | ✅ |
+| HD sprites: characters, objects, cursor | ✅ experimental |
+| Game versions: French, English (US), German, Spanish, Polish | ✅ FR; others in testing |
+| Subtitles (F2) in the EN, DE, ES, PL versions | ✅ |
+| Launcher: build, saves per version, mods, updates | ✅ |
+| Bug reports (F12 or crash), reporting on GitHub | ✅ |
 
 The full roadmap is in [docs/ROADMAP.en.md](docs/ROADMAP.en.md).
 
@@ -142,7 +147,7 @@ build\tucker.exe --son
 | `--sans-mods`, `--sans-hd` | no mods, no HD pack |
 | `-v` | verbose log |
 
-**F11** or **Alt+Enter**: toggle fullscreen. **F10**: HD pack on / off. **Space** (held): clickable areas. **F12**: settings menu. All options and settings
+**F11** or **Alt+Enter**: toggle fullscreen. **F10**: HD pack on / off. **Space** (held): clickable areas. **F2**: subtitles (English, German, Spanish, Polish versions). **F12**: settings menu. All options and settings
 keys: [docs/SETTINGS.en.md](docs/SETTINGS.en.md). Mods and HD pack: [docs/TEXTURES.en.md](docs/TEXTURES.en.md) (tutorial) and [docs/MODS.en.md](docs/MODS.en.md) (format).
 
 ## Layout

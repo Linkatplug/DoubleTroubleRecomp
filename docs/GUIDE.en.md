@@ -239,10 +239,12 @@ Display options only apply to the session; lasting settings live in `settings.in
 
 | Key | Effect |
 |---|---|
-| **F12** | settings menu: volumes, full screen, resolution, filter, 4:3, sync, blurred edges on wide screens, clickable areas, HD pack (backgrounds, characters and objects, action bar), quit the game |
+| **F12** | settings menu, in three tabs: **Sound** (master volume, music, voices, effects), **Display** (full screen, window size, filter, 4:3, blurred edges on wide screens, sync, clickable areas, HD pack: backgrounds, characters and objects, action bar), **Game** (skip dialogue with a click, Bud's walking speed, subtitles, automatic save, **Save the game**, saved games). At the bottom: **Resume**, **Report a bug**, **Quit the game** |
+| In the F12 menu | **Tab** / **Shift+Tab** or **Page Up** / **Page Down**: tab; **arrows**: choose and adjust; **Enter** or **Space**: confirm; **Esc**: back to the game |
 | **Esc** | closes the F12 menu (otherwise, the original game's key) |
 | **F11** or **Alt+Enter** | full screen / window |
 | **F10** | HD pack on / off, with a fade (to compare with the original picture); a bubble confirms |
+| **F2** | subtitles shown / hidden, in the English, German, Spanish and Polish versions (the French one always shows them); a bubble confirms. The state at startup is set in F12, Game tab, "Subtitles (F2)": *Auto* shows them when the game has no voices (Spanish version) |
 | **Space** (held) | shows the room's clickable areas: exits in cyan, objects in green, characters in pink, the rest in yellow (can be turned off: launcher or F12) |
 | Mouse | as in the original game: verbs at the bottom, click to act |
 

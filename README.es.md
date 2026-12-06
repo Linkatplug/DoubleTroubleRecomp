@@ -39,11 +39,16 @@ con la herramienta que prefieras.
 | Runtime: CPU, FPU x87, DOS/4GW, VGA, temporizador PIT | ✅ |
 | Intro (logo de Merit, título, laboratorio) | ✅ |
 | Juego: lugares, interfaz, verbos, desplazamiento | ✅ jugable, en pruebas |
-| Sonido: mezclador SDL2, emulación del controlador AIL (efectos, música, voces) | 🚧 |
+| Sonido: mezclador SDL2, emulación del controlador AIL (efectos, música, voces) | ✅ |
 | Cinemáticas | 🚧 |
 | Menú de ajustes en el juego (F12), `settings.ini` compartido con el launcher | ✅ |
 | Renderizado OpenGL, filtros (nítido, suave, xBR, CRT), formato 4:3 | ✅ |
 | Mods y pack de fondos HD (Upscayl o cualquier herramienta) | ✅ |
+| Sprites HD: personajes, objetos, cursor | ✅ experimental |
+| Versiones del juego: francesa, inglesa (EE. UU.), alemana, española, polaca | ✅ FR; las demás en pruebas |
+| Subtítulos (F2) en las versiones EN, DE, ES, PL | ✅ |
+| Launcher: compilación, partidas por versión, mods, actualizaciones | ✅ |
+| Informes de errores (F12 o cierre inesperado), aviso en GitHub | ✅ |
 
 La hoja de ruta completa (en inglés): [docs/ROADMAP.en.md](docs/ROADMAP.en.md).
 
@@ -146,7 +151,7 @@ build\tucker.exe --son
 | `-v` | registro detallado |
 
 **F11** o **Alt+Intro**: pantalla completa sí/no. **F10**: pack HD sí/no. **Espacio** (mantenido):
-zonas clicables. **F12**: menú de ajustes. Todas las opciones y claves de ajustes (en inglés):
+zonas clicables. **F2**: subtítulos (versiones inglesa, alemana, española, polaca). **F12**: menú de ajustes. Todas las opciones y claves de ajustes (en inglés):
 [docs/SETTINGS.en.md](docs/SETTINGS.en.md). Mods y pack HD: [docs/TEXTURES.en.md](docs/TEXTURES.en.md)
 (tutorial) y [docs/MODS.en.md](docs/MODS.en.md) (formato).
 

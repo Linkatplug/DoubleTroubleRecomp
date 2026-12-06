@@ -245,10 +245,12 @@ Les options d'affichage ne valent que pour la session ; les réglages durables s
 
 | Touche | Effet |
 |---|---|
-| **F12** | menu des réglages : volumes, plein écran, résolution, filtre, 4:3, synchro, bords flous en écran large, zones cliquables, pack HD (décors, personnages et objets, barre d'actions), « Quitter le jeu » |
+| **F12** | menu des réglages, en trois onglets : **Son** (volume général, musique, voix, bruitages), **Affichage** (plein écran, taille de la fenêtre, filtre, 4:3, bords flous en écran large, synchro, zones cliquables, pack HD : décors, personnages et objets, barre d'actions), **Jeu** (passer les dialogues au clic, vitesse de marche de Bud, sous-titres, sauvegarde automatique, **Sauvegarder la partie**, parties sauvegardées). En bas : **Reprendre**, **Signaler un bug**, **Quitter le jeu** |
+| Dans le menu F12 | **Tab** / **Maj+Tab** ou **Page↑** / **Page↓** : onglet ; **flèches** : choisir et régler ; **Entrée** ou **Espace** : valider ; **Échap** : reprendre la partie |
 | **Échap** | ferme le menu F12 (sinon, touche du jeu d'origine) |
 | **F11** ou **Alt+Entrée** | plein écran / fenêtre |
 | **F10** | pack HD activé / désactivé, avec un fondu (pour comparer avec l'image d'origine) ; une bulle confirme |
+| **F2** | sous-titres affichés / cachés, dans les versions anglaise, allemande, espagnole et polonaise (la française les affiche toujours) ; une bulle confirme. L'état au démarrage se règle dans F12, onglet Jeu, « Sous-titres (F2) » : *Auto* les affiche quand le jeu n'a pas de voix (version espagnole) |
 | **Espace** (maintenu) | montre les zones cliquables du lieu : sorties en cyan, objets en vert, personnages en rose, le reste en jaune (désactivable : launcher ou F12) |
 | Souris | comme dans le jeu d'origine : verbes en bas, clic pour agir |
 

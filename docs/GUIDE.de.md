@@ -252,10 +252,12 @@ Die Anzeigeoptionen gelten nur für die Sitzung; dauerhafte Einstellungen stehen
 
 | Taste | Wirkung |
 |---|---|
-| **F12** | Einstellungsmenü: Lautstärken, Vollbild, Auflösung, Filter, 4:3, Synchronisation, unscharfe Ränder auf Breitbildschirmen, klickbare Bereiche, HD-Paket (Hintergründe, Figuren und Objekte, Aktionsleiste), Spiel beenden |
+| **F12** | Einstellungsmenü mit drei Registerkarten: **Ton** (Gesamtlautstärke, Musik, Stimmen, Geräusche), **Anzeige** (Vollbild, Fenstergröße, Filter, 4:3, unscharfe Ränder auf Breitbildschirmen, Synchronisation, klickbare Bereiche, HD-Paket: Hintergründe, Figuren und Objekte, Aktionsleiste), **Spiel** (Dialoge per Klick überspringen, Gehtempo von Bud, Untertitel, automatisches Speichern, **Spiel speichern**, gespeicherte Spiele). Unten: **Fortsetzen**, **Fehler melden**, **Spiel beenden** |
+| Im F12-Menü | **Tab** / **Umschalt+Tab** oder **Bild↑** / **Bild↓**: Registerkarte; **Pfeiltasten**: wählen und einstellen; **Eingabe** oder **Leertaste**: bestätigen; **Esc**: zurück zum Spiel |
 | **Esc** | schließt das F12-Menü (sonst die Taste des Originalspiels) |
 | **F11** oder **Alt+Eingabe** | Vollbild / Fenster |
 | **F10** | HD-Paket ein/aus, mit Überblendung (zum Vergleich mit dem Originalbild); eine Blase bestätigt es |
+| **F2** | Untertitel ein/aus, in der englischen, deutschen, spanischen und polnischen Version (die französische zeigt sie immer); eine Blase bestätigt es. Der Zustand beim Start wird in F12, Registerkarte Spiel, „Untertitel (F2)“ eingestellt: *Auto* zeigt sie, wenn das Spiel keine Sprachausgabe hat (spanische Version) |
 | **Leertaste** (gedrückt halten) | zeigt die klickbaren Bereiche des Raums: Ausgänge in Cyan, Objekte in Grün, Figuren in Rosa, der Rest in Gelb (abschaltbar: Launcher oder F12) |
 | Maus | wie im Originalspiel: Verben unten, Klick zum Handeln |
 

@@ -247,10 +247,12 @@ Las opciones de pantalla solo valen para la sesión; los ajustes permanentes est
 
 | Tecla | Efecto |
 |---|---|
-| **F12** | menú de ajustes: volúmenes, pantalla completa, resolución, filtro, 4:3, sincronización, bordes difuminados en pantallas anchas, zonas clicables, pack HD (fondos, personajes y objetos, barra de acciones), salir del juego |
+| **F12** | menú de ajustes, en tres pestañas: **Sonido** (volumen general, música, voces, efectos), **Imagen** (pantalla completa, tamaño de la ventana, filtro, 4:3, bordes difuminados en pantallas anchas, sincronización, zonas clicables, pack HD: fondos, personajes y objetos, barra de acciones), **Juego** (saltar diálogos con un clic, velocidad de Bud al andar, subtítulos, guardado automático, **Guardar la partida**, partidas guardadas). Abajo: **Reanudar**, **Informar de un error**, **Salir del juego** |
+| En el menú F12 | **Tab** / **Mayús+Tab** o **RePág** / **AvPág**: pestaña; **flechas**: elegir y ajustar; **Intro** o **Espacio**: confirmar; **Esc**: volver a la partida |
 | **Esc** | cierra el menú F12 (si no, la tecla del juego original) |
 | **F11** o **Alt+Intro** | pantalla completa / ventana |
 | **F10** | pack HD sí/no, con un fundido (para comparar con la imagen original); una burbuja lo confirma |
+| **F2** | subtítulos visibles / ocultos, en las versiones inglesa, alemana, española y polaca (la francesa siempre los muestra); una burbuja lo confirma. El estado al arrancar se ajusta en F12, pestaña Juego, «Subtítulos (F2)»: *Auto* los muestra cuando el juego no tiene voces (versión española) |
 | **Espacio** (mantenido) | muestra las zonas clicables de la sala: salidas en cian, objetos en verde, personajes en rosa, el resto en amarillo (se puede desactivar: launcher o F12) |
 | Ratón | como en el juego original: verbos abajo, clic para actuar |
 

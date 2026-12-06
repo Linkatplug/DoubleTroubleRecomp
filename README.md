@@ -39,11 +39,16 @@ dépannage.
 | Runtime : CPU, FPU x87, DOS/4GW, VGA, minuterie PIT | ✅ |
 | Intro (logo Merit, titre, labo) | ✅ |
 | Jeu : lieux, interface, verbes, déplacements | ✅ jouable, en test |
-| Son : mixeur SDL2, émulation du pilote AIL (bruitages, musique, voix) | 🚧 |
+| Son : mixeur SDL2, émulation du pilote AIL (bruitages, musique, voix) | ✅ |
 | Cinématiques | 🚧 |
 | Menu de réglages en jeu (F12), `settings.ini` partagé avec le launcher | ✅ |
 | Rendu OpenGL, filtres (net, lissé, xBR, CRT), format 4:3 | ✅ |
 | Mods et pack HD des décors (Upscayl ou outil au choix) | ✅ |
+| Sprites HD : personnages, objets, curseur | ✅ expérimental |
+| Versions du jeu : française, anglaise (US), allemande, espagnole, polonaise | ✅ FR ; autres en test |
+| Sous-titres (F2) dans les versions EN, DE, ES, PL | ✅ |
+| Launcher : compilation, sauvegardes par version, mods, mises à jour | ✅ |
+| Rapports de bug (F12 ou plantage), signalement sur GitHub | ✅ |
 
 La feuille de route complète est dans [docs/ROADMAP.md](docs/ROADMAP.md).
 
@@ -145,7 +150,7 @@ build\tucker.exe --son
 | `--sans-mods`, `--sans-hd` | sans mods, sans pack HD |
 | `-v` | journal détaillé |
 
-**F11** ou **Alt+Entrée** : plein écran. **F10** : pack HD activé / désactivé. **Espace** (maintenu) : zones cliquables. **F12** : menu des réglages. Toutes les options et
+**F11** ou **Alt+Entrée** : plein écran. **F10** : pack HD activé / désactivé. **Espace** (maintenu) : zones cliquables. **F2** : sous-titres (versions anglaise, allemande, espagnole, polonaise). **F12** : menu des réglages. Toutes les options et
 clés de réglage : [docs/SETTINGS.md](docs/SETTINGS.md). Mods et pack HD : [docs/TEXTURES.md](docs/TEXTURES.md) (tutoriel) et [docs/MODS.md](docs/MODS.md) (format).
 
 ## Arborescence

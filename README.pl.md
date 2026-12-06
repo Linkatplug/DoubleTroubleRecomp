@@ -38,11 +38,16 @@ albo dowolnym innym narzędziem.
 | Środowisko uruchomieniowe: CPU, FPU x87, DOS/4GW, VGA, zegar PIT | ✅ |
 | Intro (logo Merit, tytuł, laboratorium) | ✅ |
 | Gra: lokacje, interfejs, czasowniki, chodzenie | ✅ grywalna, w testach |
-| Dźwięk: mikser SDL2, emulacja sterownika AIL (efekty, muzyka, mowa) | 🚧 |
+| Dźwięk: mikser SDL2, emulacja sterownika AIL (efekty, muzyka, mowa) | ✅ |
 | Przerywniki filmowe | 🚧 |
 | Menu ustawień w grze (F12), `settings.ini` wspólny z launcherem | ✅ |
 | Renderowanie OpenGL, filtry (ostry, gładki, xBR, CRT), format 4:3 | ✅ |
 | Mody i pakiet teł HD (Upscayl lub dowolne narzędzie) | ✅ |
+| Sprite'y HD: postacie, przedmioty, kursor | ✅ eksperymentalne |
+| Wersje gry: francuska, angielska (USA), niemiecka, hiszpańska, polska | ✅ FR; pozostałe w testach |
+| Napisy (F2) w wersjach EN, DE, ES, PL | ✅ |
+| Launcher: kompilacja, zapisy dla każdej wersji, mody, aktualizacje | ✅ |
+| Raporty błędów (F12 lub awaria), zgłaszanie na GitHubie | ✅ |
 
 Pełna mapa drogowa (po angielsku): [docs/ROADMAP.en.md](docs/ROADMAP.en.md).
 
@@ -143,7 +148,7 @@ build\tucker.exe --son
 | `-v` | szczegółowy dziennik |
 
 **F11** lub **Alt+Enter**: pełny ekran wł./wył. **F10**: pakiet HD wł./wył. **Spacja**
-(przytrzymana): klikalne obszary. **F12**: menu ustawień. Wszystkie opcje i klucze ustawień (po
+(przytrzymana): klikalne obszary. **F2**: napisy (wersje angielska, niemiecka, hiszpańska, polska). **F12**: menu ustawień. Wszystkie opcje i klucze ustawień (po
 angielsku): [docs/SETTINGS.en.md](docs/SETTINGS.en.md). Mody i pakiet HD: [docs/TEXTURES.en.md](docs/TEXTURES.en.md)
 (samouczek) i [docs/MODS.en.md](docs/MODS.en.md) (format).
 
