@@ -128,8 +128,9 @@ copier ([section 2](#2-selon-votre-machine)).
 
 ### Raspberry Pi, ClockworkPi (ARM)
 
-Upscayl n'existe pas pour ARM. Créez le pack sur un PC (Windows ou Linux) et copiez-le, ou utilisez
-l'agrandissement **Scale2x** intégré, sans IA ni carte graphique (ci-dessous).
+Upscayl n'existe pas pour ARM. Dans le launcher, choisissez la méthode **Processeur** en **×2** (Scale2x
+intégré, sans IA ni carte graphique), ou créez le pack **×2** sur un PC (Windows ou Linux) et copiez-le. ×2
+prend 4 fois moins de mémoire que ×4 : c'est la bonne taille pour un Pi.
 
 ### Sans carte graphique compatible
 
@@ -149,7 +150,7 @@ Upscayl ne marchera pas, mais vous pouvez :
 | **Windows** | Launcher + Upscayl + Python : [A](#a-tout-automatique-launcher--upscayl) (automatique) ou [B à F](#b-exporter-les-décors-dorigine) (outil au choix) | `mods\` dans le dossier du jeu décompressé |
 | **Linux PC** | Pareil : l'AppImage ouvre le même launcher ; Upscayl pour Linux ([section 1](#linux-pc)) et `python3` | `~/.local/share/DoubleTroubleRecomp/mods/` |
 | **Steam Deck** | En mode Bureau, comme sur un PC Linux ([section 1](#steam-deck), pas encore essayé) ; ou sur un PC, puis copie | `~/.local/share/DoubleTroubleRecomp/mods/` |
-| **Raspberry Pi, ClockworkPi** | Sur un PC, puis copie ; ou Scale2x sans IA, en ligne de commande | `~/.local/share/DoubleTroubleRecomp/mods/` |
+| **Raspberry Pi, ClockworkPi** | Launcher, méthode Processeur ×2 ; ou sur un PC en ×2, puis copie | `~/.local/share/DoubleTroubleRecomp/mods/` |
 
 **Copier un pack d'une machine à l'autre.** Un pack est un dossier : copiez-le **en entier** (par exemple
 `hd_upscayl`, avec son `mod.ini` et son dossier `hd`) dans le dossier des mods de l'autre machine (clé USB,
@@ -176,16 +177,28 @@ avec **F12** (onglet Affichage) et **F10**.
 ## A. Tout automatique (launcher + Upscayl)
 
 1. Installez Upscayl ([section 1](#1-installer-upscayl)).
-2. Launcher → carte **Mods et décors HD** → « Créer un pack HD avec Upscayl ».
-3. Choisissez un **modèle** (voir le tableau). Laissez **Décors**, **Cinématiques** et **Barre d'actions** cochés (décochez **Même modèle pour tout** pour
-   choisir un modèle par partie : pack composé dans `mods\hd_perso`) ; **Personnages et
-   objets** (expérimental, décoché par défaut) ajoute les sprites HD (beaucoup plus long, voir [section I](#i-personnages-et-objets-hd-sprites)). Puis **Créer le pack**.
-4. Patientez : de quelques secondes à quelques minutes selon la carte graphique. Le journal
-   (bouton **Journal**, en bas) montre l'avancement. **Fermez les jeux et applications 3D pendant ce
-   temps** : Upscayl sollicite fortement la carte graphique. L'export la ménage (une image à la fois,
-   petits morceaux, pauses) et s'arrête de lui-même si elle décroche ; voir le [dépannage](#dépannage).
-5. Le pack apparaît dans la liste des mods : `hd_upscayl` pour le modèle par défaut,
-   `hd_upscayl_<modèle>` pour les autres.
+2. Launcher → carte **Mods et décors HD** → « Créer un pack HD ».
+3. **Méthode** :
+   - **Upscayl (carte graphique)** : le plus beau rendu (réseau de neurones), mais la carte graphique
+     travaille à fond ;
+   - **Processeur (Scale2x)** : sans carte graphique, aucun risque pour le pilote, convient au Raspberry Pi et
+     aux petites machines ; contours adoucis, moins fins qu'avec Upscayl. Pas besoin d'Upscayl.
+4. **Taille** : ×2, ×3 (Upscayl seulement) ou ×4. **×2 prend 4 fois moins de mémoire** que ×4 pendant le jeu :
+   conseillé pour un Raspberry Pi ou une petite carte graphique. Le jeu accepte n'importe quelle taille.
+5. Avec Upscayl : choisissez un **modèle** (voir le tableau ; tous les modèles installés dans Upscayl sont
+   proposés). Décochez **Même modèle pour tout** pour choisir un modèle par partie (pack composé dans
+   `mods\hd_perso`). Cochez **Carte graphique modeste** si l'écran se coupe ou si la carte est petite : morceaux
+   de 256 px au lieu de 384, pauses de 1,5 s au lieu de 0,5 s.
+6. Laissez **Décors**, **Cinématiques** et **Barre d'actions** cochés ; **Personnages et objets** (expérimental,
+   décoché par défaut) ajoute les sprites HD (beaucoup plus long, voir [section I](#i-personnages-et-objets-hd-sprites)).
+   Puis **Créer le pack**.
+7. Patientez. La **barre de progression** avance morceau par morceau (le journal, bouton **Journal**, donne
+   le détail). **Fermez les jeux, vidéos et applications 3D pendant ce temps** : Upscayl sollicite fortement
+   la carte graphique (voir « Pourquoi par morceaux » ci-dessous et le [dépannage](#dépannage)).
+8. Le pack apparaît dans la liste des mods : `hd_upscayl` pour le modèle par défaut, `hd_upscayl_<modèle>`
+   pour les autres, avec `_x2` ou `_x3` pour une autre taille que ×4 ; `hd_processeur_x2` ou `_x4` pour la
+   méthode Processeur. « + sprites HD », « + barre d'actions » et « Réparer » reprennent la méthode et la
+   taille du pack.
 6. Vérifiez que **Activer les mods**, **Pack HD** et **Décors** (et **Personnages et objets**) sont
    cochés, puis **JOUER**.
 
@@ -199,6 +212,22 @@ avec **F12** (onglet Affichage) et **F10**.
 | `ultrasharp-4x` | très net, peut accentuer les défauts | essais |
 | `remacri-4x` | détaillé, pensé pour les photos | essais |
 | `upscayl-standard-4x`, `upscayl-lite-4x` | polyvalents ; « lite » va plus vite | PC modestes |
+
+**Pourquoi par morceaux.** Upscayl n'a ni pause ni bridage : une fois une image commencée, il enchaîne
+toutes ses tuiles sans rendre la main. Une planche de personnages de 1024×1024 occupait ainsi la carte
+graphique de longues secondes d'affilée, assez pour que le pilote se réinitialise (écrans noirs, erreur de
+la carte), même sur une carte récente. Le launcher découpe donc chaque grande image en morceaux, avec une
+marge recouverte qu'il retire au recollage (aucune couture), envoie les morceaux un par un en priorité basse,
+avec une pause après chacun, et s'arrête de lui-même après 3 images ratées d'affilée.
+
+**Modèles ×2 (à ajouter soi-même).** Les modèles fournis avec Upscayl sont tous des ×4. Pour un pack ×2,
+Upscayl calcule en ×4 puis réduit : la carte graphique travaille autant qu'en ×4 (seul le pack final est plus
+léger). Un vrai modèle ×2 calcule environ 4 fois moins : par exemple `realesr-animevideov3-x2`, fourni avec
+[Real-ESRGAN-ncnn-vulkan](https://github.com/xinntao/Real-ESRGAN-ncnn-vulkan/releases) (licence BSD-3). Un
+modèle ncnn, ce sont deux fichiers, `.param` et `.bin` : déposez-les dans le dossier `models` d'Upscayl (à
+côté de `digital-art-4x.param`), puis **Actualiser** dans le launcher. Il apparaît dans la liste, et le
+launcher le reconnaît à son nom (« x2 », « x3 ») pour le faire calculer à la bonne échelle. Rendu non
+garanti : ces modèles visent l'animation, essayez sur les décors d'abord.
 
 Vous pouvez créer plusieurs packs et passer de l'un à l'autre avec leur case dans la liste des mods
 (un seul coché à la fois, sinon c'est le dernier par ordre alphabétique qui s'affiche).

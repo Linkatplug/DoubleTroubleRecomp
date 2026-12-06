@@ -126,8 +126,9 @@ Konsole. **Not yet tried on a real Deck.** The simplest is still to create the p
 
 ### Raspberry Pi, ClockworkPi (ARM)
 
-Upscayl does not exist for ARM. Create the pack on a PC (Windows or Linux) and copy it, or use the built-in
-**Scale2x** upscaling, with no AI or graphics card (below).
+Upscayl does not exist for ARM. In the launcher, choose the **Processor** method at **×2** (built-in
+Scale2x, with no AI or graphics card), or create the **×2** pack on a PC (Windows or Linux) and copy it. ×2
+takes 4 times less memory than ×4: the right size for a Pi.
 
 ### Without a compatible graphics card
 
@@ -147,7 +148,7 @@ Upscayl won't work, but you can:
 | **Windows** | Launcher + Upscayl + Python: [A](#a-fully-automatic-launcher--upscayl) (automatic) or [B to F](#b-export-the-original-backgrounds) (any tool) | `mods\` in the extracted game folder |
 | **Linux PC** | The same: the AppImage opens the same launcher; Upscayl for Linux ([section 1](#linux-pc)) and `python3` | `~/.local/share/DoubleTroubleRecomp/mods/` |
 | **Steam Deck** | In Desktop Mode, as on a Linux PC ([section 1](#steam-deck), not yet tried); or on a PC, then copy | `~/.local/share/DoubleTroubleRecomp/mods/` |
-| **Raspberry Pi, ClockworkPi** | On a PC, then copy; or Scale2x without AI, on the command line | `~/.local/share/DoubleTroubleRecomp/mods/` |
+| **Raspberry Pi, ClockworkPi** | Launcher, Processor method ×2; or on a PC at ×2, then copy | `~/.local/share/DoubleTroubleRecomp/mods/` |
 
 **Copying a pack from one machine to another.** A pack is a folder: copy it **whole** (for instance
 `hd_upscayl`, with its `mod.ini` and its `hd` folder) into the other machine's mods folder (USB stick,
@@ -174,16 +175,26 @@ game with **F12** (Display tab) and **F10**.
 ## A. Fully automatic (launcher + Upscayl)
 
 1. Install Upscayl ([section 1](#1-install-upscayl)).
-2. Launcher → **Mods & HD backgrounds** card → "Create an HD pack with Upscayl".
-3. Pick a **model** (see the table). Leave **Backgrounds**, **Cutscenes** and **Action bar** ticked (untick **One model for everything** to
-   pick a model per part: composed pack in `mods\hd_perso`); **Characters and
-   objects** (experimental, unticked by default) adds the HD sprites (much longer, see [section I](#i-hd-characters-and-objects-sprites)). Then **Create pack**.
-4. Wait: a few seconds to a few minutes depending on the graphics card. The log (**Log** button, at
-   the bottom) shows progress. **Close games and 3D applications meanwhile**: Upscayl puts a heavy
-   load on the graphics card. The export goes easy on it (one picture at a time, small tiles, pauses)
-   and stops by itself if the card fails; see [troubleshooting](#troubleshooting).
-5. The pack appears in the mod list: `hd_upscayl` for the default model, `hd_upscayl_<model>` for the
-   others.
+2. Launcher → **Mods & HD backgrounds** card → "Create an HD pack".
+3. **Method**:
+   - **Upscayl (graphics card)**: the nicest result (neural network), but the graphics card works hard;
+   - **Processor (Scale2x)**: no graphics card, no risk for the driver, suits the Raspberry Pi and small
+     machines; smoothed edges, less detailed than with Upscayl. No Upscayl needed.
+4. **Size**: ×2, ×3 (Upscayl only) or ×4. **×2 takes 4 times less memory** than ×4 while playing: recommended
+   for a Raspberry Pi or a small graphics card. The game accepts any size.
+5. With Upscayl: pick a **model** (see the table; every model installed in Upscayl is offered). Untick **One
+   model for everything** to pick a model per part (composed pack in `mods\hd_perso`). Tick **Modest graphics
+   card** if the screen goes black or the card is small: 256 px pieces instead of 384, 1.5 s pauses instead
+   of 0.5 s.
+6. Leave **Backgrounds**, **Cutscenes** and **Action bar** ticked; **Characters and objects** (experimental,
+   unticked by default) adds the HD sprites (much longer, see [section I](#i-hd-characters-and-objects-sprites)).
+   Then **Create pack**.
+7. Wait. The **progress bar** moves piece by piece (the log, **Log** button, gives the details). **Close games,
+   videos and 3D applications meanwhile**: Upscayl puts a heavy load on the graphics card (see "Why in pieces"
+   below and [troubleshooting](#troubleshooting)).
+8. The pack appears in the mod list: `hd_upscayl` for the default model, `hd_upscayl_<model>` for the others,
+   with `_x2` or `_x3` for a size other than ×4; `hd_processeur_x2` or `_x4` for the Processor method.
+   "+ HD sprites", "+ action bar" and "Repair" reuse the pack's method and size.
 6. Make sure **Enable mods**, **HD pack** and **Backgrounds** (and **Characters and objects**) are
    ticked, then **PLAY**.
 
@@ -197,6 +208,21 @@ game with **F12** (Display tab) and **F10**.
 | `ultrasharp-4x` | very sharp, may enhance flaws | experiments |
 | `remacri-4x` | detailed, designed for photos | experiments |
 | `upscayl-standard-4x`, `upscayl-lite-4x` | general purpose; "lite" is faster | modest PCs |
+
+**Why in pieces.** Upscayl has no pause or throttle: once a picture is started, it runs all its tiles without
+letting go. A 1024×1024 character sheet thus kept the graphics card busy for long seconds in a row, enough for
+the driver to reset (black screens, card error), even on a recent card. The launcher therefore cuts every
+large picture into pieces, with an overlapping margin it removes when stitching back (no seam), sends the
+pieces one by one at low priority, with a pause after each, and stops by itself after 3 failed pictures in a row.
+
+**×2 models (to add yourself).** The models shipped with Upscayl are all ×4. For a ×2 pack, Upscayl computes
+at ×4 then shrinks: the graphics card works as hard as for ×4 (only the final pack is lighter). A true ×2
+model computes about 4 times less: for instance `realesr-animevideov3-x2`, shipped with
+[Real-ESRGAN-ncnn-vulkan](https://github.com/xinntao/Real-ESRGAN-ncnn-vulkan/releases) (BSD-3 licence). An
+ncnn model is two files, `.param` and `.bin`: drop them into Upscayl's `models` folder (next to
+`digital-art-4x.param`), then **Refresh** in the launcher. It shows up in the list, and the launcher recognises
+it by its name ("x2", "x3") to run it at the right scale. Result not guaranteed: these models target
+animation, try them on the backgrounds first.
 
 You can create several packs and switch between them with their checkbox in the mod list (tick only
 one at a time, otherwise the last one in alphabetical order is shown).
