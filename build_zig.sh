@@ -48,9 +48,16 @@ esac
 B=build; [ "$VER" = fr ] || B=build_$VER
 echo "Version du jeu : $VER (adresses $ADDR), sortie dans $B/"
 
+# exécutable du jeu à la casse près (ISO montée sous Linux : noms souvent en minuscules)
+exe_du_jeu() {
+    for f in "$ISO"/*; do
+        [ "$(basename "$f" | tr '[:lower:]' '[:upper:]')" = "$1" ] && { echo "$f"; return 0; }
+    done
+    echo "$ISO/$1"
+}
 if [ "$ARG1" != nogen ]; then
-    "$RECOMP" "$ISO/TUCKER.EXE" "$B/gen_tucker" tucker F "$ADDR"
-    "$RECOMP" "$ISO/INTRO.EXE" "$B/gen_intro" intro I "$ADDR"
+    "$RECOMP" "$(exe_du_jeu TUCKER.EXE)" "$B/gen_tucker" tucker F "$ADDR"
+    "$RECOMP" "$(exe_du_jeu INTRO.EXE)" "$B/gen_intro" intro I "$ADDR"
 fi
 [ -d "$B/gen_tucker" ] || err "C généré absent : $B/gen_tucker (lancer sans nogen)"
 
