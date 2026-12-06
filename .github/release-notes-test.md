@@ -57,8 +57,8 @@ Pour nommer une sauvegarde : Steam + X ouvre le clavier.
   fenêtre de choix (ni zenity, ni kdialog), passez-le en argument :
   `./DoubleTroubleRecomp-…-x86_64.AppImage --cd /chemin/TUCKER`.
 - **Archive.** `tar -xJf DoubleTroubleRecomp-…-Linux-x64.tar.xz`, puis `./DoubleTroubleRecomp/DoubleTroubleRecomp.sh`.
-- **Prérequis.** Il faut SDL2 et OpenGL, déjà présents sur presque tous les bureaux. Sinon, installez le paquet
-  `sdl2` (ou `libsdl2-2.0-0`).
+- **Prérequis.** Il faut SDL2 et OpenGL, déjà présents sur presque tous les bureaux. S'ils manquent, l'AppImage
+  propose de les installer (avec votre accord et le mot de passe administrateur), ou donne la commande.
 - **Fichiers.** Le jeu compilé et les sauvegardes vont dans `~/.local/share/DoubleTroubleRecomp`, les réglages
   dans `~/.config/DoubleTroubleRecomp`. `--recompiler` force une nouvelle compilation.
 - **ARM 64 bits** (ClockworkPi, Raspberry Pi). Prenez les fichiers `aarch64` / `arm64` ; `uname -m` doit
@@ -141,8 +141,8 @@ To name a save: Steam + X opens the keyboard.
   folder picker (neither zenity nor kdialog), pass it as an argument:
   `./DoubleTroubleRecomp-…-x86_64.AppImage --cd /path/TUCKER`.
 - **Archive.** `tar -xJf DoubleTroubleRecomp-…-Linux-x64.tar.xz`, then `./DoubleTroubleRecomp/DoubleTroubleRecomp.sh`.
-- **Requirements.** You need SDL2 and OpenGL, already present on almost every desktop. Otherwise, install the
-  `sdl2` (or `libsdl2-2.0-0`) package.
+- **Requirements.** You need SDL2 and OpenGL, already present on almost every desktop. If they are missing, the
+  AppImage offers to install them (with your consent and the administrator password), or gives the command.
 - **Files.** The built game and the saves go to `~/.local/share/DoubleTroubleRecomp`, the settings to
   `~/.config/DoubleTroubleRecomp`. `--recompiler` forces a new build.
 - **64-bit ARM** (ClockworkPi, Raspberry Pi). Take the `aarch64` / `arm64` files; `uname -m` must print
