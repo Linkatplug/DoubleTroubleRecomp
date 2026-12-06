@@ -10,40 +10,72 @@ avec l'accord de l'utilisateur.
 
 ## État
 
-Étape 1 (launcher Windows « zig d'abord ») : **commencée** (2026-12-06).
+Étape 1 (launcher Windows « zig d'abord ») : **faite et essayée** sur un zip fabriqué en local (2026-12-06).
+**Prochaine étape : le run manuel de `release.yml` sur `portable`**, lancé par l'utilisateur (Actions → Release →
+*Run workflow* → `portable`), artefacts déposés dans `build\ci`, puis essai du zip de la CI ; ensuite, avec son
+accord, le tag `v0.2.0-test.3`.
 
 ## Décisions
 
 | Date | Décision | Raison |
 |---|---|---|
-| 2026-12-06 | **zig par défaut, MSVC en option.** Le launcher compile avec `build_zig.bat`. Une case « Compiler avec MSVC (build.bat) » n'apparaît que si MSVC 2022, Python et capstone sont présents. Sans zig ni traducteur, MSVC sert de repli s'il est complet. | Choix de l'utilisateur. Les deux voies donnent les mêmes 191 fichiers ; zig est la seule voie du zip de release. |
+| 2026-12-06 | **zig par défaut, MSVC en option.** Le launcher compile avec `build_zig.bat`. Une case « Compiler avec MSVC (build.bat) » n'est active que si MSVC 2022, Python et capstone sont présents. Sans zig ni traducteur, MSVC sert de repli s'il est complet. | Choix de l'utilisateur. Les deux voies donnent les mêmes 191 fichiers ; zig est la seule voie du zip de release. |
 | 2026-12-06 | **Mise à jour désactivée dans une archive** (pas de `.git`) : version lue dans `VERSION`, lien vers la page des releases GitHub. Pas de téléchargement automatique. | Choix de l'utilisateur : aucune nouvelle fonction ni dépendance. |
 | 2026-12-06 | **Après le launcher Windows : pré-release `v0.2.0-test.3`** (pas encore `v0.2.0`). Le tag reste à confirmer au moment de le poser. | Choix de l'utilisateur : faire essayer le zip sur d'autres PC d'abord. |
 | 2026-12-06 | **Version du jeu : la table MD5 du launcher reste**, et un test (`cargo test`) vérifie qu'elle a les mêmes empreintes que `recomp/src/version.rs`. | Reconnaissance immédiate à chaque vérification, sans lancer de processus, et même quand le traducteur manque (l'écran peut alors dire ce qui manque). Le test empêche les deux tables de diverger. |
 
 ## Fait
 
-(rien encore)
+| Commit | Quoi |
+|---|---|
+| `f78192e` | ce document |
+| `eced0b8` | prérequis zig, traducteur, SDL2 ; MSVC, Python, capstone en « Facultatif », sans pip ; case « Compiler avec MSVC » (`use_msvc` dans `launcher.ini`) ; racine avec `build_zig.bat` ; message « environ une minute » ; traductions DE, ES, PL |
+| `b1a299e` | hors git : `VERSION` affichée, lien vers les releases ; `build_zig.bat` et `recomp/src` dans les fichiers du moteur |
+| `c526512` | pack HD grisé sans Python, avec une phrase et le lien python.org |
+| `b49ad72` | test : table MD5 du launcher = celle de `recomp/src/version.rs` |
+
+`cargo test --release` dans `launcher/` : 20 tests, tous verts.
 
 ## Essais
 
-(rien encore)
+Zip fabriqué par `sh tools/paquet_release.sh windows build/essai_launcher essai third_party/zig
+third_party/SDL2-2.32.10 recomp/target/release/dtr-recomp.exe launcher/target/release/DoubleTroubleLauncher.exe`
+(99 Mo, `VERSION` = `v0.2.0-test.2-7-gb49ad72`), décompressé dans `build\essai_launcher\x`. Launcher lancé par
+un script qui met `APPDATA` dans `build\essai_launcher\appdata` (les réglages de l'utilisateur ne sont pas
+touchés) et, pour l'essai « sans outils », `PATH` = `System32;Windows;WindowsPowerShell` (ni Python, ni git).
+
+| Essai | Résultat |
+|---|---|
+| Sans Python ni git, FR | prérequis verts ; MSVC 2022 trouvé (par `vswhere`, hors `PATH`) mais Python absent : case MSVC grisée ; « Générer et compiler » par zig, ~1 min cache vide, `OK … (version fr, zig)` ; jeu lancé puis fermé |
+| Sans Python, US | « English (reconnue) », `build_en\`, ~20 s ; jeu lancé puis fermé |
+| Sans Python, DE | « Deutsch (reconnue) », `build_de\` ; « Recompiler seulement » = `build_zig.bat nogen de`, OK |
+| Pack HD sans Python | boutons grisés, phrase et lien affichés |
+| Avec Python 3.12.8, capstone 5.0.6, MSVC | zig reste la voie par défaut ; case cochée → `build.bat` FR, OK |
+| Non-régression | FR par zig et FR par MSVC, compilés par le launcher : 191 fichiers identiques à `build/essai_msvc` |
+
+Pas essayé : la fenêtre de choix du dossier et l'image `.iso` (inchangées), ES et PL, un PC sans MSVC du tout.
 
 ## Reste à faire, dans l'ordre
 
-1. Prérequis : lignes zig, traducteur, SDL2 ; Python, capstone et MSVC en « facultatifs » ; plus de bouton pip.
-2. Racine du projet : accepter `build_zig.bat` sans `tools\recomp.py`.
-3. Compilation par `.\build_zig.bat ARG` ; case MSVC ; message « environ 1 min la première fois ».
-4. `VERSION` affichée hors git ; carte « Mises à jour » sans git : lien vers les releases.
-5. Pack HD : « Créer un pack » et l'export grisés sans Python, avec une phrase.
-6. Essais : disposition du zip sans Python ni MSVC dans le `PATH`, puis avec MSVC ; FR, US, DE ; 191 fichiers.
-7. Release : run manuel de `release.yml` par l'utilisateur, essai des artefacts, puis accord pour `v0.2.0-test.3`.
-8. Plus tard, avec accord : porter `tools/hd_export.py` en Rust ; launcher Linux.
+1. ~~Prérequis, racine, compilation, `VERSION`, pack HD, essais locaux~~ : faits (voir plus haut).
+2. **Release** : run manuel de `release.yml` sur `portable` par l'utilisateur ; artefacts dans `build\ci` ;
+   essai du zip de la CI comme ci-dessus (sans Python, FR/US/DE, 191 fichiers).
+3. Notes de pré-release (`.github/release-notes-test.md`) : le launcher n'a plus besoin de Python ni de MSVC.
+4. Tag `v0.2.0-test.3` : **seulement avec l'accord de l'utilisateur**, annoté, poussé sur GitHub seulement.
+5. Plus tard, avec accord : porter `tools/hd_export.py` en Rust (crates à demander avec leurs licences) ;
+   launcher Linux (`LAUNCHER_A_ADAPTER.md`, section 3).
 
 ## Pièges
 
 - `.bat` en CRLF et ASCII ; depuis PowerShell, `.\fichier.bat`.
 - Heredoc de Git Bash : il transforme `\\` et `\t` ; écrire les scripts avec l'outil d'écriture.
+- `build_zig.bat` ne met pas `%ZIG%` ni `%RECOMP%` entre guillemets : ne pas lui passer `DTR_ZIG` /
+  `DTR_RECOMP` avec un chemin absolu qui contient des espaces (`H:\Bud Tucker\…`). Le launcher ne les passe pas.
+- Le launcher lit et écrit `%APPDATA%\DoubleTroubleRecomp\launcher.ini` : pour un essai, mettre `APPDATA`
+  ailleurs, sinon on change les réglages de l'utilisateur.
+- `i18n.tsv` est en CRLF ; un test (`every_text_translated`) exige la traduction DE, ES, PL de chaque texte.
+- L'essai de la case MSVC sur ce PC : MSVC est trouvé par `vswhere` même sans `PATH` ; c'est Python qui manque.
+- Pilotage du launcher par computer-use : `request_access` avec le chemin complet de l'exécutable.
 
 ## Questions en attente pour l'utilisateur
 

@@ -613,6 +613,27 @@ contextes.
 
 ---
 
+## Launcher Windows : zig d'abord
+
+Suivi détaillé : [SUIVI_LAUNCHER.md](SUIVI_LAUNCHER.md). Commits `eced0b8`, `b1a299e`, `c526512`, `b49ad72`.
+
+- **Prérequis.** zig (`third_party\zig\zig.exe` ou `DTR_ZIG`), traducteur (`bin\dtr-recomp.exe`, sinon
+  `recomp\target\release\dtr-recomp.exe`, ou `DTR_RECOMP`) et SDL2 : même ordre de recherche que
+  `build_zig.bat`. MSVC 2022, Python et capstone sont dans « Facultatif ».
+- **Compilation.** `.\build_zig.bat DOSSIER` ou `.\build_zig.bat nogen VER`, sans argument d'outil : les
+  chemins du projet contiennent souvent des espaces, que `build_zig.bat` ne met pas entre guillemets
+  (`%ZIG%`), alors qu'il trouve seul les mêmes outils. La case « Compiler avec MSVC » (`use_msvc=1` dans
+  `launcher.ini`) n'est active que si MSVC, Python, capstone **et** zig sont là ; sans zig, MSVC sert de repli.
+- **Racine du projet.** `runtime\` plus `build_zig.bat`, ou `build.bat` avec `tools\recomp.py`.
+- **Archive.** Sans `.git`, la carte « Mises à jour » montre `VERSION` et un lien vers les releases GitHub.
+  `build_zig.bat`, `recomp/src` comptent parmi les fichiers du moteur (jeu à recompiler s'ils changent).
+- **Pack HD.** Toujours `tools\hd_export.py` : boutons grisés sans Python, avec une phrase.
+- **Essais** (zip local, `APPDATA` temporaire) : voir [ESSAIS_A_FAIRE.md](ESSAIS_A_FAIRE.md), section
+  « Launcher Windows ». Sans Python dans le `PATH` : FR, US, DE compilés ; avec MSVC : FR par `build.bat` ;
+  191 fichiers identiques dans les deux cas.
+
+---
+
 ## Choix
 
 | Sujet | Choix | Raison |
@@ -629,8 +650,8 @@ contextes.
 - [x] Traducteur en Rust (`capstone`), C produit identique à `recomp.py` sur les 5 versions
 - [x] Reconnaissance de la version sans Python : `dtr-recomp --version-jeu DOSSIER [addr]`
 - [x] `zig cc` sous Windows (`build_zig.bat`) : images identiques, temps mesurés
-- [ ] Le launcher propose `build_zig.bat` (ou appelle zig et `dtr_recomp` lui-même) quand MSVC ou Python manquent :
-      tout ce qu'il faudra y adapter est dans [LAUNCHER_A_ADAPTER.md](LAUNCHER_A_ADAPTER.md)
+- [x] Le launcher Windows compile par `build_zig.bat` (zig d'abord, MSVC en option) : section « Launcher »
+      ci-dessous, suivi dans [SUIVI_LAUNCHER.md](SUIVI_LAUNCHER.md)
 - [x] zig sous Linux (`make CC="zig cc"`) et binaire portable glibc 2.28 : images identiques
 - [x] Compiler sur le Steam Deck lui-même : `build_zig.sh`, en-têtes SDL2 livrés, liaison aux `.so` du système
       (essayé dans WSL, pas encore sur un vrai Deck)

@@ -32,9 +32,28 @@ Légende : `[x]` vérifié · `[ ]` à essayer · `[~]` vérifié en partie ou s
 - [x] Le jeu reste en OpenGL 3.3 (NVIDIA) avec le repli GLES présent (2026-12-06).
 - [ ] La fenêtre de choix du dossier de `DoubleTroubleRecomp.bat` (jamais essayée automatiquement).
 - [ ] Un autre PC Windows, sans aucun outil de développement installé.
-- [ ] Le launcher du zip **sans** Python ni MSVC. Il ne sait pas encore utiliser zig :
-      voir [LAUNCHER_A_ADAPTER.md](LAUNCHER_A_ADAPTER.md).
+- [x] Le launcher du zip **sans** Python ni MSVC : voir la section « Launcher » ci-dessous.
 - [ ] Version polonaise (PL) de bout en bout sous Windows avec zig.
+
+## Launcher Windows (zip `DoubleTroubleRecomp-<tag>.zip`)
+
+Essais sur un zip fabriqué en local par `tools/paquet_release.sh windows` (commit `b49ad72`), décompressé,
+launcher lancé avec un `APPDATA` temporaire.
+- [x] **Sans Python ni git dans le `PATH`** (MSVC présent mais inutilisable sans Python) : prérequis verts
+      « zig · traducteur · SDL2 », section MSVC facultative avec sa case grisée. FR : « Générer et compiler »
+      par zig, message « environ une minute », jeu lancé. US et DE : compilés et reconnus, US lancé ; DE
+      « Recompiler seulement » (`nogen de`). PC de l'utilisateur (Windows 11), 2026-12-06.
+- [x] Version `VERSION` affichée dans « Mises à jour », lien vers les releases GitHub (2026-12-06).
+- [x] Pack HD : « Créer le pack » et « Exporter les images d'origine » grisés sans Python, avec la phrase
+      (2026-12-06).
+- [x] **Avec Python 3.12.8, capstone 5.0.6 et MSVC** : zig reste la voie par défaut ; case « Compiler avec MSVC »
+      cochée → `build.bat`, FR compilé (2026-12-06).
+- [x] Non-régression : FR compilé par le launcher, zig puis MSVC : **191 fichiers identiques** à la
+      référence MSVC (2026-12-06).
+- [ ] Launcher du zip **de la CI** (run manuel de `release.yml`).
+- [ ] Fenêtre de choix du dossier du jeu (WinForms) et image `.iso` depuis le zip.
+- [ ] Un autre PC Windows, sans aucun outil de développement (ni MSVC).
+- [ ] Version polonaise (PL) et espagnole (ES) par le launcher.
 
 ## Linux PC x86_64 (AppImage `x86_64`, archive `Linux-x64`)
 

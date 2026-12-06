@@ -42,16 +42,20 @@ Le jeu, de son côté, a reçu des nouveautés que le launcher doit connaître :
 
 ## 2. Windows : compiler sans MSVC, Python ni capstone
 
+**Fait** (2026-12-06, suivi dans [SUIVI_LAUNCHER.md](SUIVI_LAUNCHER.md)). Les numéros de ligne sont ceux de
+`80e5893`, avant les changements.
+
 | Où | Aujourd'hui | À faire |
 |---|---|---|
-| `main.rs:4-5`, `228`, `1202`, `3096` (prérequis) | Python + capstone + MSVC + SDL2 obligatoires | Deux voies, **zig d'abord** : `third_party\zig\zig.exe` + `dtr-recomp.exe` + SDL2 suffisent ; MSVC + Python restent possibles s'ils sont là. Résumé affiché : « zig · traducteur · SDL2 » |
-| `main.rs:3179-3196` (écran des prérequis) | lignes Python, capstone (bouton pip), MSVC 2022, SDL2 | lignes zig, traducteur, SDL2 ; Python et MSVC en « facultatifs » |
-| `main.rs:2562-2568` (compilation) | `call vcvars64.bat && .\build.bat ARG` | `.\build_zig.bat ARG` (même `ARG` : `DOSSIER` ou `nogen VER`), sans vcvars ; garder `build.bat` si on choisit MSVC |
-| `main.rs:1059` (racine du projet) | exige `build.bat` et `tools\recomp.py` | accepter aussi `build_zig.bat` (et `recomp\`) |
-| `main.rs:354` et `version.rs` (version du jeu) | détection MD5 propre au launcher | même table que `recomp/src/version.rs` (copiée du launcher) : garder les deux à jour, ou appeler `dtr-recomp --version-jeu` |
-| Journal de compilation | — | prévenir que la **première** compilation zig prend environ 1 min (bibliothèque C mingw, cache dans `build\zig-cache`, 74 Mo), puis moins de 10 s |
-| `main.rs:2572-2583` (installer capstone, SDL2) | `pip install capstone`, téléchargement SDL2 | plus de pip. SDL2, zig et `dtr-recomp` viennent de la release (section 6), ou d'un bouton de téléchargement : à décider (poids et licence affichés, accord du joueur) |
-| `main.rs:1322-1362`, `1718` (pack HD) | `python -I tools\hd_export.py` | **dépend encore de Python** : griser « Créer un pack » sans Python, avec une phrase qui l'explique |
+| `main.rs:4-5`, `228`, `1202`, `3096` (prérequis) | Python + capstone + MSVC + SDL2 obligatoires | ~~Deux voies, **zig d'abord**~~ **fait** (`eced0b8`) : zig + traducteur + SDL2 suffisent ; résumé « zig · traducteur · SDL2 » |
+| `main.rs:3179-3196` (écran des prérequis) | lignes Python, capstone (bouton pip), MSVC 2022, SDL2 | **fait** (`eced0b8`) : lignes zig, traducteur, SDL2 ; MSVC, Python et capstone dans « Facultatif », sans bouton pip |
+| `main.rs:2562-2568` (compilation) | `call vcvars64.bat && .\build.bat ARG` | **fait** (`eced0b8`) : `.\build_zig.bat ARG` par défaut ; case « Compiler avec MSVC » (`use_msvc` dans `launcher.ini`) si MSVC, Python et capstone sont là ; MSVC en repli sans zig |
+| `main.rs:1059` (racine du projet) | exige `build.bat` et `tools\recomp.py` | **fait** (`eced0b8`) : `runtime\` et `build_zig.bat`, ou `build.bat` avec `tools\recomp.py` |
+| `main.rs:354` et `version.rs` (version du jeu) | détection MD5 propre au launcher | **fait** (`b49ad72`) : table gardée, un test vérifie qu'elle est identique à `recomp/src/version.rs` |
+| Journal de compilation | — | **fait** (`eced0b8`) : message « environ une minute » avant la première compilation zig (pas encore de `build\zig-cache`) |
+| `main.rs:2572-2583` (installer capstone, SDL2) | `pip install capstone`, téléchargement SDL2 | **fait** (`eced0b8`) : plus de pip ; le bouton de téléchargement de SDL2 reste (inutile avec le zip, qui la livre) |
+| `main.rs:1322-1362`, `1718` (pack HD) | `python -I tools\hd_export.py` | **fait** (`c526512`) : « Créer le pack » et « Exporter les images d'origine » grisés sans Python, phrase et lien python.org. Reste : porter `hd_export.py` en Rust |
+| `updates.rs` (version, mise à jour) | git seulement | **fait** (`b1a299e`) : hors git, version lue dans `VERSION` et lien vers les releases GitHub (pas de téléchargement : choix de l'utilisateur) |
 
 ---
 
