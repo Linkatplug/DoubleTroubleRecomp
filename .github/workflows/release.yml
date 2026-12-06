@@ -3,7 +3,8 @@
 #                                                sans rien installer (zig allégé, SDL2, bin/dtr-recomp.exe,
 #                                                DoubleTroubleRecomp.bat qui demande le dossier du jeu, compile, lance)
 #   DoubleTroubleRecomp-vX.Y.Z-Linux-x64.tar.xz  Linux et Steam Deck : sources, zig allégé, en-têtes SDL2,
-#                                                bin/dtr-recomp, DoubleTroubleRecomp.sh (demande le CD, compile, lance)
+#                                                bin/dtr-recomp (statique, musl), DoubleTroubleRecomp.sh (demande le CD,
+#                                                compile, lance)
 #   DoubleTroubleRecomp-vX.Y.Z-x86_64.AppImage   Linux et Steam Deck : la même chose en un seul fichier
 #   DoubleTroubleRecomp-vX.Y.Z-Linux-arm64.tar.xz, DoubleTroubleRecomp-vX.Y.Z-aarch64.AppImage
 #                                                Linux ARM 64 bits (ClockworkPi, Raspberry Pi) : les mêmes, fabriqués
@@ -109,17 +110,31 @@ jobs:
           if [ "$GITHUB_REF_TYPE" = tag ]; then n="DoubleTroubleRecomp-$GITHUB_REF_NAME"; else n="DoubleTroubleRecomp-${GITHUB_SHA::7}"; fi
           echo "NAME=$n" >> "$GITHUB_ENV"
 
-      - name: Compiler le traducteur
-        working-directory: recomp
-        run: |
-          cargo build --release --locked
-          echo "glibc demandée par dtr-recomp : $(objdump -T target/release/dtr-recomp | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -n 1)"
-
-      # en-têtes seulement : le jeu compilé chez le joueur se lie à la SDL2 de son système
-      - name: En-têtes SDL2 pour Linux
+      # musl-tools : musl-gcc, pour le C de capstone dans le traducteur statique ;
+      # libsdl2-dev : en-têtes seulement (le jeu compilé chez le joueur se lie à la SDL2 de son système)
+      - name: Paquets
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libsdl2-dev
+          sudo apt-get install -y --no-install-recommends musl-tools libsdl2-dev
+
+      # traducteur en musl statique : aucune dépendance à la glibc du joueur (Debian 11, Raspberry Pi OS Bullseye…)
+      - name: Compiler le traducteur (statique, musl)
+        working-directory: recomp
+        run: |
+          cible="$ARCH-unknown-linux-musl"
+          rustup target add "$cible"
+          export CC_x86_64_unknown_linux_musl=musl-gcc CC_aarch64_unknown_linux_musl=musl-gcc
+          cargo build --release --locked --target "$cible"
+          r="$PWD/target/$cible/release/dtr-recomp"
+          file "$r"
+          file "$r" | grep -Eq "statically linked|static-pie linked" || { echo "dtr-recomp n'est pas statique"; exit 1; }
+          # le binaire se lance : message « non reconnu » attendu, pas « exec format error » (126, 127) ni un plantage
+          c=0; "$r" --version-jeu /dossier-inexistant || c=$?
+          [ "$c" -lt 126 ] || { echo "dtr-recomp ne se lance pas (code $c)"; exit 1; }
+          echo "RECOMP=$r" >> "$GITHUB_ENV"
+
+      - name: En-têtes SDL2 pour Linux
+        run: |
           mkdir -p dl/sdl/include/SDL2
           cp /usr/include/SDL2/* "/usr/include/$ARCH-linux-gnu/SDL2/_real_SDL_config.h" dl/sdl/include/SDL2/
           cp /usr/share/doc/libsdl2-dev/copyright dl/sdl/
@@ -144,8 +159,8 @@ jobs:
       - name: Archive Linux et AppImage
         run: |
           z="dl/zig-$ARCH-linux-$ZIG_VERSION"
-          sh tools/paquet_release.sh linux dist "$NAME-${{ matrix.archive }}" "$z" dl/sdl recomp/target/release/dtr-recomp
-          sh tools/paquet_appimage.sh dist "$NAME-$ARCH" "$z" dl/sdl recomp/target/release/dtr-recomp dl/appimagetool "dl/runtime-$ARCH"
+          sh tools/paquet_release.sh linux dist "$NAME-${{ matrix.archive }}" "$z" dl/sdl "$RECOMP"
+          sh tools/paquet_appimage.sh dist "$NAME-$ARCH" "$z" dl/sdl "$RECOMP" dl/appimagetool "dl/runtime-$ARCH"
 
       - uses: actions/upload-artifact@v4
         with:
