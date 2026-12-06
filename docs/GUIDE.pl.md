@@ -93,7 +93,7 @@ Unikaj folderów synchronizowanych (OneDrive): kompilacja jest tam powolna.
 
 ## 4. Przygotowanie oryginalnej gry
 
-> 💿 **Obecnie obsługiwana wersja: francuskie CD jako obraz ISO**, ta z [tej strony Abandonware France](https://www.abandonware-france.org/ltf_abandon/ltf_jeu.php?id=662&fic=liens) (sekcja „Version ISO”, tam wszystko jest wyjaśnione). Jak sprawdzić: `TUCKER\TUCKER.EXE` ma **284 677 bajtów**. Wersje angielska, niemiecka, hiszpańska i polska nie są jeszcze obsługiwane: ich plik wykonywalny jest inny ([szczegóły](TECHNIQUE.en.md#7-game-versions)).
+> 💿 **Obecnie obsługiwana wersja: francuskie CD jako obraz ISO**, ta z [tej strony Abandonware France](https://www.abandonware-france.org/ltf_abandon/ltf_jeu.php?id=662&fic=liens) (sekcja „Version ISO”, tam wszystko jest wyjaśnione). Jak sprawdzić: `TUCKER\TUCKER.EXE` ma **284 677 bajtów**. Wersje angielską, niemiecką, hiszpańską i polską launcher rozpoznaje i kompiluje, ale są jeszcze w testach (hiszpańska nie ma głosów: na razie kwestie znikają zbyt szybko) ([szczegóły](TECHNIQUE.en.md#7-game-versions)).
 
 Projekt potrzebuje folderu zawierającego **`TUCKER.EXE`** i **`INTRO.EXE`** razem z pozostałymi
 plikami z CD (obrazy, dźwięki, filmy). Trzy możliwości:
@@ -142,9 +142,11 @@ gra, której nie da się jeszcze uruchomić:
    - brak SDL2: **Pobierz** (oficjalne archiwum SDL 2.32.10, rozpakowane do `third_party\`);
    - nie znaleziono Pythona lub MSVC: wróć do [kroku 2](#2-instalacja-narzędzi), potem **Sprawdź**.
 3. **Kompilacja**:
-   - **Wersja gry**: język twojej płyty. Na razie da się skompilować tylko wersję **francuską**;
-     pozostałe (angielska, niemiecka, hiszpańska, polska) są już na liście z dopiskiem „wkrótce”
-     i pojawią się później.
+   - **Wersja gry**: język twojej płyty, rozpoznawany automatycznie na podstawie `TUCKER.EXE`
+     i `INTRO.EXE` (francuska, angielska, niemiecka, hiszpańska lub polska). Każda wersja jest
+     kompilowana we własnym folderze: `build\` dla francuskiej, `build_en\`, `build_de\`… dla
+     pozostałych, a **GRAJ** uruchamia wersję wybranej gry. Nieznany `TUCKER.EXE` jest oznaczany
+     na czerwono.
    - **Wygeneruj i skompiluj**: launcher tłumaczy `TUCKER.EXE` i `INTRO.EXE` na C (około 1500
      funkcji), a potem kompiluje. Trwa to od jednej do pięciu minut; **Dziennik** pokazuje postęp.
      Na koniec: „Gra skompilowana”.
@@ -310,6 +312,11 @@ kopii**: nic nie jest pobierane ani rozpowszechniane.
    **Postacie i przedmioty**: patrz ramka wyżej), i graj. Każde pole można wyłączyć osobno, w grze
    także klawiszem F12.
 
+**Jeden pakiet na wersję gry**: obrazy nie są takie same w każdej wersji (teksty narysowane na tłach,
+w gazetach, na mapach, na pasku akcji: od 28 obrazów po angielsku do prawie 80 po niemiecku
+i polsku). Pakiet działa więc tylko z wersją, z której pochodzi: launcher wyszarza go przy innej grze
+(„inna wersja gry”) i tworzy pakiety pozostałych wersji we własnych folderach (`hd_upscayl_pl`…).
+
 Modele dają różny wygląd; możesz utworzyć kilka i przełączać je polem wyboru każdego moda:
 
 | Model | Wygląd |
@@ -406,6 +413,13 @@ Są przechowywane w `%APPDATA%\DoubleTroubleRecomp\parties`, osobno od zapisów 
 wczytać jeden z nich, launcher (podobnie jak menu F12) korzysta z zarezerwowanego miejsca
 `SAVEGM.97`.
 
+**Każda wersja gry ma własne zapisy**: każda wersja ma swój folder, żeby żadna nie nadpisywała zapisów
+innej: `saves\` dla francuskiej, `saves_en\`, `saves_de\`, `saves_es\`, `saves_pl\` dla
+pozostałych. Launcher pokazuje zapisy wybranej gry. Zapisy innych wersji są w zwiniętej sekcji
+**Zapisy z innych wersji**: **Graj** uruchamia od niego grę bez kopiowania, **Kopiuj tutaj** dodaje go
+do twoich zapisów pod nowym numerem (nic nie zostaje nadpisane). Zapis z innej wersji się wczyta; gra
+może tylko najpierw pokazać tytuł rozdziału.
+
 Wczytywanie przy starcie (ten przycisk i **Wznów moją grę**) wymaga silnika znającego opcję
 `--charger`: jeśli skompilowana gra jest starsza, launcher o tym powie; wystarczy ją ponownie
 skompilować po aktualizacji projektu.
@@ -465,16 +479,32 @@ W launcherze karta **Raporty błędów** (pod Zapisy gry) pokazuje ostatnie rapo
 <p align="center"><img src="images/launcher-pl-carte-rapports.jpg" alt="Karta Raporty błędów" width="720"></p>
 
 - **Zagraj ponownie** uruchamia grę od zapisu z raportu, w chwili wystąpienia błędu;
+- **Zgłoś** otwiera formularz błędów projektu na GitHubie, już wypełniony raportem (typ, komentarz,
+  miejsce, wersja), i pokazuje jego zip w Eksploratorze: przeciągnij zip do formularza, sprawdź,
+  dopisz wersję Windows i kartę graficzną, potem opublikuj;
 - **Zip** tworzy plik zip do dołączenia do wiadomości;
 - **Otwórz** pokazuje folder;
 - **Usuń** przenosi raport do kosza.
 
-Następnie otwórz zgłoszenie (issue) w repozytorium z plikiem zip, wersją Windows i kartą graficzną.
+Nic nie jest wysyłane samo: opublikowanie zgłoszenia wymaga (darmowego) konta GitHub, co chroni
+przed spamem. Bez launchera otwórz
+[nowe zgłoszenie](https://github.com/Linkatplug/DoubleTroubleRecomp/issues/new?template=bug.yml),
+wypełnij formularz i przeciągnij do niego zip raportu (prawy klik na jego folderze → *Kompresuj*).
 Zawartość folderu jest opisana w [SETTINGS.en.md](SETTINGS.en.md#bug-reports).
 
 ## 14. Aktualizacja, odinstalowanie
 
-**Aktualizacja**:
+**Aktualizacja**: przy starcie launcher sprawdza, czy na gałęzi `main` repozytorium jest coś nowego
+(karta **Aktualizacje**, pole **Sprawdzaj przy starcie**). Mówi, co się zmieniło: launcher, silnik
+gry czy tylko dokumentacja; jedno może się zmienić bez drugiego.
+
+1. **Aktualizuj** pobiera zmiany (`git pull`);
+2. jeśli zmienił się launcher: **Skompiluj launcher ponownie** (minuta lub dwie), potem **Uruchom
+   launcher ponownie**;
+3. jeśli zmienił się silnik gry: **Skompiluj grę ponownie**.
+
+Projekt musi być pobrany przez `git clone` (rozdział 3), bez plików zmienionych ręcznie. W przeciwnym
+razie ręcznie:
 
 ```powershell
 git pull

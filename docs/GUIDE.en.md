@@ -88,7 +88,7 @@ archive. Avoid synced folders (OneDrive): building there is slow.
 
 ## 4. Prepare the original game
 
-> 💿 **Supported version for now: the French CD, as an ISO image**, the one on [this Abandonware France page](https://www.abandonware-france.org/ltf_abandon/ltf_jeu.php?id=662&fic=liens) ("ISO version" section, everything is explained there). How to check: `TUCKER\TUCKER.EXE` is **284,677 bytes**. The English, German, Spanish and Polish versions are not supported yet: their executable is different ([details](TECHNIQUE.en.md#7-game-versions)).
+> 💿 **Supported version for now: the French CD, as an ISO image**, the one on [this Abandonware France page](https://www.abandonware-france.org/ltf_abandon/ltf_jeu.php?id=662&fic=liens) ("ISO version" section, everything is explained there). How to check: `TUCKER\TUCKER.EXE` is **284,677 bytes**. The English, German, Spanish and Polish versions are recognised by the launcher and can be built, but are still being tested (the Spanish one has no voices: for now, lines go by too fast) ([details](TECHNIQUE.en.md#7-game-versions)).
 
 The project needs the folder that contains **`TUCKER.EXE`** and **`INTRO.EXE`**, along with the
 other CD files (pictures, sounds, videos). Three options:
@@ -137,9 +137,10 @@ cannot be started yet:
    - SDL2 missing: **Download** (official SDL 2.32.10 archive, unzipped into `third_party\`);
    - Python or MSVC not found: go back to [step 2](#2-install-the-tools), then **Check**.
 3. **Build**:
-   - **Game version**: the language of your CD. For now only the **French** version can be built;
-     the others (English, German, Spanish, Polish) are already in the list, marked "coming soon",
-     and will come later.
+   - **Game version**: the language of your CD, detected by itself from `TUCKER.EXE` and
+     `INTRO.EXE` (French, English, German, Spanish or Polish). Each version is built in its own
+     folder: `build\` for the French one, `build_en\`, `build_de\`… for the others, and **PLAY**
+     starts the one of the chosen game. An unknown `TUCKER.EXE` is flagged in red.
    - **Generate and build**: the launcher translates `TUCKER.EXE` and `INTRO.EXE` to C
      (about 1,500 functions), then compiles. It takes one to five minutes; the **Log** shows
      progress. At the end: "Game built".
@@ -302,6 +303,12 @@ The action bar (verbs and background) goes HD too; texts stay the game's own. Th
 3. Make sure **Enable mods**, **HD pack** and **Backgrounds** are ticked (for now, untick
    **Characters and objects**: see the box above), then play. Each box can be turned off separately, in game too with F12.
 
+**One pack per game version**: the pictures are not the same from one version to another (text drawn
+in backgrounds, newspapers, maps, action bar: from 28 pictures in English to nearly 80 in German and
+Polish). So a pack only works with the version it comes from: the launcher greys it out with another
+game ("other game version"), and creates the other versions' packs in their own folder
+(`hd_upscayl_en`…).
+
 Models give different looks; you can create several and switch with each mod's checkbox:
 
 | Model | Look |
@@ -392,6 +399,13 @@ the date: **Play** starts the game on it, **Delete** moves the file to the bin a
 They're kept in `%APPDATA%\DoubleTroubleRecomp\parties`, apart from the original game's saves; to
 load one, the launcher (like the F12 menu) goes through the reserved slot `SAVEGM.97`.
 
+**One game version, its own saves**: each version has its folder, so that none overwrites another's
+games: `saves\` for the French one, `saves_en\`, `saves_de\`, `saves_es\`, `saves_pl\` for the
+others. The launcher shows those of the chosen game. The other versions' saves are in the collapsed
+**Saves from other versions** section: **Play** starts the game on one without copying it, **Copy
+here** adds it to your saves under a new number (nothing is overwritten). A save from another version
+loads; the game may just show the chapter title first.
+
 Loading at startup (that button and **Resume my game**) needs an engine that knows the `--charger`
 option: if the compiled game is older, the launcher says so; just rebuild it after updating the
 project.
@@ -449,16 +463,32 @@ In the launcher, the **Bug reports** card (under Saved games) lists the latest r
 <p align="center"><img src="images/launcher-en-carte-rapports.jpg" alt="Bug reports card" width="720"></p>
 
 - **Replay** starts the game again on the report's save, at the moment of the bug;
+- **Report** opens the project's bug form on GitHub, already filled in with the report (type,
+  comment, location, version), and shows its zip in Explorer: drop the zip into the form, review it,
+  add your Windows version and graphics card, then post it;
 - **Zip** makes a zip to attach to your message;
 - **Open** shows the folder;
 - **Delete** moves the report to the recycle bin.
 
-Then open an issue on the repository with the zip, your Windows version and your graphics card.
+Nothing is sent by itself: posting the issue needs a (free) GitHub account, which keeps spam away.
+Without the launcher, open
+[a new issue](https://github.com/Linkatplug/DoubleTroubleRecomp/issues/new?template=bug.yml), fill in
+the form and drop the report's zip into it (right-click its folder → *Compress*).
 The folder's contents are detailed in [SETTINGS.en.md](SETTINGS.en.md#bug-reports).
 
 ## 14. Update, uninstall
 
-**Update**:
+**Update**: at startup the launcher checks whether the repository's `main` branch has something new
+(**Updates** card, **Check at startup** box). It says what changed, the launcher, the game engine, or
+only the documentation: one can change without the other.
+
+1. **Update** fetches the changes (`git pull`);
+2. if the launcher changed: **Rebuild the launcher** (one or two minutes), then **Restart the
+   launcher**;
+3. if the game engine changed: **Rebuild the game**.
+
+The project must have been fetched with `git clone` (section 3), with no file changed by hand.
+Otherwise, by hand:
 
 ```powershell
 git pull

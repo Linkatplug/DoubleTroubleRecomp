@@ -1,0 +1,52 @@
+name: Bug / Rapport de bug
+description: Un problème dans le jeu ou le launcher. A problem in the game or the launcher.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **FR** — Le plus simple : en jeu **F12 → Signaler un bug**, puis dans le launcher, carte *Rapports de bug*, bouton **Signaler** : ce formulaire s'ouvre déjà rempli et le zip du rapport s'affiche dans l'Explorateur. **Glissez le zip** dans le champ « Fichiers » plus bas (il contient l'image, la partie et les réglages au moment du bug).
+        **EN** — Easiest: in game **F12 → Report a bug**, then in the launcher, *Bug reports* card, **Report** button: this form opens already filled in and the report's zip shows up in Explorer. **Drop the zip** into the "Files" field below (it holds the picture, the save and the settings at the moment of the bug).
+  - type: input
+    id: type
+    attributes:
+      label: Type
+      description: Graphismes, son, blocage, plantage… / Graphics, sound, stuck, crash…
+    validations:
+      required: true
+  - type: textarea
+    id: comment
+    attributes:
+      label: Que s'est-il passé ? / What happened?
+      description: Ce que vous faisiez, ce que vous attendiez, ce qui s'est passé. / What you were doing, what you expected, what happened.
+    validations:
+      required: true
+  - type: textarea
+    id: files
+    attributes:
+      label: Fichiers / Files
+      description: Glissez ici le zip du rapport (dossier %APPDATA%\DoubleTroubleRecomp\rapports). / Drop the report's zip here.
+  - type: input
+    id: location
+    attributes:
+      label: Lieu / Location
+      description: Numéro du lieu (dans le rapport). / Location number (in the report).
+  - type: input
+    id: version
+    attributes:
+      label: Version du jeu compilé / Built game version
+      description: Ligne « Version » du rapport (commit). / The report's "Version" line (commit).
+  - type: input
+    id: game
+    attributes:
+      label: Version du jeu (CD) / Game version (CD)
+      description: Français, English, Deutsch, Español, Polski.
+  - type: input
+    id: date
+    attributes:
+      label: Date du rapport / Report date
+  - type: input
+    id: system
+    attributes:
+      label: Système / System
+      description: Windows, carte graphique… / Windows, graphics card…

@@ -90,7 +90,7 @@ l'archive. Évitez les dossiers synchronisés (OneDrive) : la compilation y est 
 
 ## 4. Préparer le jeu original
 
-> 💿 **Version compatible pour le moment : la version française du CD, en image ISO**, celle de [cette fiche Abandonware France](https://www.abandonware-france.org/ltf_abandon/ltf_jeu.php?id=662&fic=liens) (partie « version ISO », tout y est expliqué). Repère : `TUCKER\TUCKER.EXE` fait **284 677 octets**. Les versions anglaise, allemande, espagnole et polonaise ne sont pas encore prises en charge : leur exécutable est différent ([détails](TECHNIQUE.md#7-les-versions-du-jeu)).
+> 💿 **Version compatible pour le moment : la version française du CD, en image ISO**, celle de [cette fiche Abandonware France](https://www.abandonware-france.org/ltf_abandon/ltf_jeu.php?id=662&fic=liens) (partie « version ISO », tout y est expliqué). Repère : `TUCKER\TUCKER.EXE` fait **284 677 octets**. Les versions anglaise, allemande, espagnole et polonaise sont reconnues par le launcher et se compilent, mais sont encore en test (l'espagnole n'a pas de voix : pour l'instant, les répliques passent trop vite) ([détails](TECHNIQUE.md#7-les-versions-du-jeu)).
 
 Le projet a besoin du dossier qui contient **`TUCKER.EXE`** et **`INTRO.EXE`**, avec les autres
 fichiers du CD (images, sons, vidéos). Trois possibilités :
@@ -141,9 +141,10 @@ le jeu, qui ne peut pas encore être lancé :
      `third_party\`) ;
    - Python ou MSVC introuvable : revenez à l'[étape 2](#2-installer-les-outils), puis **Vérifier**.
 3. **Compilation** :
-   - **Version du jeu** : la langue de votre CD. Pour l'instant, seule la version **française** se
-     compile ; les autres (anglaise, allemande, espagnole, polonaise) figurent déjà dans la liste,
-     marquées « bientôt », et arriveront plus tard.
+   - **Version du jeu** : la langue de votre CD, reconnue toute seule d'après `TUCKER.EXE` et
+     `INTRO.EXE` (française, anglaise, allemande, espagnole ou polonaise). Chaque version se compile
+     dans son propre dossier : `build\` pour la française, `build_en\`, `build_de\`… pour les
+     autres, et **JOUER** lance celle du jeu choisi. Un `TUCKER.EXE` inconnu est signalé en rouge.
    - **Générer et compiler** : le launcher traduit `TUCKER.EXE` et `INTRO.EXE` en C
      (environ 1 500 fonctions), puis compile. Comptez de une à cinq minutes ; le **Journal**
      affiche l'avancement. À la fin : « Jeu compilé ».
@@ -309,6 +310,12 @@ créées **sur votre PC à partir de votre copie** : rien n'est téléchargé ni
 3. Vérifiez que **Activer les mods**, **Pack HD** et **Décors** sont cochés (pour le moment,
    décochez **Personnages et objets** : voir l'encadré ci-dessus), puis jouez. Chaque case se coupe à part, aussi en jeu avec F12.
 
+**Un pack par version du jeu** : les images ne sont pas les mêmes d'une version à l'autre (textes
+dessinés dans les décors, journaux, cartes, barre d'actions : de 28 images en anglais à près de 80 en
+allemand et en polonais). Un pack ne sert donc qu'à la version dont il vient : le launcher le grise
+avec un autre jeu (« autre version du jeu »), et crée les packs des autres versions dans leur propre
+dossier (`hd_upscayl_en`…).
+
 Les modèles donnent des rendus différents ; vous pouvez en créer plusieurs et basculer avec les
 cases de chaque mod :
 
@@ -403,6 +410,13 @@ corbeille après confirmation. Elles sont rangées dans `%APPDATA%\DoubleTrouble
 part des sauvegardes du jeu d'origine ; pour en charger une, le launcher (comme le menu F12) passe
 par l'emplacement réservé `SAVEGM.97`.
 
+**Une version du jeu, ses sauvegardes** : chaque version a son dossier, pour qu'aucune n'écrase les
+parties d'une autre : `saves\` pour la française, `saves_en\`, `saves_de\`, `saves_es\`, `saves_pl\`
+pour les autres. Le launcher montre celles du jeu choisi. Celles des autres versions sont dans la
+section repliée **Sauvegardes des autres versions** : **Jouer** lance le jeu dessus sans la copier,
+**Copier ici** l'ajoute à vos parties sous un nouveau numéro (rien n'est écrasé). Une sauvegarde d'une
+autre version se charge, le jeu peut seulement afficher d'abord le titre du chapitre.
+
 Le chargement au démarrage (ce bouton et **Reprendre ma partie**) demande un moteur qui connaît
 l'option `--charger` : si le jeu compilé est plus ancien, le launcher le signale, et il suffit de le
 recompiler après la mise à jour du projet.
@@ -463,16 +477,32 @@ Dans le launcher, la carte **Rapports de bug** (sous Sauvegardes) liste les dern
 <p align="center"><img src="images/launcher-fr-carte-rapports.jpg" alt="Carte Rapports de bug" width="720"></p>
 
 - **Rejouer** relance le jeu sur la partie du rapport, au moment du bug ;
+- **Signaler** ouvre le formulaire de bug du projet sur GitHub, déjà rempli avec le rapport (type,
+  commentaire, lieu, version), et montre son zip dans l'Explorateur : glissez le zip dans le
+  formulaire, relisez, ajoutez votre version de Windows et votre carte graphique, puis publiez ;
 - **Zip** prépare un zip à joindre à votre message ;
 - **Ouvrir** montre le dossier ;
 - **Supprimer** met le rapport à la corbeille.
 
-Ouvrez ensuite un ticket sur le dépôt avec le zip, votre version de Windows et votre carte graphique.
+Rien n'est envoyé tout seul : publier le ticket demande un compte GitHub (gratuit), ce qui évite les
+envois en masse. Sans le launcher, ouvrez
+[un nouveau ticket](https://github.com/Linkatplug/DoubleTroubleRecomp/issues/new?template=bug.yml),
+remplissez le formulaire et glissez-y le zip du rapport (clic droit sur son dossier → *Compresser*).
 Le détail du contenu est dans [SETTINGS.md](SETTINGS.md#rapports-de-bug).
 
 ## 14. Mettre à jour, désinstaller
 
-**Mettre à jour** :
+**Mettre à jour** : le launcher regarde au démarrage s'il y a du nouveau sur la branche `main` du
+dépôt (carte **Mises à jour**, case **Vérifier au démarrage**). Il dit ce qui a changé, le launcher,
+le moteur du jeu, ou seulement la documentation : l'un peut changer sans l'autre.
+
+1. **Mettre à jour** récupère les nouveautés (`git pull`) ;
+2. si le launcher a changé : **Recompiler le launcher** (une à deux minutes), puis **Redémarrer le
+   launcher** ;
+3. si le moteur du jeu a changé : **Recompiler le jeu**.
+
+Il faut que le projet ait été récupéré avec `git clone` (section 3) et qu'aucun fichier n'ait été
+modifié à la main. Sinon, à la main :
 
 ```powershell
 git pull

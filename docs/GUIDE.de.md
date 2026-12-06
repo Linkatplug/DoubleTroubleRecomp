@@ -95,7 +95,7 @@ ist dort langsam.
 
 ## 4. Das Originalspiel vorbereiten
 
-> 💿 **Derzeit unterstützte Version: die französische CD als ISO-Abbild**, die auf [dieser Abandonware-France-Seite](https://www.abandonware-france.org/ltf_abandon/ltf_jeu.php?id=662&fic=liens) (Abschnitt „Version ISO“, dort ist alles erklärt). So prüfen Sie es: `TUCKER\TUCKER.EXE` ist **284 677 Bytes** groß. Die englische, deutsche, spanische und polnische Version werden noch nicht unterstützt: Ihre ausführbare Datei ist anders ([Details](TECHNIQUE.en.md#7-game-versions)).
+> 💿 **Derzeit unterstützte Version: die französische CD als ISO-Abbild**, die auf [dieser Abandonware-France-Seite](https://www.abandonware-france.org/ltf_abandon/ltf_jeu.php?id=662&fic=liens) (Abschnitt „Version ISO“, dort ist alles erklärt). So prüfen Sie es: `TUCKER\TUCKER.EXE` ist **284 677 Bytes** groß. Die englische, deutsche, spanische und polnische Version erkennt der Launcher und kompiliert sie, sie sind aber noch im Test (die spanische hat keine Sprachausgabe: Derzeit laufen die Dialogzeilen zu schnell vorbei) ([Details](TECHNIQUE.en.md#7-game-versions)).
 
 Das Projekt braucht den Ordner, der **`TUCKER.EXE`** und **`INTRO.EXE`** enthält, zusammen mit den
 übrigen Dateien der CD (Bilder, Töne, Videos). Drei Möglichkeiten:
@@ -145,9 +145,11 @@ Spiel, das sich noch nicht starten lässt:
    - SDL2 fehlt: **Herunterladen** (offizielles Archiv SDL 2.32.10, entpackt nach `third_party\`);
    - Python oder MSVC nicht gefunden: Zurück zu [Schritt 2](#2-die-werkzeuge-installieren), dann **Prüfen**.
 3. **Kompilierung**:
-   - **Spielversion**: die Sprache Ihrer CD. Derzeit lässt sich nur die **französische** Version
-     kompilieren; die anderen (Englisch, Deutsch, Spanisch, Polnisch) sind schon in der Liste, mit
-     dem Vermerk „bald“, und kommen später.
+   - **Spielversion**: die Sprache Ihrer CD, automatisch erkannt anhand von `TUCKER.EXE` und
+     `INTRO.EXE` (Französisch, Englisch, Deutsch, Spanisch oder Polnisch). Jede Version wird in
+     einem eigenen Ordner kompiliert: `build\` für die französische, `build_en\`, `build_de\`…
+     für die anderen, und **SPIELEN** startet die des gewählten Spiels. Eine unbekannte
+     `TUCKER.EXE` wird rot angezeigt.
    - **Erzeugen und kompilieren**: Der Launcher übersetzt `TUCKER.EXE` und `INTRO.EXE` in C (etwa
      1 500 Funktionen) und kompiliert dann. Das dauert eine bis fünf Minuten; das **Protokoll**
      zeigt den Fortschritt. Am Ende: „Spiel kompiliert“.
@@ -321,6 +323,12 @@ Ihrer Kopie** erstellt: Nichts wird heruntergeladen oder verbreitet.
    (entfernen Sie vorerst das Häkchen bei **Figuren und Objekte**: siehe Kasten oben), dann spielen.
    Jedes Kästchen lässt sich einzeln abschalten, im Spiel auch mit F12.
 
+**Ein Paket pro Spielversion**: Die Bilder sind nicht in jeder Version gleich (in Hintergründe,
+Zeitungen, Karten und Aktionsleiste gezeichnete Texte: von 28 Bildern auf Englisch bis fast 80 auf
+Deutsch und Polnisch). Ein Paket funktioniert daher nur mit der Version, aus der es stammt: Der
+Launcher graut es bei einem anderen Spiel aus („andere Spielversion“) und legt die Pakete der anderen
+Versionen in eigenen Ordnern an (`hd_upscayl_de`…).
+
 Die Modelle ergeben unterschiedliche Looks; Sie können mehrere erstellen und mit dem Kästchen jedes
 Mods wechseln:
 
@@ -420,6 +428,14 @@ das Spiel damit, **Löschen** verschiebt die Datei nach einer Bestätigung in de
 liegen in `%APPDATA%\DoubleTroubleRecomp\parties`, getrennt von den Spielständen des Originalspiels;
 zum Laden nutzt der Launcher (wie das F12-Menü) den reservierten Platz `SAVEGM.97`.
 
+**Jede Spielversion hat ihre Spielstände**: Jede Version hat ihren Ordner, damit keine die
+Spielstände einer anderen überschreibt: `saves\` für die französische, `saves_en\`, `saves_de\`,
+`saves_es\`, `saves_pl\` für die anderen. Der Launcher zeigt die des gewählten Spiels. Die der
+anderen Versionen stehen im eingeklappten Abschnitt **Spielstände anderer Versionen**: **Spielen**
+startet das Spiel damit, ohne ihn zu kopieren, **Hierher kopieren** fügt ihn Ihren Spielständen unter
+einer neuen Nummer hinzu (nichts wird überschrieben). Ein Spielstand einer anderen Version lässt sich
+laden; das Spiel zeigt eventuell zuerst den Kapiteltitel.
+
 Das Laden beim Start (diese Schaltfläche und **Mein Spiel fortsetzen**) braucht eine Engine, die die
 Option `--charger` kennt: Ist das kompilierte Spiel älter, sagt der Launcher es Ihnen; kompilieren
 Sie es nach der Aktualisierung des Projekts einfach neu.
@@ -481,16 +497,33 @@ Im Launcher listet die Karte **Fehlerberichte** (unter Spielstände) die letzten
 <p align="center"><img src="images/launcher-de-carte-rapports.jpg" alt="Karte Fehlerberichte" width="720"></p>
 
 - **Nachspielen** startet das Spiel mit dem Spielstand des Berichts, im Moment des Fehlers;
+- **Melden** öffnet das Fehlerformular des Projekts auf GitHub, bereits mit dem Bericht ausgefüllt
+  (Typ, Kommentar, Ort, Version), und zeigt sein Zip im Explorer: Ziehen Sie das Zip in das Formular,
+  prüfen Sie es, ergänzen Sie Windows-Version und Grafikkarte und veröffentlichen Sie es;
 - **Zip** erstellt ein Zip zum Anhängen an Ihre Nachricht;
 - **Öffnen** zeigt den Ordner;
 - **Löschen** verschiebt den Bericht in den Papierkorb.
 
-Eröffnen Sie dann ein Issue im Repository, mit dem Zip, Ihrer Windows-Version und Ihrer
-Grafikkarte. Der Inhalt des Ordners ist in [SETTINGS.en.md](SETTINGS.en.md#bug-reports) beschrieben.
+Nichts wird von selbst gesendet: Zum Veröffentlichen braucht man ein (kostenloses) GitHub-Konto, das
+hält Spam fern. Ohne Launcher öffnen Sie
+[ein neues Issue](https://github.com/Linkatplug/DoubleTroubleRecomp/issues/new?template=bug.yml),
+füllen das Formular aus und ziehen das Zip des Berichts hinein (Rechtsklick auf seinen Ordner →
+*Komprimieren*). Der Inhalt des Ordners ist in [SETTINGS.en.md](SETTINGS.en.md#bug-reports) beschrieben.
 
 ## 14. Aktualisieren, deinstallieren
 
-**Aktualisieren**:
+**Aktualisieren**: Beim Start prüft der Launcher, ob es auf dem Zweig `main` des Repositorys
+Neuerungen gibt (Karte **Aktualisierungen**, Kästchen **Beim Start prüfen**). Er sagt, was sich
+geändert hat, der Launcher, die Spiel-Engine oder nur die Dokumentation: Das eine kann sich ohne das
+andere ändern.
+
+1. **Aktualisieren** holt die Neuerungen (`git pull`);
+2. wenn sich der Launcher geändert hat: **Launcher neu kompilieren** (ein bis zwei Minuten), dann
+   **Launcher neu starten**;
+3. wenn sich die Spiel-Engine geändert hat: **Spiel neu kompilieren**.
+
+Dazu muss das Projekt mit `git clone` geholt worden sein (Abschnitt 3), ohne von Hand geänderte
+Dateien. Sonst von Hand:
 
 ```powershell
 git pull

@@ -27,7 +27,27 @@ fn find_rc() -> Option<PathBuf> {
     None
 }
 
+/// commit des sources, pour la vérification des mises à jour (src/updates.rs) ; vide hors d'un clone Git
+fn commit() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+    let c = Command::new("git")
+        .args(["rev-parse", "HEAD"])
+        .current_dir(&root)
+        .output()
+        .ok()
+        .filter(|o| o.status.success())
+        .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
+        .unwrap_or_default();
+    println!("cargo:rustc-env=DTR_LAUNCHER_COMMIT={c}");
+    // recalculé à chaque commit, pull ou changement de branche
+    let log = root.join(".git").join("logs").join("HEAD");
+    if log.is_file() {
+        println!("cargo:rerun-if-changed={}", log.display());
+    }
+}
+
 fn main() {
+    commit();
     let icon_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join("assets").join("icon");
     println!("cargo:rerun-if-changed={}", icon_dir.join("dtr.rc").display());
     println!("cargo:rerun-if-changed={}", icon_dir.join("dtr.ico").display());

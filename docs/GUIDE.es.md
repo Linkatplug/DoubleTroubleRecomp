@@ -92,7 +92,7 @@ archivo. Evita las carpetas sincronizadas (OneDrive): allí la compilación es l
 
 ## 4. Preparar el juego original
 
-> 💿 **Versión compatible por ahora: el CD francés, como imagen ISO**, la de [esta página de Abandonware France](https://www.abandonware-france.org/ltf_abandon/ltf_jeu.php?id=662&fic=liens) (sección «Version ISO», allí se explica todo). Cómo comprobarlo: `TUCKER\TUCKER.EXE` ocupa **284 677 bytes**. Las versiones inglesa, alemana, española y polaca aún no son compatibles: su ejecutable es distinto ([detalles](TECHNIQUE.en.md#7-game-versions)).
+> 💿 **Versión compatible por ahora: el CD francés, como imagen ISO**, la de [esta página de Abandonware France](https://www.abandonware-france.org/ltf_abandon/ltf_jeu.php?id=662&fic=liens) (sección «Version ISO», allí se explica todo). Cómo comprobarlo: `TUCKER\TUCKER.EXE` ocupa **284 677 bytes**. Las versiones inglesa, alemana, española y polaca las reconoce el launcher y se compilan, pero aún están en pruebas (la española no tiene voces: por ahora, las frases pasan demasiado rápido) ([detalles](TECHNIQUE.en.md#7-game-versions)).
 
 El proyecto necesita la carpeta que contiene **`TUCKER.EXE`** e **`INTRO.EXE`**, junto con los
 demás archivos del CD (imágenes, sonidos, vídeos). Tres opciones:
@@ -142,9 +142,10 @@ el juego, que todavía no se puede lanzar:
    - falta SDL2: **Descargar** (archivo oficial SDL 2.32.10, descomprimido en `third_party\`);
    - Python o MSVC no encontrado: vuelve al [paso 2](#2-instalar-las-herramientas) y luego **Comprobar**.
 3. **Compilación**:
-   - **Versión del juego**: el idioma de tu CD. Por ahora solo se puede compilar la versión
-     **francesa**; las demás (inglesa, alemana, española, polaca) ya aparecen en la lista, marcadas
-     «próximamente», y llegarán más adelante.
+   - **Versión del juego**: el idioma de tu CD, detectado solo a partir de `TUCKER.EXE` e
+     `INTRO.EXE` (francesa, inglesa, alemana, española o polaca). Cada versión se compila en su
+     propia carpeta: `build\` para la francesa, `build_en\`, `build_de\`… para las demás, y
+     **JUGAR** lanza la del juego elegido. Un `TUCKER.EXE` desconocido se señala en rojo.
    - **Generar y compilar**: el launcher traduce `TUCKER.EXE` e `INTRO.EXE` a C (unas 1500
      funciones) y luego compila. Tarda de uno a cinco minutos; el **Registro** muestra el progreso.
      Al final: «Juego compilado».
@@ -313,6 +314,12 @@ partir de tu copia**: no se descarga ni se distribuye nada.
    desmarca **Personajes y objetos**: ver el recuadro de arriba) y juega. Cada casilla se puede
    desactivar por separado, también en el juego con F12.
 
+**Un pack por versión del juego**: las imágenes no son las mismas de una versión a otra (textos
+dibujados en los fondos, periódicos, mapas, barra de acciones: de 28 imágenes en inglés a casi 80 en
+alemán y polaco). Así que un pack solo sirve para la versión de la que viene: el launcher lo atenúa
+con otro juego («otra versión del juego») y crea los packs de las demás versiones en su propia
+carpeta (`hd_upscayl_es`…).
+
 Los modelos dan aspectos distintos; puedes crear varios y cambiar con la casilla de cada mod:
 
 | Modelo | Aspecto |
@@ -410,6 +417,13 @@ recientes primero) con esa imagen, el lugar y la fecha: **Jugar** lanza el juego
 `%APPDATA%\DoubleTroubleRecomp\parties`, aparte de las partidas del juego original; para cargar una,
 el launcher (como el menú F12) pasa por la ranura reservada `SAVEGM.97`.
 
+**Cada versión del juego, sus partidas**: cada versión tiene su carpeta, para que ninguna sobrescriba
+las partidas de otra: `saves\` para la francesa, `saves_en\`, `saves_de\`, `saves_es\`,
+`saves_pl\` para las demás. El launcher muestra las del juego elegido. Las de las otras versiones
+están en la sección plegada **Partidas de otras versiones**: **Jugar** lanza el juego en ella sin
+copiarla, **Copiar aquí** la añade a tus partidas con un número nuevo (no se sobrescribe nada). Una
+partida de otra versión se carga; el juego solo puede mostrar antes el título del capítulo.
+
 La carga al arrancar (ese botón y **Continuar mi partida**) necesita un motor que conozca la opción
 `--charger`: si el juego compilado es más antiguo, el launcher te lo dice; basta con recompilarlo
 después de actualizar el proyecto.
@@ -471,16 +485,32 @@ informes:
 <p align="center"><img src="images/launcher-es-carte-rapports.jpg" alt="Tarjeta Informes de errores" width="720"></p>
 
 - **Volver a jugar** relanza el juego en la partida del informe, en el momento del error;
+- **Informar** abre el formulario de errores del proyecto en GitHub, ya rellenado con el informe
+  (tipo, comentario, lugar, versión), y muestra su zip en el Explorador: arrastra el zip al
+  formulario, revísalo, añade tu versión de Windows y tu tarjeta gráfica y publícalo;
 - **Zip** crea un zip para adjuntar a tu mensaje;
 - **Abrir** muestra la carpeta;
 - **Eliminar** mueve el informe a la papelera.
 
-Después abre una incidencia (issue) en el repositorio con el zip, tu versión de Windows y tu tarjeta
-gráfica. El contenido de la carpeta se detalla en [SETTINGS.en.md](SETTINGS.en.md#bug-reports).
+No se envía nada solo: publicar la incidencia requiere una cuenta de GitHub (gratuita), lo que evita
+el spam. Sin el launcher, abre
+[una nueva incidencia](https://github.com/Linkatplug/DoubleTroubleRecomp/issues/new?template=bug.yml),
+rellena el formulario y arrastra dentro el zip del informe (clic derecho en su carpeta →
+*Comprimir*). El contenido de la carpeta se detalla en [SETTINGS.en.md](SETTINGS.en.md#bug-reports).
 
 ## 14. Actualizar, desinstalar
 
-**Actualizar**:
+**Actualizar**: al arrancar, el launcher mira si hay novedades en la rama `main` del repositorio
+(tarjeta **Actualizaciones**, casilla **Comprobar al iniciar**). Dice qué ha cambiado, el launcher,
+el motor del juego o solo la documentación: uno puede cambiar sin el otro.
+
+1. **Actualizar** descarga las novedades (`git pull`);
+2. si el launcher ha cambiado: **Recompilar el launcher** (uno o dos minutos) y luego **Reiniciar el
+   launcher**;
+3. si el motor del juego ha cambiado: **Recompilar el juego**.
+
+El proyecto tiene que haberse obtenido con `git clone` (sección 3), sin archivos modificados a mano.
+Si no, a mano:
 
 ```powershell
 git pull

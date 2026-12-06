@@ -54,8 +54,13 @@ The game does not read this file. It is reserved for the launcher, to display th
 [mod]
 name=HD backgrounds (Upscayl)
 author=…
+game=fr
 description=Backgrounds upscaled ×4 with Real-ESRGAN
 ```
+
+`game=` is the game version the mod's pictures come from (`fr`, `en`, `de`, `es`, `pl`; `fr` when
+missing, for mods made before the other versions). The pictures differ between versions (text drawn
+in backgrounds, newspapers, maps, action bar), so the launcher only offers a mod with its own version.
 
 ## HD pack
 
