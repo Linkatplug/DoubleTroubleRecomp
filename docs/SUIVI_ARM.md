@@ -15,6 +15,13 @@ exact inconnu). L'AppImage x86_64 y donne « Erreur de format pour exec ».
 **But.** Une AppImage et un `.tar.xz` pour Linux ARM64, qui compilent et lancent le jeu sur cette machine. Ensuite,
 avec l'accord de l'utilisateur, une pré-release `v0.2.0-test.2`.
 
+**Consigne de l'utilisateur** (2026-12-06, transmise par une autre session). Ses mots : « moi je veux que ca soit
+compatible au plus grand nombre a condition que les perf soit ok mais pas opti pour mon clock faut que ca
+fonctionne quite a installe des truc au besoin avec confirmation ».
+- **Compatibilité.** Viser le plus grand nombre de systèmes, pas seulement le ClockworkPi.
+- **Réglages.** Pas de réglages propres au ClockworkPi : les défauts restent (filtre « net »).
+- **Installation.** Installer ce qui manque chez le joueur, mais toujours avec sa confirmation.
+
 ## Règles du chantier (rappel)
 
 - **Où.** Seulement le worktree `H:\Bud Tucker\tucker-portable`, branche `portable`. Jamais `main`.
@@ -35,6 +42,9 @@ avec l'accord de l'utilisateur, une pré-release `v0.2.0-test.2`.
 | 3. Essai sous qemu | — | 191 fichiers identiques (headless musl aarch64) ; paquets aarch64 fabriqués et vérifiés |
 | 4. `release.yml` | `acc25cc` | job `linux` en matrice x86_64 / aarch64 (`ubuntu-24.04-arm`), SHA-256 en `env` |
 | 4. Notes de pré-release | `e20fdb9` | lignes ARM 64 bits (FR, EN) dans `.github/release-notes-test.md` |
+| Compatibilité : erreur OpenGL | `3396476` | fenêtre d'erreur traduite sans OpenGL 3.3 ni GLES 3.0 ; marque `fenêtre d'erreur impossible` si SDL ne peut pas l'afficher |
+| Compatibilité : `AppRun` | `9694096` | système 32 bits et mauvaise architecture refusés clairement ; SDL2 et libGL proposés à l'installation, après confirmation ; `jeu.log` |
+| Compatibilité : `build_zig.sh` | `b14a7ad` | refuse un système 32 bits sur noyau 64 bits |
 
 ## Décisions et raisons
 
@@ -64,6 +74,19 @@ avec l'accord de l'utilisateur, une pré-release `v0.2.0-test.2`.
 - **Noms de fichiers.** Les fichiers x86 gardent leur nom (cités par les notes et les guides). Les nouveaux :
   `…-Linux-arm64.tar.xz`, `…-aarch64.AppImage`.
 
+- **Installation de SDL2 et libGL** : par le gestionnaire de paquets de la distribution, pas en embarquant
+  SDL2 dans l'AppImage. La SDL du système connaît le bureau (Wayland, X11, KMS) et les pilotes, et la licence et
+  le poids ne changent pas. Paquets : `apt` (`libsdl2-2.0-0`, `libgl1`). Pour `dnf` et `zypper`, le nom de la
+  bibliothèque (`'libSDL2-2.0.so.0()(64bit)'`), ce qui vaut pour `SDL2` comme pour `sdl2-compat`. Pour `pacman` :
+  `sdl2`, `libglvnd`.
+- **Confirmation obligatoire.** Sans dialogue ni terminal interactif, la commande est seulement affichée.
+  `pkexec` sert dans le cas des dialogues, `sudo` dans un terminal.
+- **Erreur OpenGL.** SDL affiche lui-même la fenêtre, avec zenity sous Wayland ou sa fenêtre X11. Sinon, le jeu
+  écrit le texte suivi de `fenêtre d'erreur impossible`. Avec des dialogues, `AppRun` garde la sortie d'erreur
+  dans `jeu.log` et montre ce texte. Le code de sortie seul ne suffit pas : c'est celui du programme DOS.
+- **Filtre par défaut.** « net » hors Steam Deck (`runtime/menu.c:34`), le plus léger : rien à changer pour les
+  Pi (point 4 de la consigne).
+
 ## Essais (résultats chiffrés)
 
 ### Étape 1 : rendu GLES (WSL2, Mesa 25.2.8 llvmpipe, 2026-12-06)
@@ -82,6 +105,23 @@ avec l'accord de l'utilisateur, une pré-release `v0.2.0-test.2`.
 | Wayland (`SDL_VIDEODRIVER=wayland`), GL et GLES | identiques à la référence |
 | Windows (NVIDIA RTX 5070) | « OpenGL 3.3.0 NVIDIA » : rien ne change |
 | Compilation | MSVC (`build.bat nogen`) et zig (`build_zig.bat nogen`) : code 0, aucun nouvel avertissement |
+
+### Compatibilité (WSL2, 2026-12-06)
+
+AppDir d'essai : l'AppImage x86_64 du premier run (vrai `dtr-recomp` Linux), avec le nouvel `AppRun`,
+`build_zig.sh` et `runtime/`. Script : `build/arm/essai_apprun.sh CAS` (hors dépôt).
+
+| Cas | Résultat |
+|---|---|
+| normal (libs présentes) | aucune question, compilation `x86_64`, jeu lancé (OpenGL 4.5) |
+| libGL « absente », sans terminal | `Il manque sur ce système : OpenGL. Installez-le avec : sudo sh -c "apt-get update && apt-get install -y libgl1"` |
+| même chose, terminal, réponse « n » | question avec la commande, puis « Installation annulée », commande rappelée |
+| même chose, root, réponse « o » | `apt-get` lancé (paquet déjà installé : rien d'installé dans WSL) ; libGL encore « absente » (fausse) : message d'échec avec le journal |
+| paquet aarch64 sur x86_64 | « Ce paquet est pour aarch64, mais cette machine est en x86_64. Prenez le fichier …-x86_64.AppImage / Linux-x64.tar.xz. » |
+| `getconf LONG_BIT` = 32 | refusé par `AppRun` et `build_zig.sh` |
+| GPU sans GL 3.3 ni GLES 3.0, faux zenity | SDL appelle zenity (`--question --switch … --text <message>`) : la fenêtre du jeu suffit |
+| même chose, kdialog seul (KDE sans zenity) | SDL échoue, le jeu écrit la marque, `AppRun` appelle `kdialog --error` avec le message |
+| Windows | MSVC et zig compilent (`texts.h`, `host_sdl.c`) |
 
 ## Reste à faire (dans l'ordre)
 
@@ -104,10 +144,12 @@ avec l'accord de l'utilisateur, une pré-release `v0.2.0-test.2`.
 ### Risques à surveiller sur le ClockworkPi
 
 - **glibc de `dtr-recomp`.** Compilé sur Ubuntu 24.04 ARM, il demandera sans doute `GLIBC_2.34` ou plus,
-  comme sur x86. Une image ClockworkPi plus ancienne (Debian 11, glibc 2.31) le refuserait. Le jeu, lui, ne
-  demande que `GLIBC_2.17`.
-  - **Remède possible.** Compiler `dtr-recomp` en musl statique, avec la cible Rust
-    `aarch64-unknown-linux-musl` et `musl-tools`. C'est une nouvelle dépendance de CI : à demander.
+  comme sur x86. Une image plus ancienne (Debian 11, glibc 2.31, ancien Raspberry Pi OS) le refuserait. Le jeu,
+  lui, ne demande que `GLIBC_2.17`.
+  - **Remède proposé.** Compiler `dtr-recomp` en musl statique, pour x86_64 **et** aarch64, avec
+    `rustup target add <arch>-unknown-linux-musl` et `musl-tools` (apt) sur les machines de GitHub. Ça va dans
+    le sens de la consigne, mais c'est une nouvelle dépendance de CI : **en attente de l'accord de
+    l'utilisateur.**
 - **SDL2 du système.** Les en-têtes livrés sont ceux d'Ubuntu 24.04 (SDL 2.30). Si la SDL du ClockworkPi est
   plus ancienne, une fonction récente appelée par le runtime manquerait au lancement (« undefined symbol »).
 - **`libGL.so.1`.** `build_zig.sh` l'exige pour lier. Sur un système GLES seul, sans GLVND, il manquerait. Il
@@ -150,6 +192,9 @@ vérification d'architecture. Le vrai `dtr-recomp` aarch64 viendra du run GitHub
   écrire.
 
 ## Questions en attente pour l'utilisateur
+
+- **musl pour `dtr-recomp`** (voir « Risques ») : accord pour `rustup target add …-unknown-linux-musl` et
+  `musl-tools` dans `release.yml` ?
 
 - **Modèle du ClockworkPi.** La sortie de `cat /proc/device-tree/model; free -h` donnerait le module (CM4, CM5,
   A06…), donc le GPU et la mémoire.
