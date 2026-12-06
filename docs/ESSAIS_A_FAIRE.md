@@ -112,4 +112,8 @@ launcher lancé avec un `APPDATA` temporaire.
       `a143039` essayé (seuls la doc et les notes ont changé depuis).
 - [x] AppImage aarch64 **publiée** sur le ClockworkPi : ça marche (utilisateur, 2026-12-06).
 - [x] Zip Windows **publié** sur un autre PC Windows : ça marche (utilisateur, 2026-12-06).
+- [x] Pré-release `v0.2.0-test.3` (tag annoté sur `4fcd33a`, accord de l'utilisateur), publiée le 2026-12-06.
+      Vérifié par l'API GitHub : pré-release, « Latest » reste `v0.1.0`, les 5 fichiers (zip 101,4 Mo ;
+      Linux-x64 55,9 Mo ; x86_64.AppImage 57,4 Mo ; Linux-arm64 51,2 Mo ; aarch64.AppImage 54,1 Mo), notes
+      avec le launcher comme voie conseillée sous Windows. Code identique au run `35e29f6` essayé.
 - [ ] Après fusion de `portable` dans `main` (pas encore décidée) : un tag sur `main` fabrique les mêmes fichiers.

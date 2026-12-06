@@ -12,7 +12,11 @@ avec l'accord de l'utilisateur.
 
 Étape 1 (launcher Windows « zig d'abord ») : **faite et essayée**, sur un zip local puis sur le zip **de la CI**
 (run manuel sur `portable`, commit `35e29f6`), 2026-12-06. Notes de pré-release à jour (le launcher est la voie
-conseillée sous Windows). **Prochaine étape : le tag `v0.2.0-test.3`, seulement avec l'accord de l'utilisateur.**
+conseillée sous Windows). **Pré-release `v0.2.0-test.3` publiée** (accord de l'utilisateur ; tag annoté sur
+`4fcd33a`, GitHub seulement) et vérifiée : 5 fichiers, « Latest » reste `v0.1.0`.
+**Chantier en cours : réécrire README, guides et wiki** (demande de l'utilisateur) : français d'abord, relu par
+l'utilisateur, puis EN, DE, ES, PL ; wiki publié tout de suite, avec deux voies (version de test sans outils,
+et v0.1.0 stable).
 Sauvegarde de `main` : branche `backup-main-2026-12-06` (= `80e5893`), sur Gitea et GitHub, à ne jamais toucher.
 
 ## Décisions
@@ -73,8 +77,10 @@ Pas essayé : la fenêtre de choix du dossier et l'image `.iso` (inchangées), E
 1. ~~Prérequis, racine, compilation, `VERSION`, pack HD, essais locaux~~ : faits (voir plus haut).
 2. ~~Release : run manuel, essai du zip de la CI~~ : fait (`35e29f6`).
 3. ~~Notes de pré-release~~ : faites, le launcher devient la voie conseillée sous Windows.
-4. Tag `v0.2.0-test.3` : **seulement avec l'accord de l'utilisateur**, annoté, poussé sur GitHub seulement.
-5. Plus tard, avec accord : porter `tools/hd_export.py` en Rust (crates à demander avec leurs licences) ;
+4. ~~Tag `v0.2.0-test.3`~~ : posé et publié (2026-12-06).
+5. **Documentation** : README et guide FR réécrits (relecture de l'utilisateur en attente), puis traductions,
+   puis wiki (`tools/wiki_sync.py`, Gitea et GitHub).
+6. Plus tard, avec accord : porter `tools/hd_export.py` en Rust (crates à demander avec leurs licences) ;
    launcher Linux (`LAUNCHER_A_ADAPTER.md`, section 3).
 
 ## Pièges
