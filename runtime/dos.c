@@ -246,7 +246,7 @@ void dos_int21(void) {
     }
     case 0x41: dos_error(5); return;
     case 0x42: {
-        long off = (long)(((uint32_t)W(1) << 16) | W(2));
+        long off = (long)(int32_t)(((uint32_t)W(1) << 16) | W(2));   /* CX:DX signé (long fait 64 bits hors de Windows) */
         f = handle(W(3));
         if (!f) { dos_error(6); return; }
         fseek(f, off, al == 0 ? SEEK_SET : al == 1 ? SEEK_CUR : SEEK_END);
