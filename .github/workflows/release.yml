@@ -200,6 +200,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: actions/download-artifact@v4
         with:
@@ -209,7 +211,8 @@ jobs:
       - name: Publier la Release
         env:
           GH_TOKEN: ${{ github.token }}
-        # texte de la Release : .github/release-notes.md (v0.1.0 y devient le numéro du tag), puis la liste des commits.
+        # texte de la Release : .github/release-notes.md (TAG_DE_LA_VERSION y devient le numéro du tag), puis la liste
+        # de GitHub depuis la release stable précédente (lien « Full Changelog »).
         # Tag avec un tiret (v0.2.0-test.1…) : pré-release (jamais « Latest »), texte .github/release-notes-test.md
         # (mode d'emploi pour essayer sur d'autres machines ; TAG_DE_LA_VERSION y devient le numéro du tag).
         run: |
@@ -217,8 +220,12 @@ jobs:
           case "$tag" in
             *-*) sed "s/TAG_DE_LA_VERSION/$tag/g" .github/release-notes-test.md > dist/notes.md
                  titre="DoubleTroubleRecomp $tag (test)"; pre="--prerelease" ;;
-            *)   sed "s/v0\.1\.0/$tag/g" .github/release-notes.md > dist/notes.md
+            *)   sed "s/TAG_DE_LA_VERSION/$tag/g" .github/release-notes.md > dist/notes.md
                  titre="DoubleTroubleRecomp $tag"; pre="" ;;
           esac
+          # release stable précédente (tag sans tiret), pour la liste des changements
+          prec=$(git tag --list 'v*' --sort=-v:refname | grep -v -- - | grep -vx "$tag" | head -n 1 || true)
+          depuis=""
+          [ -z "$prec" ] || depuis="--notes-start-tag $prec"
           gh release create "$tag" dist/*.zip dist/*.tar.xz dist/*.AppImage $pre \
-            --title "$titre" --notes-file dist/notes.md --generate-notes
+            --title "$titre" --notes-file dist/notes.md --generate-notes $depuis
