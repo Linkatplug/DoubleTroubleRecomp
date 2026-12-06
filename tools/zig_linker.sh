@@ -11,11 +11,13 @@ case $(uname -m) in
     aarch64|arm64) cible=aarch64-linux-gnu.2.28 ;;
     *) cible=x86_64-linux-gnu.2.28 ;;
 esac
-# options que zig cc ne connaît pas (ajoutées par rustc pour gcc) : on les retire
+# options que zig cc ne connaît pas (ajoutées par rustc pour gcc) : on les retire.
+# -Wl,--fix-cortex-a53-843419 : ajoutée par rustc sur aarch64 seulement (défaut des anciens Cortex-A53) ; lld de
+# zig la refuse (« unsupported linker arg »). Même piège que pour dtr-recomp (tools/dtr_recomp_musl.sh).
 args=""
 for a in "$@"; do
     case $a in
-        -Wl,--no-undefined-version|-Wl,-znostart-stop-gc|-Wl,-z,nostart-stop-gc|-Wl,-O1) ;;
+        -Wl,--no-undefined-version|-Wl,-znostart-stop-gc|-Wl,-z,nostart-stop-gc|-Wl,-O1|-Wl,--fix-cortex-a53-843419) ;;
         *) args="$args $(printf "'%s'" "$(printf '%s' "$a" | sed "s/'/'\\\\''/g")")" ;;
     esac
 done
