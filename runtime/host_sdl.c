@@ -25,6 +25,10 @@
 #include "png.h"
 #include "texts.h"
 
+#ifndef DTR_COMMIT
+#define DTR_COMMIT "inconnu"                /* version du projet, donnée par build*.bat, build_zig.sh, Makefile */
+#endif
+
 int host_quit;
 static SDL_Window *win;
 static SDL_GLContext glctx;
@@ -445,7 +449,8 @@ static int create_gl_window(int es) {
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, es ? SDL_GL_CONTEXT_PROFILE_ES : SDL_GL_CONTEXT_PROFILE_CORE);
     SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
     window_size(&w, &h);                                 /* corrigée par apply_display si l'écran est haute densité */
-    win = SDL_CreateWindow("Bud Tucker in Double Trouble (recomp)  —  F12 : réglages", SDL_WINDOWPOS_CENTERED,
+    /* version dans le titre : celle des rapports de bug (v0.2.0 dans une release, sinon le commit) */
+    win = SDL_CreateWindow("Bud Tucker in Double Trouble (recomp " DTR_COMMIT ")  —  F12 : réglages", SDL_WINDOWPOS_CENTERED,
                            SDL_WINDOWPOS_CENTERED, w, h, SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI);
     if (!win) return 0;
     glctx = SDL_GL_CreateContext(win);
