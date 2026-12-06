@@ -325,7 +325,7 @@ vérification d'architecture. Le vrai `dtr-recomp` aarch64 viendra du run GitHub
     Deck, et xBR n'est choisi que par le joueur.
   - **Piste, sans demande de l'utilisateur.** xBR rend une texture ×4 (1280×800), avec 25 lectures par pixel,
     puis une passe « lissé ». Sur un GPU de Pi, un rendu ×2, ou un avertissement dans le menu F12, l'allégerait.
-    Rien n'est fait sans son accord.
+    **Refusé par l'utilisateur** (2026-12-06 : « Non, ça ira ») : xBR reste tel quel.
 - ~~Modèle et système du ClockworkPi~~ : reçus (voir « Machine de l'utilisateur »).
 - **Run GitHub.** L'utilisateur doit le lancer à la main : Actions → Release → *Run workflow* → `portable`.
   Il dépose ensuite les artefacts dans `build/ci`.
