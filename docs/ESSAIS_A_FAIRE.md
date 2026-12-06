@@ -1,0 +1,82 @@
+# Essais : ce qui est vérifié, ce qui reste à essayer
+
+Liste à tenir à jour par **chaque session** qui essaie quelque chose, et par l'utilisateur. Elle sert à ne rien
+oublier avant une release et à écrire des notes de release honnêtes (`.github/release-notes-test.md`).
+
+**Règles.**
+- **Après un essai**, cocher la ligne et y ajouter la date, la machine et le résultat (court, avec les chiffres).
+  Le détail va dans [PORTABLE.md](PORTABLE.md) ou [SUIVI_ARM.md](SUIVI_ARM.md).
+- **Après un changement** de code ou de paquet qui touche une ligne déjà cochée, la décocher, avec la raison.
+- **Nouvel essai à prévoir** : l'ajouter dans la bonne section.
+- **Avant un tag**, relire la liste. Ce qui n'est pas coché va dans « Pas encore sûr » des notes de release.
+
+Légende : `[x]` vérifié · `[ ]` à essayer · `[~]` vérifié en partie ou seulement en simulation (dire comment).
+
+---
+
+## Toutes machines
+
+- [x] Le C traduit est identique pour les 5 versions (FR, EN, DE, ES, PL), quel que soit le traducteur : Python,
+      Rust Windows, Rust Linux glibc et musl, x86_64 et aarch64. 158 fichiers, 0 différence (2026-12-06).
+- [x] Images et son identiques à la référence MSVC, sur les 6 scénarios de `tools/essai_images.sh` (191
+      fichiers). Vérifié pour zig Windows, gcc et zig Linux, et aarch64 sous qemu (2026-12-06).
+- [x] Rendu OpenGL ES 3.0 identique au rendu OpenGL 3.3 : 4 filtres, menu F12, capture (WSL, Mesa llvmpipe,
+      2026-12-06).
+- [ ] Pack HD avec le rendu OpenGL ES sur un vrai GPU ARM.
+
+## Windows (zip `DoubleTroubleRecomp-<tag>.zip`)
+
+- [x] `DoubleTroubleRecomp.bat` : FR, puis passage à l'US et au DE, recompilation, relance sans argument (PC de
+      l'utilisateur, 2026-12-06).
+- [x] `build_zig.bat` depuis le zip décompressé : 53 s la première fois (cache vide), 191 fichiers identiques.
+- [x] Le jeu reste en OpenGL 3.3 (NVIDIA) avec le repli GLES présent (2026-12-06).
+- [ ] La fenêtre de choix du dossier de `DoubleTroubleRecomp.bat` (jamais essayée automatiquement).
+- [ ] Un autre PC Windows, sans aucun outil de développement installé.
+- [ ] Le launcher du zip **sans** Python ni MSVC. Il ne sait pas encore utiliser zig :
+      voir [LAUNCHER_A_ADAPTER.md](LAUNCHER_A_ADAPTER.md).
+- [ ] Version polonaise (PL) de bout en bout sous Windows avec zig.
+
+## Linux PC x86_64 (AppImage `x86_64`, archive `Linux-x64`)
+
+- [~] AppImage et archive de la CI : traduction, compilation, puis jeu (OpenGL 4.5). Fait **dans WSL**
+      (Ubuntu 24.04, sans zenity ni kdialog), 2026-12-06.
+- [~] Contrôles d'`AppRun` : système 32 bits, mauvaise architecture, SDL2 ou libGL absents (proposition
+      d'installation), erreur OpenGL. **Simulés** dans WSL avec de faux `getconf`, `zenity` et `kdialog`.
+- [ ] Un vrai bureau : double-clic sur l'AppImage, fenêtre zenity (GNOME) ou kdialog (KDE) pour le dossier,
+      barre de progression.
+- [ ] Installation de SDL2 ou libGL proposée sur une vraie distribution, avec `pkexec` : Debian/Ubuntu (apt),
+      Fedora (dnf), Arch (pacman), openSUSE (zypper).
+- [ ] Session Wayland native, sans XWayland.
+- [ ] Debian 11 ou Ubuntu 20.04 (vieille glibc ; le traducteur statique doit suffire).
+- [ ] Les autres versions du jeu (EN, DE, ES, PL) par l'AppImage.
+
+## Steam Deck
+
+- [~] Plein écran 1280×800, filtre « lissé », manette : **manette virtuelle** de SDL et `SteamDeck=1` dans WSL
+      (2026-12-06).
+- [ ] Sur un **vrai Deck**, en mode Bureau : AppImage, choix du dossier (zenity), compilation, lancement.
+- [ ] En mode Jeu, après « Ajouter à Steam » : plein écran, configuration de commandes de Steam, pavé tactile.
+- [ ] Manette du Deck : curseur, A/B, roulette des verbes (Y), zones (X), inventaire (L1/R1), menu F12 (Start),
+      carte d'aide (Select maintenu).
+- [ ] Clavier de Steam (Steam + X) pour nommer une sauvegarde.
+
+## Linux ARM 64 bits (AppImage `aarch64`, archive `Linux-arm64`)
+
+- [x] ClockworkPi, Raspberry Pi **Compute Module 5**, Raspberry Pi OS Bookworm, Wayland. AppImage fabriquée en
+      local (commit `f1ba58f`) : compilation en 51 s, OpenGL ES 3.1 (V3D 7.1). Net, Lissé et CRT fluides, xBR un
+      peu lent (utilisateur, 2026-12-06).
+- [~] AppImage aarch64 **de la CI** (commit `a143039`) : de bout en bout **sous qemu** dans WSL, avec les
+      bibliothèques arm64 ; compilation en 74 s, OpenGL ES 3.2 (llvmpipe).
+- [ ] AppImage aarch64 de la CI (ou de la pré-release) sur le vrai ClockworkPi.
+- [ ] Pack HD (949 Mo) sur le CM5 : mémoire, fluidité.
+- [ ] Un Raspberry Pi 4 (V3D 4.2) ou un Pi 5.
+- [ ] Raspberry Pi OS Bullseye 64 bits (Debian 11).
+- [ ] Autres versions du jeu (EN, DE, ES, PL) sur ARM.
+- [ ] Message clair sur un vrai système 32 bits (`armv7l`, ou système 32 bits sur noyau 64 bits).
+
+## Release
+
+- [x] Run manuel de `release.yml` sur `portable` (commit `a143039`). Les 3 jobs ont produit leurs fichiers.
+      Traducteurs Linux statiques, fichiers de la bonne architecture, même `VERSION` partout.
+- [ ] Pré-release `v0.2.0-test.2` : page GitHub avec les 5 fichiers et les notes de test.
+- [ ] Après fusion de `portable` dans `main` (pas encore décidée) : un tag sur `main` fabrique les mêmes fichiers.
