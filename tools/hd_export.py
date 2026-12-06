@@ -6,7 +6,7 @@ puis on les dépose dans mods/<nom_du_mod>/hd/ sous le même nom et le même dos
 
     python tools/hd_export.py DOSSIER_DU_JEU DOSSIER_SORTIE [--motif MOTIF[,MOTIF…]] [--echelle 1|2|4]
                               [--sprites [MOTIF]] [--planches [MOTIF]] [--sans-decors]
-                              [--upscayl [MODELE]] [--upscayl-bin CHEMIN] [--reparer]
+                              [--upscayl [MODELE]] [--upscayl-bin CHEMIN] [--upscayl-echelle 2|3|4] [--reparer]
 
     --motif     images plein écran à exporter, liste séparée par des virgules -> SORTIE/LOC01.png
                 (défaut : LOC*, les décors des pièces, et les images fixes des cinématiques : CLIO1, MAP1,
@@ -21,6 +21,7 @@ puis on les dépose dans mods/<nom_du_mod>/hd/ sous le même nom et le même dos
     --upscayl   agrandit ×4 avec Upscayl (Real-ESRGAN) s'il est installé ; modèle par défaut
                 digital-art-4x (autres : ultrasharp-4x, remacri-4x, high-fidelity-4x, upscayl-standard-4x…)
     --upscayl-bin  chemin de upscayl-bin.exe s'il n'est pas trouvé tout seul
+    --upscayl-echelle  taille finale avec Upscayl : 2, 3 ou 4 (défaut 4 ; Réparer reprend celle du pack)
     --reparer   refait seulement les images vides (entièrement transparentes) d'un pack existant :
                 Upscayl en rend parfois sans signaler d'erreur ; elles sont désormais détectées et
                 reprises avec des tuiles plus petites, sinon retirées (le jeu garde alors l'original)
@@ -34,6 +35,9 @@ Décors : seules les images plein écran 320×200 servent, les autres sont ignor
 transparents (indice 0) ; la couleur des pixels transparents est prolongée depuis les bords pour éviter un
 liseré sombre une fois agrandis. Toutes les images de sprites (55 millions de pixels) prennent du temps à
 agrandir : commencer par une pièce (--sprites A01_*). Sprites et planches demandent numpy.
+Le launcher n'utilise plus --upscayl pour créer un pack : il exporte les images d'origine avec ce script, puis
+les agrandit lui-même morceau par morceau (launcher/src/upscale.rs), plus doucement pour la carte graphique.
+Lignes « @progression FAIT TOTAL » : avancement, lu par la barre de progression du launcher.
 """
 import argparse
 import fnmatch
@@ -51,8 +55,8 @@ import zlib
 SPR_PAGE_W = 1024
 SPR_PAGE_H = 1024
 SPR_PAD = 8
-UPSCAYL_TUILES = (128, 64)    # taille des tuiles Upscayl, puis reprise plus petite
-UPSCAYL_PAUSE = 0.3           # secondes rendues à l'affichage entre deux calculs
+UPSCAYL_TUILES = (64, 32)     # taille des tuiles Upscayl, puis reprise plus petite (Réparer : prudence)
+UPSCAYL_PAUSE = 1.0           # secondes rendues à l'affichage entre deux calculs
 UPSCAYL_ARRET = 3             # images ratées d'affilée avant d'arrêter
 SHEETS = "BUD_*,BUDL00_*,PEG_*,MAC_*,SCROBJ*,PANOBJS*,POINTER,CHARSET*,CHAR2,CLIO*,COGS*"
 
@@ -244,7 +248,8 @@ def export_sprites(np, game, out, motif, scale):
                    and any(fnmatch.fnmatch(f.upper()[:-4], p) or fnmatch.fnmatch(f.upper(), p) for p in pats))
     os.makedirs(os.path.join(out, "SPRITES"), exist_ok=True)
     n_img = 0
-    for f in names:
+    for i, f in enumerate(names):
+        print("@progression %d %d" % (i, len(names)), flush=True)
         name = f.upper()[:-4]
         frames = read_spr(os.path.join(folder, f))
         pal = palette_for(game, name)
@@ -262,6 +267,7 @@ def export_sprites(np, game, out, motif, scale):
             write_png(path, img.shape[1], img.shape[0], img.tobytes(), alpha=True)
             n_img += 1
         print("%s : %d image(s), %d planche(s)" % (f, len(frames), len(pages)))
+    print("@progression %d %d" % (len(names), len(names)), flush=True)
     return n_img
 
 
@@ -270,7 +276,8 @@ def export_sheets(np, game, out, motif, scale):
     names = sorted(f for f in os.listdir(game) if f.upper().endswith(".PCX")
                    and any(fnmatch.fnmatch(f.upper()[:-4], p) for p in pats))
     os.makedirs(os.path.join(out, "SHEETS"), exist_ok=True)
-    for f in names:
+    for i, f in enumerate(names):
+        print("@progression %d %d" % (i, len(names)), flush=True)
         w, h, pix, pal = read_pcx(os.path.join(game, f))
         if (w, h) != (320, 200):
             print("%s ignoré (%d×%d)" % (f, w, h))
@@ -297,7 +304,8 @@ def export_backgrounds(game, out, motif, scale):
                    if n.upper().endswith(".PCX") and any(fnmatch.fnmatch(n.upper(), p) for p in pats))
     if not names:
         sys.exit("aucun PCX ne correspond à %s dans %s" % (motif, game))
-    for n in names:
+    for i, n in enumerate(names):
+        print("@progression %d %d" % (i, len(names)), flush=True)
         w, h, pix, pal = read_pcx(os.path.join(game, n))
         if (w, h) != (320, 200):
             print("%s ignoré (%d×%d, pas un décor plein écran)" % (n, w, h))
@@ -343,7 +351,7 @@ class GpuArret(Exception):
     """Plusieurs images ratées d'affilée : le pilote graphique a probablement décroché."""
 
 
-def run_upscayl(upscayl, models, model, src, dst):
+def run_upscayl(upscayl, models, model, src, dst, echelle=4):
     """Une image par appel, tuiles petites, pause entre deux images, priorité basse.
 
     Upscayl (Vulkan) peut occuper la carte graphique au point que le pilote se réinitialise
@@ -361,7 +369,7 @@ def run_upscayl(upscayl, models, model, src, dst):
     def run(f, tile):
         o = os.path.join(dst, f)
         r = subprocess.run([upscayl, "-i", os.path.join(src, f), "-o", o, "-m", models, "-n", model,
-                            "-s", "4", "-f", "png", "-t", str(tile), "-j", "1:1:1"],
+                            "-z", str(echelle_modele(model)), "-s", str(echelle), "-f", "png", "-t", str(tile), "-j", "1:1:1"],
                            stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True, errors="replace",
                            creationflags=prio)
         # Upscayl rend parfois une image entièrement transparente sans signaler d'erreur :
@@ -372,6 +380,7 @@ def run_upscayl(upscayl, models, model, src, dst):
 
     ratees, suite = [], 0
     for i, f in enumerate(pngs):
+        print("@progression %d %d" % (i, len(pngs)), flush=True)
         ok = False
         for tile in UPSCAYL_TUILES:
             ok, err = run(f, tile)
@@ -398,6 +407,15 @@ def run_upscayl(upscayl, models, model, src, dst):
         print("Upscayl a échoué pour %d image(s) (non copiées, le jeu garde l'original) : %s"
               % (len(ratees), ", ".join(ratees[:20]) + (" …" if len(ratees) > 20 else "")))
     return len(pngs) - len(ratees)
+
+
+def echelle_modele(nom):
+    """Facteur d'un modèle Upscayl d'après son nom (x2, 2x, x2plus…), 4 sinon : comme launcher/src/upscale.rs."""
+    for mot in re.split(r"[^a-z0-9]", nom.lower()):
+        for s in (2, 3, 4):
+            if mot in ("x%d" % s, "%dx" % s) or (mot.startswith("x%d" % s) and mot[2:].isalpha()):
+                return s
+    return 4
 
 
 def png_empty(path):
@@ -430,6 +448,7 @@ def main():
     ap.add_argument("--sans-decors", action="store_true")
     ap.add_argument("--upscayl", nargs="?", const="digital-art-4x", metavar="MODELE")
     ap.add_argument("--upscayl-bin")
+    ap.add_argument("--upscayl-echelle", type=int, choices=(2, 3, 4), default=4)
     ap.add_argument("--reparer", action="store_true")
     a = ap.parse_args()
     try:
@@ -485,7 +504,7 @@ def main():
             for sub in ("", "SPRITES", "SHEETS"):
                 src = os.path.join(a.sortie, sub)
                 if os.path.isdir(src):
-                    n += run_upscayl(upscayl, models, a.upscayl, src, os.path.join(final, sub))
+                    n += run_upscayl(upscayl, models, a.upscayl, src, os.path.join(final, sub), a.upscayl_echelle)
         except GpuArret:
             shutil.rmtree(a.sortie, ignore_errors=True)
             sys.exit("Export interrompu (%d image(s) faites). Fermez les jeux et applications 3D ouverts, "
