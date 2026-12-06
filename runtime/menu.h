@@ -66,6 +66,11 @@ void menu_draw_toast(uint32_t *px, const char *text);   /* bulle discrète en ba
 /* roulette des verbes (manette) : n noms UTF-8 en cercle, le premier en haut puis dans le sens des aiguilles
  * d'une montre ; sel : verbe visé (-1 : aucun), cur : verbe courant du jeu (-1 : aucun) */
 void menu_draw_wheel(uint32_t *px, const char *const *names, int n, int sel, int cur);
+/* manette : famille pour le nom des boutons (-1 : pas de manette ; les lignes d'aide du menu parlent alors du
+ * clavier), et carte d'aide des boutons en jeu */
+enum { PAD_XBOX, PAD_PLAYSTATION, PAD_NINTENDO, PAD_FAMILIES };
+extern int menu_pad_family;
+void menu_draw_pad_help(uint32_t *px);
 /* page « Signaler un bug » : saisie du commentaire (texte UTF-8 de l'hôte, Espace compris quand le champ attend du texte) */
 int menu_text_wanted(void);
 void menu_text(const char *utf8);

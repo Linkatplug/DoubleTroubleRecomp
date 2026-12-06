@@ -423,6 +423,51 @@ static int text(const MenuFont *f, int x, int y, const char *s, uint32_t rgb, in
     return x - x0;
 }
 
+/* ------------------------------------------------------------------ manette : noms des boutons et aides */
+int menu_pad_family = -1;
+
+typedef struct { const char *a, *b, *x, *y, *lb, *rb, *start, *back; } PadLabels;
+static const PadLabels pad_labels[PAD_FAMILIES] = {
+    {"A", "B", "X", "Y", "LB", "RB", "Start", "Select"},                       /* Xbox, Steam Deck, autres */
+    {TR("Croix", "Cross", "Equis", "Kreuz", "Krzyżyk"), TR("Rond", "Circle", "Círculo", "Kreis", "Kółko"),
+     TR("Carré", "Square", "Cuadrado", "Quadrat", "Kwadrat"), TR("Triangle", "Triangle", "Triángulo", "Dreieck", "Trójkąt"),
+     "L1", "R1", "Options", "Share"},                                           /* PlayStation */
+    {"A", "B", "X", "Y", "L", "R", "+", "-"},                                   /* Nintendo (boutons nommés comme imprimés) */
+};
+
+static const PadLabels *pad_lab(void) {
+    return &pad_labels[menu_pad_family >= 0 && menu_pad_family < PAD_FAMILIES ? menu_pad_family : 0];
+}
+
+/* ligne d'aide du bas du menu quand on joue à la manette */
+enum { PH_MAIN, PH_BACK, PH_SAVES };
+static const char *pad_hint(int kind) {
+    static char s[200];
+    const PadLabels *l = pad_lab();
+    if (kind == PH_MAIN)
+        snprintf(s, sizeof s, TR("%s / %s : onglet   ·   Flèches : choisir, régler   ·   %s : valider   ·   %s : reprendre",
+                                 "%s / %s: tab   ·   D-pad: choose, adjust   ·   %s: confirm   ·   %s: resume",
+                                 "%s / %s: pestaña   ·   Cruceta: elegir, ajustar   ·   %s: aceptar   ·   %s: continuar",
+                                 "%s / %s: Reiter   ·   Steuerkreuz: wählen, einstellen   ·   %s: bestätigen   ·   %s: weiter",
+                                 "%s / %s: karta   ·   Krzyżak: wybór, zmiana   ·   %s: zatwierdź   ·   %s: wznów"),
+                 l->lb, l->rb, l->a, l->b);
+    else if (kind == PH_BACK)
+        snprintf(s, sizeof s, TR("Flèches : choisir   ·   %s : valider   ·   %s : retour",
+                                 "D-pad: choose   ·   %s: confirm   ·   %s: back",
+                                 "Cruceta: elegir   ·   %s: aceptar   ·   %s: volver",
+                                 "Steuerkreuz: wählen   ·   %s: bestätigen   ·   %s: zurück",
+                                 "Krzyżak: wybór   ·   %s: zatwierdź   ·   %s: wstecz"),
+                 l->a, l->b);
+    else
+        snprintf(s, sizeof s, TR("Flèches : choisir   ·   %s : charger   ·   %s : supprimer   ·   %s : retour",
+                                 "D-pad: choose   ·   %s: load   ·   %s: delete   ·   %s: back",
+                                 "Cruceta: elegir   ·   %s: cargar   ·   %s: borrar   ·   %s: volver",
+                                 "Steuerkreuz: wählen   ·   %s: laden   ·   %s: löschen   ·   %s: zurück",
+                                 "Krzyżak: wybór   ·   %s: wczytaj   ·   %s: usuń   ·   %s: wstecz"),
+                 l->a, l->x, l->b);
+    return s;
+}
+
 /* ================================================================== modèle du menu */
 enum { IT_SLIDER, IT_SWITCH, IT_CHOICE, IT_BUTTONS, IT_ACTION };
 typedef struct { const char *label; int type; int *val; int lo, hi, step; const char *const *names; } Item;
@@ -919,6 +964,7 @@ void menu_draw(uint32_t *px) {
                               "Tab: pestaña   ·   Flechas: elegir, ajustar   ·   Intro: aceptar   ·   Esc: continuar",
                               "Tab: Reiter   ·   Pfeile: wählen, einstellen   ·   Enter: bestätigen   ·   Esc: weiter",
                               "Tab: karta   ·   Strzałki: wybór, zmiana   ·   Enter: zatwierdź   ·   Esc: wznów");
+        if (menu_pad_family >= 0) hint = pad_hint(PH_MAIN);
         text(&font_small, (MENU_W - text_width(&font_small, hint)) / 2, PANEL_Y1 - 26, hint, C_MUTED, 255);
     }
 }
@@ -934,11 +980,13 @@ void menu_draw_toast(uint32_t *px, const char *msg) {
 }
 
 void menu_draw_wheel(uint32_t *px, const char *const *names, int n, int sel, int cur) {
-    static const char *const hint[2] = {TR("Relâcher Y : choisir", "Release Y: choose", "Suelta Y: elegir",
-                                           "Y loslassen: wählen", "Puść Y: wybierz"),
-                                        TR("B : annuler", "B: cancel", "B: cancelar", "B: abbrechen", "B: anuluj")};
+    char hint[2][64];
     const float cx = MENU_W / 2.f, cy = MENU_H / 2.f, rad = 220.f;
     int i, h = font_normal.height + 16;
+    snprintf(hint[0], sizeof hint[0], TR("Relâcher %s : choisir", "Release %s: choose", "Suelta %s: elegir",
+                                         "%s loslassen: wählen", "Puść %s: wybierz"), pad_lab()->y);
+    snprintf(hint[1], sizeof hint[1], TR("%s : annuler", "%s: cancel", "%s: cancelar", "%s: abbrechen", "%s: anuluj"),
+             pad_lab()->b);
     fb = px;
     memset(px, 0, (size_t)MENU_W * MENU_H * 4);
     disc(cx, cy, rad + 70, C_PANEL, 200);
@@ -953,6 +1001,50 @@ void menu_draw_wheel(uint32_t *px, const char *const *names, int n, int sel, int
         round_rect(x - w / 2.f, y - h / 2.f, x + w / 2.f, y + h / 2.f, h / 2.f, i == sel ? C_ACCENT : C_TRACK, 255);
         if (i == cur) outline_rect(x - w / 2.f - 4, y - h / 2.f - 4, x + w / 2.f + 4, y + h / 2.f + 4, h / 2.f + 4, 2, C_ACCENT, 255);
         text(&font_normal, (int)x - (w - 40) / 2, (int)y - font_normal.height / 2, names[i], i == sel ? C_DARK : C_TEXT, 255);
+    }
+}
+
+void menu_draw_pad_help(uint32_t *px) {
+    const PadLabels *l = pad_lab();
+    const char *held = TR(" maintenu", " (hold)", " (mantener)", " (halten)", " (przytrzymaj)");
+    char lab[10][64];
+    const char *txt[10] = {
+        TR("Curseur", "Cursor", "Cursor", "Mauszeiger", "Kursor"),
+        TR("Curseur lent, pour viser", "Slow cursor, for aiming", "Cursor lento, para apuntar", "Langsamer Zeiger zum Zielen",
+           "Wolny kursor, do celowania"),
+        TR("Clic : agir", "Click: act", "Clic: actuar", "Klick: handeln", "Kliknięcie: działaj"),
+        TR("Verbe suivant (clic droit)", "Next verb (right click)", "Verbo siguiente (clic derecho)", "Nächstes Verb (Rechtsklick)",
+           "Następny czasownik (prawy przycisk)"),
+        TR("Roulette des verbes", "Verb wheel", "Rueda de verbos", "Verbrad", "Koło czasowników"),
+        TR("Zones cliquables", "Clickable areas", "Zonas interactivas", "Klickbare Bereiche", "Obszary klikalne"),
+        TR("Curseur sur l'inventaire", "Cursor to the inventory", "Cursor al inventario", "Zeiger aufs Inventar", "Kursor na ekwipunek"),
+        TR("Réglages (F12)", "Settings (F12)", "Ajustes (F12)", "Einstellungen (F12)", "Ustawienia (F12)"),
+        TR("Échap", "Esc", "Esc", "Esc", "Esc"),
+        TR("Cette aide", "This help", "Esta ayuda", "Diese Hilfe", "Ta pomoc"),
+    };
+    const char *title = TR("Manette", "Controller", "Mando", "Controller", "Pad");
+    int i, row = 36, h = font_small.height + 10, x0 = 140, x1 = MENU_W - 140, y0 = 120, mid = 420;
+    snprintf(lab[0], 64, "%s", TR("Stick gauche", "Left stick", "Stick izquierdo", "Linker Stick", "Lewa gałka"));
+    snprintf(lab[1], 64, "%s", TR("Flèches, stick droit", "D-pad, right stick", "Cruceta, stick derecho",
+                                  "Steuerkreuz, rechter Stick", "Krzyżak, prawa gałka"));
+    snprintf(lab[2], 64, "%s", l->a);
+    snprintf(lab[3], 64, "%s", l->b);
+    snprintf(lab[4], 64, "%s%s", l->y, held);
+    snprintf(lab[5], 64, "%s%s", l->x, held);
+    snprintf(lab[6], 64, "%s / %s", l->lb, l->rb);
+    snprintf(lab[7], 64, "%s", l->start);
+    snprintf(lab[8], 64, "%s", l->back);
+    snprintf(lab[9], 64, "%s%s", l->back, held);
+    fb = px;
+    memset(px, 0, (size_t)MENU_W * MENU_H * 4);
+    round_rect(x0, y0, x1, y0 + 80 + 10 * row, 18, C_PANEL, 230);
+    outline_rect(x0, y0, x1, y0 + 80 + 10 * row, 18, 2, C_BORDER, 255);
+    text(&font_normal, (MENU_W - text_width(&font_normal, title)) / 2, y0 + 16, title, C_ACCENT, 255);
+    for (i = 0; i < 10; i++) {                             /* bouton à droite de la colonne du milieu, action à gauche */
+        int y = y0 + 66 + i * row, w = text_width(&font_small, lab[i]) + 24;
+        round_rect(mid - 10 - w, y, mid - 10, y + h, h / 2.f, C_TRACK, 255);
+        text(&font_small, mid - 10 - w + 12, y + 5, lab[i], C_TEXT, 255);
+        text(&font_small, mid + 14, y + 5, txt[i], C_TEXT, 255);
     }
 }
 
@@ -1202,7 +1294,7 @@ static void report_draw(void) {
             wrap_text(fx0, y + 30, fx1 - fx0, report_root(), C_MUTED);
             r_buttons(TR("Retour", "Back", "Volver", "Zurück", "Wstecz"), TR("Reprendre", "Resume", "Continuar", "Weiter", "Wznów"));
         }
-        r_hint(HINT_BACK);
+        r_hint(menu_pad_family >= 0 ? pad_hint(PH_BACK) : HINT_BACK);
         return;
     }
     text(&font_title, PANEL_X0 + 44, PANEL_Y0 + 26, TR("Signaler un bug", "Report a bug", "Reportar fallo", "Fehler melden", "Zgłoś błąd"), C_ACCENT, 255);
@@ -1256,7 +1348,7 @@ static void report_draw(void) {
                                  "Escribe el comentario   ·   Intro: seguir   ·   Esc: volver",
                                  "Kommentar eingeben   ·   Enter: weiter   ·   Esc: zurück",
                                  "Wpisz komentarz   ·   Enter: dalej   ·   Esc: wstecz")
-                              : HINT_BACK);
+                              : menu_pad_family >= 0 ? pad_hint(PH_BACK) : HINT_BACK);
 }
 
 /* ================================================================== page « Parties sauvegardées » */
@@ -1533,6 +1625,7 @@ static void saves_draw(void) {
                  on && ok ? C_DARK : ok ? C_TEXT : C_TRACK, 255);
         }
     }
+    if (menu_pad_family >= 0) { r_hint(pad_hint(PH_SAVES)); return; }
     r_hint(TR("Flèches : choisir   ·   Entrée : charger   ·   Retour arrière : supprimer   ·   Échap : retour",
               "Arrows: choose   ·   Enter: load   ·   Backspace: delete   ·   Esc: back",
               "Flechas: elegir   ·   Intro: cargar   ·   Retroceso: borrar   ·   Esc: volver",
