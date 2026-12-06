@@ -649,5 +649,7 @@ contextes.
 - [x] Rendu OpenGL ES 3.0 (GPU ARM), avec repli automatique : images identiques à OpenGL 3.3 (essai WSL)
 - [x] Linux ARM64 : scripts, essai sous qemu, archives et AppImage `aarch64` (voir [SUIVI_ARM.md](SUIVI_ARM.md))
 - [x] AppImage `aarch64` essayée sur une vraie machine ARM : ClockworkPi, Raspberry Pi Compute Module 5,
-      Raspberry Pi OS Bookworm, Wayland. Le jeu marche (AppImage fabriquée en local, commit `f1ba58f`)
+      Raspberry Pi OS Bookworm, Wayland. Le jeu marche (AppImage fabriquée en local, commit `f1ba58f`).
+      Première compilation en 51 s ; OpenGL ES 3.1 (V3D 7.1) ; Net, Lissé et CRT fluides, xBR un peu lent ;
+      pack HD pas encore essayé
 - [ ] Run GitHub avec la matrice ARM et `dtr-recomp` musl, puis pré-release `v0.2.0-test.2` (accord de l'utilisateur)

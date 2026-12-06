@@ -182,9 +182,14 @@ Chantier en cours (suivi : [SUIVI_ARM.md](SUIVI_ARM.md)). Ce qu'il change pour l
 - **Erreur de démarrage du jeu.** Si le jeu écrit `fenêtre d'erreur impossible` sur sa sortie d'erreur, c'est
   qu'il n'a pas pu afficher sa fenêtre d'erreur : le launcher doit montrer les lignes qui précèdent. C'est le
   cas sans OpenGL 3.3 ni GLES 3.0. Le message existe dans les 5 langues (`TXT_NO_GL`, `runtime/texts.h`).
-- **Filtres sur un Pi.** xBR et CRT risquent d'être lourds pour le GPU, comme le pack HD (949 Mo) pour la
-  mémoire. Les mesures sur la machine de l'utilisateur viendront plus tard. Les réglages par défaut ne changent
-  pas sans son accord.
+- **Filtres sur un Pi.** Mesures de l'utilisateur sur un Raspberry Pi Compute Module 5 (ClockworkPi, OpenGL ES
+  3.1, V3D 7.1) : Net, Lissé et CRT sont fluides, et **xBR marche mais un peu lentement**. Les réglages par
+  défaut ne changent pas.
+  - **Idée pour le launcher.** Sur Linux ARM, signaler à côté de xBR qu'il est lourd pour un Pi, sans
+    l'interdire.
+  - **Pack HD.** Pas encore essayé sur Pi : l'utilisateur le fera avec le launcher.
+- **Temps de compilation sur un Pi.** 51 s la première fois sur un CM5 (traduction + zig), 76 s sous qemu sur
+  PC. Le message « environ une minute la première fois » reste juste.
 
 ---
 

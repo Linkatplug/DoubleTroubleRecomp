@@ -310,9 +310,22 @@ vérification d'architecture. Le vrai `dtr-recomp` aarch64 viendra du run GitHub
 - **Essai sur le ClockworkPi : réussi.** L'utilisateur a lancé
   `build/arm/DoubleTroubleRecomp-local-f1ba58f-aarch64.AppImage` (commit `f1ba58f`) sur son CM5, et le jeu
   marche (« j'ai test ça marche top »).
-  - **Pas encore relevé** : le temps de compilation, la ligne `[gfx] OpenGL …` de `-v` (GLES 3.1 attendu), et
-    la fluidité avec xBR, CRT et le pack HD. À lui demander s'il veut, pour la doc de sobriété ; les réglages
-    par défaut ne changent pas.
+  - **Mesures de l'utilisateur** (2026-12-06), avec l'AppImage lancée depuis le gestionnaire de fichiers, puis
+    avec `-v` :
+
+    | Quoi | Résultat |
+    |---|---|
+    | Première compilation (traduction + zig) | **51 s** (`runtime/main.c` 09:38:57, `build/tucker` 09:39:48) |
+    | Contexte | `OpenGL 3.3 indisponible (Could not create GL context: GLXBadFBConfig)`, puis **`OpenGL ES 3.1 Mesa 24.2.8-1~bpo12+rpt5, V3D 7.1.10.2`** : le repli GLES sert bien, ici par GLX (XWayland) |
+    | Filtres Net, Lissé, CRT | fluides |
+    | Filtre xBR | marche, mais **un peu lent** (« XBR c'est un peu trop pour un Pi ») |
+    | Pack HD | pas essayé : l'utilisateur n'en a pas sur cette machine ; il le verra avec le launcher |
+
+  - **Décision.** Les réglages par défaut ne changent pas : le filtre « net » reste celui par défaut hors Steam
+    Deck, et xBR n'est choisi que par le joueur.
+  - **Piste, sans demande de l'utilisateur.** xBR rend une texture ×4 (1280×800), avec 25 lectures par pixel,
+    puis une passe « lissé ». Sur un GPU de Pi, un rendu ×2, ou un avertissement dans le menu F12, l'allégerait.
+    Rien n'est fait sans son accord.
 - ~~Modèle et système du ClockworkPi~~ : reçus (voir « Machine de l'utilisateur »).
 - **Run GitHub.** L'utilisateur doit le lancer à la main : Actions → Release → *Run workflow* → `portable`.
   Il dépose ensuite les artefacts dans `build/ci`.
