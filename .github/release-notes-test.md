@@ -45,6 +45,8 @@ Le jeu se donne par un **dossier**, pas par le fichier `.iso` : le **dossier `TU
 
 Rien à installer : ni Python, ni Build Tools. Le launcher compile avec le compilateur fourni (zig).
 Sans launcher, **`DoubleTroubleRecomp.bat`** fait la même chose : il demande le dossier, compile, puis lance.
+Ses messages suivent la langue du système (français, anglais, allemand, espagnol, polonais) ; `--langue en`
+la force. Pareil pour l'AppImage sous Linux.
 
 **Ce qui marche** (essayé) :
 - le launcher **sans Python ni Build Tools** : versions française, anglaise et allemande, compilées puis
@@ -194,6 +196,8 @@ The game takes a **folder**, not the `.iso` file: the **`TUCKER` folder**, the o
 
 Nothing to install: no Python, no Build Tools. The launcher builds with the bundled compiler (zig).
 Without the launcher, **`DoubleTroubleRecomp.bat`** does the same: it asks for the folder, builds, then starts.
+Its messages follow the system language (French, English, German, Spanish, Polish); `--langue en` forces it.
+Same for the AppImage on Linux.
 
 *What works* (tried):
 - the launcher **without Python or Build Tools**: French, English and German versions, built then started;

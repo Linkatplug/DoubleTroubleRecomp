@@ -317,7 +317,16 @@ sh tools/paquet_appimage.sh        SORTIE NOM ZIG SDL RECOMP APPIMAGETOOL   # «
 4. **Ouvertures suivantes.** Le dossier est repris (`cd.txt`). On recompile seulement si la version de
    l'AppImage ou celle du jeu change (`build/appimage.txt`), ou avec `--recompiler`. Si le CD a disparu, on
    le redemande.
-5. **Messages.** En français si `LANG` est français, sinon en anglais.
+5. **Messages : 5 langues, sans accents** (2026-12-06, demande de l'utilisateur). Français, anglais, allemand,
+   espagnol, polonais, selon `LC_ALL`, `LC_MESSAGES` ou `LANG` ; anglais pour une autre langue, `C` ou rien.
+   - **Forcer.** `--langue fr|en|de|es|pl` la retient dans `langue.txt` (à côté de `cd.txt`) ; `--langue auto`
+     l'efface. L'option n'est pas passée au jeu.
+   - **Textes.** Une table `msg CLE`, avec `%s` pour les valeurs ; ASCII seulement (ä → ae, ñ → n, ą → a…),
+     guillemets droits. Mêmes clés que `DoubleTroubleRecomp.bat` quand le sens est le même.
+   - **Inchangé.** Le motif `fenêtre d'erreur impossible`, écrit par le jeu, reste cherché tel quel dans `jeu.log`.
+   - **Essais (WSL).** Les 5 langues, `it_IT`, `C` et vide (anglais) sur le message « système 32 bits » (faux
+     `getconf`) ; `--langue` retenue, `auto`, langue inconnue ; aucun octet non ASCII ; mode direct en allemand
+     jusqu'au jeu.
 6. **Contrôles avant tout** (consigne de l'utilisateur, 2026-12-06 : « compatible au plus grand nombre »,
    installer ce qui manque, mais avec confirmation).
    - **Système 32 bits.** Il est refusé avec un message qui conseille l'OS 64 bits. `getconf LONG_BIT` repère
@@ -376,8 +385,7 @@ décompressée, pas un CD. On l'a essayé avec les outils de la release.
 
 ### Windows sans launcher : `DoubleTroubleRecomp.bat`
 
-C'est l'équivalent Windows de `DoubleTroubleRecomp.sh`. Le launcher demande encore Python et MSVC ; avec ce
-fichier, le zip de release se joue sans rien installer.
+C'est l'équivalent Windows de `DoubleTroubleRecomp.sh` : le zip de release se joue sans launcher.
 1. **Dossier du jeu.** Il le prend en argument, sinon celui de la dernière fois (`build\dossier_jeu.txt`),
    sinon il le demande (fenêtre WinForms via PowerShell). Le dossier donné ou son sous-dossier `TUCKER`
    conviennent ; `dtr-recomp --version-jeu` le vérifie.
@@ -388,6 +396,14 @@ fichier, le zip de release se joue sans rien installer.
    passage à l'US avec recompilation. La fenêtre de choix du dossier n'a pas été essayée automatiquement.
 5. **Pièges de cmd corrigés.** `shift` décale aussi `%0` : le dossier du script est noté avant. `set X=1 )`
    garde l'espace. L'ancien `tucker.exe` est supprimé avant de compiler, pour qu'un échec se voie.
+6. **Messages : 5 langues, sans accents** (2026-12-06). Langue de Windows (`Get-UICulture`), anglais sinon ;
+   `--langue fr|en|de|es|pl` la retient dans `build\langue.txt`, `--langue auto` l'efface. Les textes sont des
+   variables `M_…` remplies par une étiquette `:textes_xx` ; ni parenthèses (elles fermeraient un bloc), ni
+   apostrophe dans la description de la fenêtre (chaîne PowerShell). Fichier en CRLF et ASCII.
+   - **Essais.** Les 5 langues, langue retenue puis `auto`, langue inconnue (message en anglais) ; FR en
+     allemand avec `--recompiler`, jeu lancé.
+7. **Erreurs des scripts de compilation** (`build_zig.bat`, `build_zig.sh`) : en anglais, sans accents (choix
+   de l'utilisateur). Les lignes `Version du jeu : …` et `OK : …` ne changent pas.
 
 ### GitHub Actions : `release.yml`
 

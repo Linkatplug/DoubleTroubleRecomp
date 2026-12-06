@@ -64,6 +64,17 @@ launcher lancé avec un `APPDATA` temporaire.
 - [ ] Un autre PC Windows, sans aucun outil de développement (ni MSVC).
 - [ ] Version polonaise (PL) et espagnole (ES) par le launcher.
 
+## Langue des messages sans launcher (`DoubleTroubleRecomp.bat`, AppRun)
+
+- [x] Windows : les 5 langues avec `--langue`, langue retenue (`build\langue.txt`) puis `--langue auto`, langue
+      inconnue ; sans option, langue de Windows (fr sur le PC de l'utilisateur) ; FR en allemand avec
+      `--recompiler`, jeu lancé (2026-12-06).
+- [ ] Windows : texte de la fenêtre de choix du dossier dans chaque langue (fenêtre non pilotée).
+- [x] Linux (WSL) : `LANG` fr, en, de, es, pl, puis `it_IT` et `C` (anglais) ; `--langue` retenue puis `auto` ;
+      aucun octet non ASCII ; mode direct en allemand jusqu'au jeu (2026-12-06).
+- [ ] Linux : questions zenity ou kdialog (installation de SDL2, choix du dossier) dans une autre langue.
+- [x] Non-régression après ces changements : 191 fichiers identiques (2026-12-06).
+
 ## Launcher Linux (AppImage et archive, depuis `8b4064f`)
 
 - [~] Launcher compilé et lancé **dans WSL** (Ubuntu 24.04, WSLg) : depuis un dossier comme l'archive, et par
