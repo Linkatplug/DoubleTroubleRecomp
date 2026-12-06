@@ -177,10 +177,32 @@ compilé avec les en-têtes SDL 2.30 tourne donc avec une SDL 2.0.14 ou plus ré
 | Archive et AppImage x86_64, depuis un clone, traducteur musl | 53 Mo et 55 Mo |
 | Premier lancement de cette AppImage (données vierges) | traduction, compilation (`OK … x86_64, glibc 2.28`), puis jeu en OpenGL 4.5 ; `appimage.txt` = `fb1d122 fr` ; fermé au bout de 150 s |
 
-**Paquet aarch64 local : pas fait.** Les en-têtes SDL2 de `third_party/SDL2-linux` viennent d'Ubuntu x86_64.
-Leur `_real_SDL_config.h` définit `HAVE_IMMINTRIN_H`, et une compilation sur ARM échouerait. La CI prend ceux de
-la machine ARM. Il faudrait aussi `libSDL2` et `libGL` arm64 pour lier et lancer le jeu sous qemu : c'est une
-question pour l'utilisateur (voir plus bas).
+### Parcours complet du ClockworkPi, simulé (WSL2, qemu, bibliothèques arm64, 2026-12-06)
+
+**Préparation.** arm64 a été ajouté à apt dans WSL (voir « Pièges »). Les en-têtes SDL2 arm64 viennent de
+`libsdl2-dev:arm64` (`HAVE_IMMINTRIN_H` non défini, comme sur la machine ARM de GitHub). Le zig aarch64 est
+complet, dans `/root/zig-aarch64`.
+
+**Paquets.** `paquet_release.sh` et `paquet_appimage.sh` tournent depuis `/root/dtr` (commit `f1ba58f`), avec
+le `dtr-recomp` musl aarch64 : archive de 49 Mo et AppImage de 52 Mo, les deux en **12 s** (tout dans `/root`).
+
+**Lancement.** Faux `uname` qui répond `aarch64`, données vierges, l'AppImage lancée par `qemu-aarch64`.
+
+| Étape | Résultat |
+|---|---|
+| contrôles d'`AppRun` | passent : aarch64, 64 bits, `libSDL2` et `libGL` arm64 trouvées, aucune question |
+| traduction et compilation, zig aarch64 sous qemu | **76 s** ; `OK : build/tucker et build/tucker_headless (version fr, zig, aarch64, glibc 2.28)` |
+| jeu aarch64 | démarre : `[gfx] OpenGL 4.5 (Core Profile) Mesa 25.2.8, llvmpipe` ; fermé au bout du délai |
+| relance avec `MESA_GL_VERSION_OVERRIDE=3.1`, comme le CM5 (V3D : OpenGL 3.1) | pas de recompilation ; « OpenGL 3.3 indisponible (GLXBadFBConfig) », puis **`OpenGL ES 3.2`**, shaders compilés sans erreur |
+
+**AppImage d'essai pour le ClockworkPi.**
+`build/arm/DoubleTroubleRecomp-local-f1ba58f-aarch64.AppImage` (52 Mo, SHA-256 `57c4a7916de2354d…`), hors dépôt.
+Elle diffère de celle de la CI sur un seul point : son `dtr-recomp` a été lié par zig, et non par `musl-gcc`
+sur une machine ARM. Le C qu'il produit est identique.
+
+**Piège.** Le noyau ne lance pas une AppImage aarch64 par binfmt. L'AppImage écrit `AI\x02` dans les octets 8
+à 10 de l'en-tête ELF, que le motif binfmt de qemu exige nuls. Il faut la lancer par `qemu-aarch64 X.AppImage`.
+Ses sous-processus (AppRun, zig, le jeu) passent ensuite par binfmt. Sur un vrai Pi, la question ne se pose pas.
 
 ## Reste à faire (dans l'ordre)
 
@@ -242,6 +264,22 @@ vérification d'architecture. Le vrai `dtr-recomp` aarch64 viendra du run GitHub
     `/root/zig-cache`) ;
   - lire le jeu et H: par `/mnt/h/…`, sans les copier ;
   - ne recopier sur H: que ce qu'il faut garder, et supprimer les dossiers d'essai à la fin.
+- **arm64 dans apt de WSL** (accord de l'utilisateur, 2026-12-06), pour lier et lancer le jeu ARM sous qemu.
+  - **Ce qui a changé.**
+    - `dpkg --add-architecture arm64` ;
+    - dans `ubuntu.sources` et la source du PPA deadsnakes, `Architectures: amd64` ajouté (originaux dans
+      `/root/apt-sauvegarde`) ;
+    - nouveau fichier `/etc/apt/sources.list.d/ubuntu-ports-arm64.sources` (ports.ubuntu.com, arm64).
+  - **Installé** (111 paquets, 123 Mo) : `libsdl2-2.0-0:arm64`, `libgl1:arm64`, `libgl1-mesa-dri:arm64`,
+    `libegl1:arm64`, `libegl-mesa0:arm64`, `libgles2:arm64`.
+  - **En-têtes SDL2 arm64.** Ils sont tirés de `libsdl2-dev:arm64` (`apt-get download` puis `dpkg -x`) vers
+    `/root/sdl-arm64`, sans installer le paquet.
+  - **Marche arrière.**
+    1. `apt-get purge '.*:arm64'` ;
+    2. `dpkg --remove-architecture arm64` ;
+    3. remettre les deux fichiers de `/root/apt-sauvegarde`, et supprimer `ubuntu-ports-arm64.sources`.
+  - **Simuler un Pi.** Un faux `uname` (`/root/shim-arm/uname`, qui répond `aarch64` à `-m`) en tête du `PATH`.
+    zig, `dtr-recomp` et le jeu aarch64 passent alors par binfmt (qemu).
   - **Ménage du 2026-12-06.** `build/arm` est passé de 1,6 Go à 2,3 Mo. Il reste les scripts d'essai, le
     lanceur qemu et `tucker_headless_musl`. Dans `/root`, il reste `dtr` et `zig-cache`. `usbboot` et `snap`
     ne viennent pas de ce chantier : ne pas y toucher. `build/arm/essai_apprun.sh` pointe vers un AppDir
@@ -265,10 +303,11 @@ vérification d'architecture. Le vrai `dtr-recomp` aarch64 viendra du run GitHub
 
 ## Questions en attente pour l'utilisateur
 
-- **Jeu ARM complet en local ?** Il faudrait ajouter l'architecture arm64 à apt dans WSL (dépôt
-  ports.ubuntu.com), puis installer `libsdl2-dev:arm64`, `libgl1:arm64` et `libgl1-mesa-dri:arm64` (environ
-  150 Mo). On pourrait alors lier le jeu aarch64 et le lancer sous qemu : rendu GLES par llvmpipe, lent mais
-  complet. Ça modifie la configuration d'apt de WSL : accord à demander.
+- ~~Jeu ARM complet en local~~ : accepté et fait (voir « Parcours complet du ClockworkPi, simulé »).
+- **Essai sur le ClockworkPi.** L'utilisateur peut essayer
+  `build/arm/DoubleTroubleRecomp-local-f1ba58f-aarch64.AppImage` tout de suite, sans attendre le run GitHub :
+  `chmod +x`, puis l'ouvrir. À noter : le temps de compilation, le contexte affiché par `-v`, et la fluidité
+  avec chaque filtre.
 
 - ~~Modèle et système du ClockworkPi~~ : reçus (voir « Machine de l'utilisateur »).
 - **Run GitHub.** L'utilisateur doit le lancer à la main : Actions → Release → *Run workflow* → `portable`.
