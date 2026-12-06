@@ -78,6 +78,9 @@ Légende : `[x]` vérifié · `[ ]` à essayer · `[~]` vérifié en partie ou s
 
 - [x] Run manuel de `release.yml` sur `portable` (commit `a143039`). Les 3 jobs ont produit leurs fichiers.
       Traducteurs Linux statiques, fichiers de la bonne architecture, même `VERSION` partout.
-- [ ] Pré-release `v0.2.0-test.2` (tag poussé le 2026-12-06, sur `f1b454f`) : page GitHub avec les 5 fichiers et
-      les notes de test.
+- [x] Pré-release `v0.2.0-test.2` (tag sur `f1b454f`), publiée le 2026-12-06. Vérifié par l'API GitHub :
+      pré-release, « Latest » reste `v0.1.0`, les 5 fichiers (zip 96,7 Mo ; Linux-x64 53,4 Mo ; x86_64.AppImage
+      54,8 Mo ; Linux-arm64 48,8 Mo ; aarch64.AppImage 51,6 Mo), notes de test complètes. Code identique au run
+      `a143039` essayé (seuls la doc et les notes ont changé depuis).
+- [ ] AppImage aarch64 **publiée** sur le ClockworkPi.
 - [ ] Après fusion de `portable` dans `main` (pas encore décidée) : un tag sur `main` fabrique les mêmes fichiers.

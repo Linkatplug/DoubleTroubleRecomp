@@ -16,8 +16,10 @@ GitHub validé (commit `a143039`), documentation.
 **Le jeu marche sur le ClockworkPi de l'utilisateur** (AppImage aarch64 fabriquée en local, 2026-12-06 : « j'ai
 test ça marche top »).
 **Tag `v0.2.0-test.2` posé** (accord de l'utilisateur, 2026-12-06), annoté, sur `f1b454f`, et poussé sur GitHub
-seulement, comme `test.1` (Gitea n'a pas de machine pour fabriquer la release). **Prochaine : vérifier la page
-de la pré-release, puis l'AppImage aarch64 publiée sur le ClockworkPi.**
+seulement, comme `test.1` (Gitea n'a pas de machine pour fabriquer la release). **Pré-release publiée et vérifiée**
+(5 fichiers, notes, « Latest » reste `v0.1.0`). **Reste : essayer l'AppImage aarch64 publiée sur le
+ClockworkPi**, puis les lignes non cochées de [ESSAIS_A_FAIRE.md](ESSAIS_A_FAIRE.md) (vrai Steam Deck, vrai bureau
+Linux, pack HD sur Pi…).
 
 **Origine.** L'utilisateur a essayé la pré-release `v0.2.0-test.1` sur son **ClockworkPi**. L'AppImage x86_64 y
 donne « Erreur de format pour exec ».
