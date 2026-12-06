@@ -647,4 +647,7 @@ contextes.
 - [x] AppImage fabriquée par `appimagetool` (essai WSL)
 - [ ] AppImage essayée sur un vrai Linux (dialogues zenity) et sur le Deck
 - [x] Rendu OpenGL ES 3.0 (GPU ARM), avec repli automatique : images identiques à OpenGL 3.3 (essai WSL)
-- [ ] Linux ARM64 : scripts, essai sous qemu, archives et AppImage `aarch64` (voir [SUIVI_ARM.md](SUIVI_ARM.md))
+- [x] Linux ARM64 : scripts, essai sous qemu, archives et AppImage `aarch64` (voir [SUIVI_ARM.md](SUIVI_ARM.md))
+- [x] AppImage `aarch64` essayée sur une vraie machine ARM : ClockworkPi, Raspberry Pi Compute Module 5,
+      Raspberry Pi OS Bookworm, Wayland. Le jeu marche (AppImage fabriquée en local, commit `f1ba58f`)
+- [ ] Run GitHub avec la matrice ARM et `dtr-recomp` musl, puis pré-release `v0.2.0-test.2` (accord de l'utilisateur)

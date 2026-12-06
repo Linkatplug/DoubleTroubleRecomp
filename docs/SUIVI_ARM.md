@@ -7,7 +7,10 @@ launcher devra reprendre va dans [LAUNCHER_A_ADAPTER.md](LAUNCHER_A_ADAPTER.md).
 ## État
 
 **Étapes 1 à 4 sur 7 terminées** : rendu GLES, scripts, essai sous qemu, matrice de `release.yml`.
-**Prochaine : le run GitHub**, que l'utilisateur doit lancer à la main (voir « Questions en attente »).
+**Le jeu marche sur le ClockworkPi de l'utilisateur** (AppImage aarch64 fabriquée en local, 2026-12-06 : « j'ai
+test ça marche top »).
+**Prochaine : le run GitHub**, que l'utilisateur doit lancer à la main (voir « Questions en attente »), puis
+son accord pour `v0.2.0-test.2`.
 
 **Origine.** L'utilisateur a essayé la pré-release `v0.2.0-test.1` sur son **ClockworkPi**. L'AppImage x86_64 y
 donne « Erreur de format pour exec ».
@@ -304,11 +307,12 @@ vérification d'architecture. Le vrai `dtr-recomp` aarch64 viendra du run GitHub
 ## Questions en attente pour l'utilisateur
 
 - ~~Jeu ARM complet en local~~ : accepté et fait (voir « Parcours complet du ClockworkPi, simulé »).
-- **Essai sur le ClockworkPi.** L'utilisateur peut essayer
-  `build/arm/DoubleTroubleRecomp-local-f1ba58f-aarch64.AppImage` tout de suite, sans attendre le run GitHub :
-  `chmod +x`, puis l'ouvrir. À noter : le temps de compilation, le contexte affiché par `-v`, et la fluidité
-  avec chaque filtre.
-
+- **Essai sur le ClockworkPi : réussi.** L'utilisateur a lancé
+  `build/arm/DoubleTroubleRecomp-local-f1ba58f-aarch64.AppImage` (commit `f1ba58f`) sur son CM5, et le jeu
+  marche (« j'ai test ça marche top »).
+  - **Pas encore relevé** : le temps de compilation, la ligne `[gfx] OpenGL …` de `-v` (GLES 3.1 attendu), et
+    la fluidité avec xBR, CRT et le pack HD. À lui demander s'il veut, pour la doc de sobriété ; les réglages
+    par défaut ne changent pas.
 - ~~Modèle et système du ClockworkPi~~ : reçus (voir « Machine de l'utilisateur »).
 - **Run GitHub.** L'utilisateur doit le lancer à la main : Actions → Release → *Run workflow* → `portable`.
   Il dépose ensuite les artefacts dans `build/ci`.
