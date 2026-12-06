@@ -3,6 +3,9 @@
 Journal du chantier « portable » (branche `portable`) : choix faits, commandes, ce qui marche, ce qui reste.
 Voir aussi la [feuille de route](ROADMAP.md), sections 7 et 8.
 
+**Essais.** La liste de ce qui est vérifié et de ce qui reste à essayer, par machine, est dans
+[ESSAIS_A_FAIRE.md](ESSAIS_A_FAIRE.md). Chaque session la tient à jour après un essai, et on la relit avant un tag.
+
 **Buts.**
 
 1. **Compilation autonome** : le joueur n'installe ni Python, ni capstone, ni MSVC, ni SDL2. Le traducteur et un

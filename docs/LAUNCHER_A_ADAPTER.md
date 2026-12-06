@@ -6,6 +6,8 @@ reprendre, pour que le travail se fasse en une fois et sans conflit.
 
 - **Versions du jeu.** Tout vaut pour les cinq versions (FR, EN, ES, DE, PL) : les outils ci-dessous prennent
   la version en argument ou la reconnaissent eux-mêmes.
+- **Essais.** Ce qui est vérifié et ce qui reste à essayer (Windows, Linux, Steam Deck, ARM) est dans
+  [ESSAIS_A_FAIRE.md](ESSAIS_A_FAIRE.md). Une session qui essaie le launcher y ajoute ses lignes.
 - **Références.** Les numéros de ligne renvoient à `launcher/src` tel qu'il est sur `main` au commit `80e5893`
   (toujours la tête de `main` au 2026-12-06).
 

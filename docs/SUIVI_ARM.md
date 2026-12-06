@@ -4,6 +4,11 @@ Document de passation : il doit suffire pour reprendre le chantier sans relire l
 et commité après chaque étape. Le détail technique durable va dans [PORTABLE.md](PORTABLE.md) ; ce que le
 launcher devra reprendre va dans [LAUNCHER_A_ADAPTER.md](LAUNCHER_A_ADAPTER.md).
 
+**Liste des essais : [ESSAIS_A_FAIRE.md](ESSAIS_A_FAIRE.md)** (créée le 2026-12-06, à la demande de
+l'utilisateur). Elle dit, machine par machine, ce qui est vérifié, ce qui ne l'est qu'en simulation, et ce qui
+reste à essayer. **Toute session qui essaie quelque chose la met à jour.** On la relit avant chaque tag :
+ce qui n'y est pas coché va dans « Pas encore sûr » des notes de release.
+
 ## État
 
 **Étapes 1 à 6 sur 7 terminées** : rendu GLES, scripts, essai sous qemu, matrice de `release.yml`, run
