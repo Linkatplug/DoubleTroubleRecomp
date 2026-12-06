@@ -88,7 +88,7 @@ archive. Avoid synced folders (OneDrive): building there is slow.
 
 ## 4. Prepare the original game
 
-> 💿 **Supported version for now: the French CD, as an ISO image**, the one on [this Abandonware France page](https://www.abandonware-france.org/ltf_abandon/ltf_jeu.php?id=662&fic=liens) ("ISO version" section, everything is explained there). How to check: `TUCKER\TUCKER.EXE` is **284,677 bytes**. The English, German, Spanish and Polish versions are recognised by the launcher and can be built, but are still being tested (the Spanish one has no voices: its lines stay on screen long enough to read them) ([details](TECHNIQUE.en.md#7-game-versions)). The English (US), German, Spanish and Polish versions are on [this MyAbandonware page](https://www.myabandonware.com/game/bud-tucker-in-double-trouble-bov#downloads).
+> 💿 **Supported version for now: the French CD, as an ISO image**, the one on [this Abandonware France page](https://www.abandonware-france.org/ltf_abandon/ltf_jeu.php?id=662&fic=liens) ("ISO version" section, everything is explained there). How to check: `TUCKER\TUCKER.EXE` is **284,677 bytes**. The English, German, Spanish and Polish versions are recognised by the launcher and can be built, but are still being tested (the Spanish one has no voices: its lines stay on screen long enough to read them) ([details](TECHNIQUE.en.md#7-game-versions)). The English (US), German, Spanish and Polish versions are on [this MyAbandonware page](https://www.myabandonware.com/game/bud-tucker-in-double-trouble-bov#downloads). **An archive (`.zip`, `.rar`, `.7z`) does not work as is: extract it first** (right-click → *Extract all*, or 7-Zip). Only an `.iso` image can be used directly.
 
 The project needs the folder that contains **`TUCKER.EXE`** and **`INTRO.EXE`**, along with the
 other CD files (pictures, sounds, videos). Three options:
@@ -98,7 +98,8 @@ other CD files (pictures, sounds, videos). Three options:
 2. **The CD in the drive**: pick the drive, for example `D:\`. The launcher finds the `TUCKER`
    subfolder by itself. The CD must stay in the drive while you play.
 3. **An `.iso` image**: the launcher mounts it automatically at each launch (Windows does this
-   without extra software).
+   without extra software). A `.zip`, `.rar` or `.7z` archive can't be opened this way: extract it
+   first, then choose the `.iso` image or the `TUCKER` folder inside.
 
 *Advanced*: if you also have the `C:\TUCKER` folder created by the original DOS install, you can set
 it in the launcher ("Advanced: install folder"). It is optional: otherwise the game reads everything

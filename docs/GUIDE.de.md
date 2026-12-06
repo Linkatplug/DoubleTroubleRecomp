@@ -95,7 +95,7 @@ ist dort langsam.
 
 ## 4. Das Originalspiel vorbereiten
 
-> 💿 **Derzeit unterstützte Version: die französische CD als ISO-Abbild**, die auf [dieser Abandonware-France-Seite](https://www.abandonware-france.org/ltf_abandon/ltf_jeu.php?id=662&fic=liens) (Abschnitt „Version ISO“, dort ist alles erklärt). So prüfen Sie es: `TUCKER\TUCKER.EXE` ist **284 677 Bytes** groß. Die englische, deutsche, spanische und polnische Version erkennt der Launcher und kompiliert sie, sie sind aber noch im Test (die spanische hat keine Sprachausgabe: Ihre Dialogzeilen bleiben lange genug zum Lesen stehen) ([Details](TECHNIQUE.en.md#7-game-versions)). Die englische (US), deutsche, spanische und polnische Version finden Sie auf [dieser MyAbandonware-Seite](https://www.myabandonware.com/game/bud-tucker-in-double-trouble-bov#downloads).
+> 💿 **Derzeit unterstützte Version: die französische CD als ISO-Abbild**, die auf [dieser Abandonware-France-Seite](https://www.abandonware-france.org/ltf_abandon/ltf_jeu.php?id=662&fic=liens) (Abschnitt „Version ISO“, dort ist alles erklärt). So prüfen Sie es: `TUCKER\TUCKER.EXE` ist **284 677 Bytes** groß. Die englische, deutsche, spanische und polnische Version erkennt der Launcher und kompiliert sie, sie sind aber noch im Test (die spanische hat keine Sprachausgabe: Ihre Dialogzeilen bleiben lange genug zum Lesen stehen) ([Details](TECHNIQUE.en.md#7-game-versions)). Die englische (US), deutsche, spanische und polnische Version finden Sie auf [dieser MyAbandonware-Seite](https://www.myabandonware.com/game/bud-tucker-in-double-trouble-bov#downloads). **Ein Archiv (`.zip`, `.rar`, `.7z`) funktioniert so nicht: Entpacken Sie es zuerst** (Rechtsklick → *Alle extrahieren* oder 7-Zip). Nur ein `.iso`-Abbild lässt sich direkt verwenden.
 
 Das Projekt braucht den Ordner, der **`TUCKER.EXE`** und **`INTRO.EXE`** enthält, zusammen mit den
 übrigen Dateien der CD (Bilder, Töne, Videos). Drei Möglichkeiten:
@@ -105,7 +105,8 @@ Das Projekt braucht den Ordner, der **`TUCKER.EXE`** und **`INTRO.EXE`** enthäl
 2. **Die CD im Laufwerk**: Wählen Sie das Laufwerk, zum Beispiel `D:\`. Der Launcher findet den
    Unterordner `TUCKER` selbst. Die CD muss während des Spielens im Laufwerk bleiben.
 3. **Ein `.iso`-Abbild**: Der Launcher bindet es bei jedem Start automatisch ein (Windows kann das
-   ohne zusätzliche Software).
+   ohne zusätzliche Software). Ein `.zip`-, `.rar`- oder `.7z`-Archiv lässt sich so nicht öffnen:
+   Entpacken Sie es zuerst und wählen Sie dann das `.iso`-Abbild oder den Ordner `TUCKER` darin.
 
 *Erweitert*: Wenn Sie auch den Ordner `C:\TUCKER` haben, den die ursprüngliche DOS-Installation
 angelegt hat, können Sie ihn im Launcher angeben („Erweitert: Installationsordner“). Das ist
