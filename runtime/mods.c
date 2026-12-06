@@ -19,6 +19,7 @@ typedef struct { Entry *e; int n, cap; } Index;
 
 static Index idx_files, idx_hd;
 static char **mod_names;
+static int *mod_flags;                          /* MODS_HD_* de chaque mod actif (mod.ini) */
 static int n_mods;
 
 static char *dupstr(const char *s) {
@@ -161,30 +162,46 @@ static int listed(const char *csv, const char *name) {
     return 0;
 }
 
-/* version du jeu d'où viennent les fichiers du mod : clé game= de mod.ini (« fr » si absente, pour les mods
- * faits avant les autres versions). Les images diffèrent d'une version à l'autre (texte dans les décors,
- * journaux, carte, barre d'actions) : un mod ne vaut que pour sa version. */
-static void mod_game(const char *dir, const char *name, char *out, size_t n) {
+/* Valeur de la clé « key » de mod.ini (en minuscules, sans espaces ni commentaire), ou "" si absente. */
+static void ini_value(const char *dir, const char *name, const char *key, char *out, size_t n) {
     char p[600], line[256];
+    size_t kl = strlen(key), i;
     FILE *f;
-    snprintf(out, n, "fr");
+    out[0] = 0;
     snprintf(p, sizeof p, "%s/%s/mod.ini", dir, name);
     if (!(f = fopen(p, "r"))) return;
     while (fgets(line, sizeof line, f)) {
         char *s = line, *e;
         while (*s == ' ' || *s == '\t') s++;
-        if (tolower((unsigned char)s[0]) != 'g' || tolower((unsigned char)s[1]) != 'a' ||
-            tolower((unsigned char)s[2]) != 'm' || tolower((unsigned char)s[3]) != 'e') continue;
-        s += 4;
+        for (i = 0; i < kl && tolower((unsigned char)s[i]) == key[i]; i++) {}
+        if (i < kl) continue;
+        s += kl;
         while (*s == ' ' || *s == '\t') s++;
         if (*s++ != '=') continue;
         while (*s == ' ' || *s == '\t') s++;
         for (e = s; *e && *e != '\r' && *e != '\n' && *e != ' ' && *e != '\t' && *e != ';'; e++) *e = (char)tolower((unsigned char)*e);
         *e = 0;
-        if (*s) snprintf(out, n, "%s", s);
+        snprintf(out, n, "%s", s);
         break;
     }
     fclose(f);
+}
+
+/* version du jeu d'où viennent les fichiers du mod : clé game= de mod.ini (« fr » si absente, pour les mods
+ * faits avant les autres versions). Les images diffèrent d'une version à l'autre (texte dans les décors,
+ * journaux, carte, barre d'actions) : un mod ne vaut que pour sa version. */
+static void mod_game(const char *dir, const char *name, char *out, size_t n) {
+    ini_value(dir, name, "game", out, n);
+    if (!out[0]) snprintf(out, n, "fr");
+}
+
+/* options des images HD du mod : png_alpha=1 -> MODS_HD_PNG_ALPHA (docs/MODS.md, « Sprites HD ») */
+static int mod_hd_flags(const char *dir, const char *name) {
+    char v[16];
+    int fl = 0;
+    ini_value(dir, name, "png_alpha", v, sizeof v);
+    if (v[0] == '1' || !strcmp(v, "oui") || !strcmp(v, "yes") || !strcmp(v, "true")) fl |= MODS_HD_PNG_ALPHA;
+    return fl;
 }
 
 int mods_init(const char *dir, const char *disabled) {
@@ -195,6 +212,7 @@ int mods_init(const char *dir, const char *disabled) {
     list_dir(dir, collect_mod, &l);
     if (l.n) qsort(l.names, (size_t)l.n, sizeof *l.names, cmp_name);
     mod_names = (char **)calloc((size_t)(l.n ? l.n : 1), sizeof *mod_names);
+    mod_flags = (int *)calloc((size_t)(l.n ? l.n : 1), sizeof *mod_flags);
     for (i = 0; i < l.n; i++) {
         char p[600], game[16];
         if (listed(disabled, l.names[i])) {
@@ -212,12 +230,15 @@ int mods_init(const char *dir, const char *disabled) {
         walk(&idx_files, n_mods, p);
         snprintf(p, sizeof p, "%s/%s/hd", dir, l.names[i]);
         walk(&idx_hd, n_mods, p);
+        if (mod_flags) mod_flags[n_mods] = mod_hd_flags(dir, l.names[i]);
         mod_names[n_mods++] = l.names[i];
     }
     free(l.names);
     finish(&idx_files);
     finish(&idx_hd);
-    for (i = 0; i < n_mods; i++) fprintf(stderr, "[mods] %s : actif\n", mod_names[i]);
+    for (i = 0; i < n_mods; i++)
+        fprintf(stderr, "[mods] %s : actif%s\n", mod_names[i],
+                mod_flags && mod_flags[i] & MODS_HD_PNG_ALPHA ? " (png_alpha : la transparence des sprites HD fait foi)" : "");
     if (n_mods) fprintf(stderr, "[mods] %d fichier(s) remplacé(s), %d image(s) HD\n", idx_files.n, idx_hd.n);
     return n_mods;
 }
@@ -236,6 +257,8 @@ void mods_shutdown(void) {
     for (i = 0; i < n_mods; i++) free(mod_names[i]);
     free(mod_names);
     mod_names = NULL;
+    free(mod_flags);
+    mod_flags = NULL;
     n_mods = 0;
 }
 
@@ -262,15 +285,19 @@ int mods_find_file(const char *rel, char *out, size_t n) {
 
 int mods_hd_count(void) { return idx_hd.n; }
 
-int mods_find_hd(const char *name, char *out, size_t n) {
+int mods_find_hd(const char *name, char *out, size_t n) { return mods_find_hd_flags(name, out, n, NULL); }
+
+int mods_find_hd_flags(const char *name, char *out, size_t n, int *flags) {
     char key[300];
     const Entry *e;
+    if (flags) *flags = 0;
     if (!idx_hd.n) return 0;
     snprintf(key, sizeof key, "%s.PNG", name);
     make_key(key, key, sizeof key);
     e = lookup(&idx_hd, key);
     if (!e) return 0;
     snprintf(out, n, "%s", e->path);
+    if (flags && mod_flags && e->mod >= 0 && e->mod < n_mods) *flags = mod_flags[e->mod];
     return 1;
 }
 

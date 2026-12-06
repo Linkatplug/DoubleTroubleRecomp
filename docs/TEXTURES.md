@@ -500,9 +500,13 @@ python tools\hd_export.py CHEMIN_DU_JEU mods\hd_upscayl\hd --sans-decors --planc
 **Couper les sprites HD sans couper les décors** : launcher, case **Personnages et objets** sous
 **Pack HD** ; ou en jeu, **F12** → « Personnages et objets HD ».
 
-Limites connues : la lampe du plafond de la chambre garde un léger rectangle (le décor d'origine a
-un trou à cet endroit, que le jeu remplit) ; les contours de certains objets sont un peu moins fins
-que ceux des décors, parce que la planche d'objets a sa propre palette.
+Limites connues : la lampe du plafond et le balancier de l'horloge de la chambre gardent un
+rectangle : le décor d'origine a un trou à ces endroits, que le jeu remplit avec le fond de l'objet,
+et le moteur ne peut pas deviner le décor qui manque. Pour un pack retouché à la main, la clé
+`png_alpha=1` de `mod.ini` laisse la transparence de vos PNG décider ([MODS.md](MODS.md), « Détourer
+les objets à la main ») : effacez le fond de l'objet dans la planche, et bouchez le trou dans l'image
+HD du décor. Les contours de certains objets sont un peu moins fins que ceux des décors, parce que la
+planche d'objets a sa propre palette.
 
 ---
 
@@ -534,6 +538,7 @@ que ceux des décors, parce que la planche d'objets a sa propre palette.
 | Mon image n'apparaît pas en jeu | Nom exact (`LOC01.png`, pas `LOC01_upscayl…png`) ; dossier `mods\<nom>\hd\` ; mod coché ; **Pack HD** et **Décors** cochés ; filtre autre que CRT ; image en 16:10. |
 | L'image est décalée ou « bave » autour des personnages | Le cadrage a changé (recadrage, bordure, ratio). Repartez de l'export et gardez l'image entière. |
 | Une couture verticale au milieu d'une pièce qui défile | Les morceaux `A`/`B`… n'ont pas été traités pareil ; refaites-les avec le même outil et la même taille. |
+| Rectangle autour d'un objet (lampe, balancier de l'horloge…) | Le décor d'origine a un trou sous l'objet, ou l'objet remplace un morceau du décor. Pack retouché à la main : `png_alpha=1` dans `mod.ini`, fond de l'objet effacé dans la planche HD, trou bouché dans le décor HD ([section I](#i-personnages-et-objets-hd-sprites), « Limites connues »). |
 | Personnages et objets restent pixelisés | Le pack n'a pas (encore) les sprites HD : bouton **+ sprites HD** sur sa ligne ([section I](#i-personnages-et-objets-hd-sprites)) ; vérifiez **Personnages et objets**. Les textes restent toujours ceux du jeu. |
 | Un rectangle ou une teinte différente autour d'un objet | Décors et sprites faits avec deux modèles différents : refaites les sprites avec le modèle des décors, dans le même mod. |
 | Le chargement des pièces est lent, le jeu prend beaucoup de mémoire | Les images au-delà de 2560×1600 coûtent de la mémoire sans gain visible : restez en ×4 (1280×800) ou ×8. |

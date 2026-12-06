@@ -148,6 +148,12 @@ dans F12.
       tourné à droite. Simulation (2026-12-06, partie 01, chambre, Bud envoyé à gauche) : les pixels HD retournés
       retrouvent 98 à 100 % de ce que le jeu dessine, contre 8 à 14 % avant. **À voir en jeu** : chambre, cliquer
       sur le plancher à gauche de Bud, puis à droite ; il doit rester net dans les deux sens, et à l'arrêt.
+      Vu dans le vrai rendu (capture du pack VolArt, 2026-12-06) : Bud marche à gauche en HD, tourné à gauche.
+- [~] `png_alpha=1` (mod.ini) : rien ne change sans la clé ; avec, là où le PNG d'un sprite est transparent on voit
+      le décor HD. Vérifié par capture (2026-12-06) : planche `SCROBJ10` de VolArt au fond de la lampe et du
+      balancier effacé -> on voit les trous noirs du décor HD, comme prévu. **À faire par l'utilisateur** : un vrai
+      pack retouché (fond effacé + trous bouchés dans `LOC01.png`), chambre : plus de rectangle autour de la lampe
+      ni sous l'horloge.
 
 ## Linux PC x86_64 (AppImage `x86_64`, archive `Linux-x64`)
 

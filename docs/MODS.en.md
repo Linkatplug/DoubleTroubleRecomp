@@ -165,6 +165,32 @@ transparent HD image (Upscayl sometimes produces one without reporting an error)
 sprite whose HD region is more than 40 % empty keeps its original picture: a character no longer
 disappears.
 
+### Cutting objects out by hand: `png_alpha=1`
+
+Point 4 does not work everywhere: under some objects the original background has a **hole** (black
+rectangle, index 0) that the game fills with the object's own background (the clock's pendulum and the
+ceiling lamp in the bedroom); elsewhere the object replaces a piece of the background with another
+drawing (the bedroom window). The object's upscaled background then shows as a rectangle, all the more
+if backgrounds and sprites come from two different models.
+
+For a hand-edited pack, add to `mod.ini`:
+
+```ini
+[mod]
+png_alpha=1
+```
+
+For **this mod's** HD images (`SHEETS` and `SPRITES` sheets), the PNG's transparency then rules: the
+engine no longer gives the background back to the HD background by colour, and no longer checks that the
+HD image covers 60 % of the sprite. Where your PNG is transparent, the HD background shows. So:
+
+1. erase the object's background in the HD sheet (every frame of its animation: the lamp has 4, the
+   pendulum 4);
+2. where the original background has a hole, fill it in the HD background image (`LOC01.png` for the
+   bedroom), or a black rectangle shows.
+
+Without the key (or with `png_alpha=0`), nothing changes. The log shows `png_alpha` next to the active mod.
+
 ### Creating the HD sprites
 
 ```

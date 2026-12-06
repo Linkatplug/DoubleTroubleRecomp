@@ -491,9 +491,12 @@ python tools\hd_export.py GAME_PATH mods\hd_upscayl\hd --sans-decors --planches 
 **Turn off HD sprites but keep HD backgrounds**: launcher, **Characters and objects** box under
 **HD pack**; or in game, **F12** → "Personnages et objets HD" (HD characters and objects).
 
-Known limits: the bedroom's ceiling lamp keeps a faint rectangle (the original background has a hole
-there, which the game fills); the outlines of some objects are slightly less fine than the
-backgrounds', because the object sheet has its own palette.
+Known limits: the bedroom's ceiling lamp and the clock's pendulum keep a rectangle: the original
+background has a hole there, which the game fills with the object's own background, and the engine
+cannot guess the missing background. For a hand-edited pack, the `png_alpha=1` key of `mod.ini` lets
+your PNGs' transparency decide ([MODS.en.md](MODS.en.md), "Cutting objects out by hand"): erase the
+object's background in the sheet, and fill the hole in the HD background image. The outlines of some
+objects are slightly less fine than the backgrounds', because the object sheet has its own palette.
 
 ---
 
@@ -525,6 +528,7 @@ backgrounds', because the object sheet has its own palette.
 | My image doesn't show in game | Exact name (`LOC01.png`, not `LOC01_upscayl…png`); `mods\<name>\hd\` folder; mod ticked; **HD pack** and **Backgrounds** ticked; a filter other than CRT; 16:10 image. |
 | The image is offset or "bleeds" around characters | The framing changed (crop, border, ratio). Start again from the export and keep the whole image. |
 | A vertical seam in the middle of a scrolling room | The `A`/`B`… pieces weren't processed the same way; redo them with the same tool and size. |
+| Rectangle around an object (lamp, clock pendulum…) | The original background has a hole under the object, or the object replaces a piece of the background. Hand-edited pack: `png_alpha=1` in `mod.ini`, object background erased in the HD sheet, hole filled in the HD background ([section I](#i-hd-characters-and-objects-sprites), "Known limits"). |
 | Characters and objects stay pixelated | The pack doesn't have HD sprites (yet): **+ HD sprites** button on its line ([section I](#i-hd-characters-and-objects-sprites)); check **Characters and objects**. Text always stays the game's own. |
 | A rectangle or a different tint around an object | Backgrounds and sprites made with two different models: redo the sprites with the backgrounds' model, in the same mod. |
 | Rooms load slowly, the game uses a lot of memory | Images beyond 2560×1600 cost memory with no visible gain: stay at ×4 (1280×800) or ×8. |

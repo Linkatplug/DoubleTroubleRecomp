@@ -304,7 +304,10 @@ pub fn create_mod(mods_dir: &Path, name: &str, game: &str) -> Result<PathBuf, St
     std::fs::create_dir_all(&hd).map_err(|e| e.to_string())?;
     std::fs::write(
         dir.join("mod.ini"),
-        format!("[mod]\nname={}\nauthor=\ngame={game}\ndescription=Décors HD : déposez les PNG dans hd\\ (même nom que le PCX, ratio 16:10)\n", name.trim()),
+        format!("[mod]\nname={}\nauthor=\ngame={game}\ndescription=Décors HD : déposez les PNG dans hd\\ (même nom que le PCX, ratio 16:10)\n\
+                 ; png_alpha=1 : la transparence de vos PNG de sprites fait foi (objets détourés à la main, docs/MODS.md)\n",
+            name.trim()
+        ),
     )
     .map_err(|e| e.to_string())?;
     Ok(hd)

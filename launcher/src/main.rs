@@ -1941,8 +1941,8 @@ impl App {
                     }
                 });
                 ui.label(RichText::new(tr(
-                    "Crée mods\\<nom>\\hd : déposez-y les PNG agrandis sous le même nom et dans le même sous-dossier (LOC01.png, CLIO1.png, PANEL2.png, SHEETS\\BUD_1.png, SPRITES\\A01_04.png), image entière agrandie du même facteur (×4 : 1280×800 pour un décor).",
-                    "Creates mods\\<name>\\hd: drop the upscaled PNGs there with the same name and subfolder (LOC01.png, CLIO1.png, PANEL2.png, SHEETS\\BUD_1.png, SPRITES\\A01_04.png), whole image upscaled by the same factor (×4: 1280×800 for a background).",
+                    "Crée mods\\<nom>\\hd : déposez-y les PNG agrandis sous le même nom et dans le même sous-dossier (LOC01.png, CLIO1.png, PANEL2.png, SHEETS\\BUD_1.png, SPRITES\\A01_04.png), image entière agrandie du même facteur (×4 : 1280×800 pour un décor). Objets détourés à la main : png_alpha=1 dans mod.ini, la transparence de vos PNG décide (voir le tutoriel).",
+                    "Creates mods\\<name>\\hd: drop the upscaled PNGs there with the same name and subfolder (LOC01.png, CLIO1.png, PANEL2.png, SHEETS\\BUD_1.png, SPRITES\\A01_04.png), whole image upscaled by the same factor (×4: 1280×800 for a background). Objects cut out by hand: png_alpha=1 in mod.ini lets your PNGs' transparency decide (see the tutorial).",
                 )).weak().small());
                 if let Some((good, m)) = &self.mod_msg {
                     ui.label(RichText::new(m).color(if *good { OK } else { BAD }));

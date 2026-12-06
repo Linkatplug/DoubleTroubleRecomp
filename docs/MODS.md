@@ -110,6 +110,24 @@ Les sprites (personnages, objets, curseur) sont dessinés par le jeu à partir d
 
 Un sprite sans image HD reste tel que le jeu l'a dessiné. Une image HD dont la taille ne correspond pas à l'export (autre mise en page) est ignorée, avec un message « à réexporter » dans le journal. Une image HD entièrement transparente (Upscayl en produit parfois sans signaler d'erreur) est ignorée de même, et un sprite dont la région HD est vide à plus de 40 % garde son image d'origine : un personnage ne disparaît plus.
 
+### Détourer les objets à la main : `png_alpha=1`
+
+Le point 4 ne marche pas partout : sous certains objets, le décor d'origine a un **trou** (rectangle noir, indice 0) que le jeu remplit avec le fond de l'objet (balancier de l'horloge et lampe du plafond de la chambre) ; ailleurs, l'objet remplace un morceau du décor par un autre dessin (fenêtre de la chambre). Le fond agrandi de l'objet se voit alors en rectangle, surtout si décors et sprites viennent de deux modèles différents.
+
+Pour un pack retouché à la main, ajoutez dans `mod.ini` :
+
+```ini
+[mod]
+png_alpha=1
+```
+
+Pour les images HD de **ce mod** (planches `SHEETS` et `SPRITES`), la transparence du PNG fait alors foi : le moteur ne rend plus le fond au décor d'après les couleurs et ne vérifie plus que l'image HD couvre 60 % du sprite. Là où votre PNG est transparent, on voit le décor HD. Il faut donc :
+
+1. effacer le fond de l'objet dans la planche HD (toutes les images de son animation : la lampe en a 4, le balancier 4) ;
+2. là où le décor d'origine a un trou, le boucher dans l'image HD du décor (`LOC01.png` pour la chambre), sinon on voit un rectangle noir.
+
+Sans la clé (ou `png_alpha=0`), rien ne change. Le journal indique `png_alpha` à côté du mod actif.
+
 ### Créer les sprites HD
 
 ```

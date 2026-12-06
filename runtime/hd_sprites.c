@@ -28,6 +28,7 @@ typedef struct {
     size_t bytes;
     uint8_t *occ;                     /* carte des blocs OCC_B × OCC_B non transparents (1 bit chacun) */
     int ow, oh;                       /* taille de la carte en blocs ; ligne de (ow + 7) / 8 octets */
+    int png_alpha;                    /* mod.ini png_alpha=1 : la transparence du PNG fait foi (MODS_HD_PNG_ALPHA) */
 } Ent;
 
 /* Une image HD peut être vide en partie ou en entier (agrandissement raté, faute de mémoire vidéo) :
@@ -155,7 +156,7 @@ static Ent *lru(int ready_only) {
 static Ent *get(const char *key) {
     char path[600];
     Ent *e = NULL;
-    int i;
+    int i, flags = 0;
     for (i = 0; i < NENT; i++)
         if (ent[i].state != E_FREE && !strcmp(ent[i].key, key)) { ent[i].last = frame_no; return &ent[i]; }
     if (pending >= NQ || !thr) return NULL;               /* on réessaiera à l'image suivante */
@@ -164,11 +165,12 @@ static Ent *get(const char *key) {
     if (!e) return NULL;
     snprintf(e->key, sizeof e->key, "%s", key);
     e->last = frame_no;
-    if (!mods_find_hd(key, path, sizeof path)) {
+    if (!mods_find_hd_flags(key, path, sizeof path, &flags)) {
         e->state = E_MISSING;
         if (rt_cfg.verbose) fprintf(stderr, "[sprites HD] pas d'image HD pour %s\n", key);
         return e;
     }
+    e->png_alpha = (flags & MODS_HD_PNG_ALPHA) != 0;
     e->state = E_LOADING;
     pending++;
     SDL_LockMutex(mtx);
@@ -399,8 +401,10 @@ int hds_compose(const uint8_t *fb, const uint8_t *dac, uint8_t *alpha, const uin
                 if (sx >= 0 && sx < W0 && owner[sy * W0 + sx] == k + 1) { visible = 1; break; }
             }
         }
-        if (!visible || !hd_covers(e, s, sc)) continue;
-        if (bg && own_background(s)) release_own_background(s, k, owner, alpha, dac, bg, bg_stride);
+        /* png_alpha : l'auteur du pack a détouré ses images à la main ; ni contrôle des 60 %, ni fond rendu au
+         * décor d'après les couleurs : là où le PNG est transparent, on voit le décor HD */
+        if (!visible || (!e->png_alpha && !hd_covers(e, s, sc))) continue;
+        if (bg && !e->png_alpha && own_background(s)) release_own_background(s, k, owner, alpha, dac, bg, bg_stride);
         if (shx + s->w > GFX_MASK_W) { shx = 0; shy += shh; shh = 0; }
         if (s->w > GFX_MASK_W || shy + s->h > GFX_MASK_H) continue;
         if (s->ref_pal != corr_pal) { palette_correction(dac, s->ref_pal, corr); corr_pal = s->ref_pal; }

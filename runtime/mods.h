@@ -14,6 +14,9 @@ void mods_shutdown(void);
 int mods_find_file(const char *rel, char *out, size_t n);
 /* name : nom de fichier du jeu sans dossier ni extension (LOC01). 1 + chemin du PNG HD le plus prioritaire */
 int mods_find_hd(const char *name, char *out, size_t n);
+/* même chose, avec les options du mod qui fournit l'image (mod.ini) */
+#define MODS_HD_PNG_ALPHA 1                    /* png_alpha=1 : la transparence des PNG de sprites HD fait foi */
+int mods_find_hd_flags(const char *name, char *out, size_t n, int *flags);
 int mods_count(void);
 int mods_hd_count(void);                       /* nombre d'images HD indexées */
 const char *mods_name(int i);
