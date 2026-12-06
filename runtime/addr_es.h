@@ -67,6 +67,7 @@
 #define ADR_TAMPON_PLANCHE        0x46840u     /* pointeur : tampon 320 de large où le jeu décode les planches PCX */
 #define ADR_TAMPON_PIECE          0x46844u     /* pointeur : tampon de la pièce, 640 de large (pour mémoire) */
 #define ADR_DEFILEMENT            0x4683cu     /* défilement horizontal de la pièce (pour mémoire) */
+#define ADR_MIROIR                0x4d7d8u     /* dword : FN_SPR_DESSINE_PROFONDEUR dessine en miroir (colonne w - 1 - x) si non nul */
 /* cadence : la boucle principale attend « while (tics < tics_par_image) ; » (boucle d'attente, WAIT_LOOP) */
 #define ADR_TICS                  0x46608u     /* dword : +1 à chaque appel de ADR_MINUTEUR_RAPPEL (pour mémoire) */
 #define ADR_TICS_PAR_IMAGE        0x42264u     /* dword : tics par image du jeu (pour mémoire) */

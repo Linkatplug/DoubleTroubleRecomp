@@ -170,9 +170,13 @@ void ORIG(FN_SPR_DESSINE_PROFONDEUR)(void);
 void ORIG(FN_COPIE_ECRAN)(void);
 void ORIG(FN_PLANCHE_DECOUPE)(void);
 /* les trois routines de dessin des .SPR : on note le sprite, puis l'original dessine */
-void FN_SPR_DESSINE(void) { spr_blit(R(0), R(2), (int)R(3), (int)R(1)); ORIG(FN_SPR_DESSINE)(); }
-void FN_SPR_DESSINE_DERRIERE(void) { spr_blit(R(0), R(2), (int)R(3), (int)R(1)); ORIG(FN_SPR_DESSINE_DERRIERE)(); }
-void FN_SPR_DESSINE_PROFONDEUR(void) { spr_blit(R(0), R(2), (int)R(3), (int)R(1)); ORIG(FN_SPR_DESSINE_PROFONDEUR)(); }
+void FN_SPR_DESSINE(void) { spr_blit(R(0), R(2), (int)R(3), (int)R(1), 0); ORIG(FN_SPR_DESSINE)(); }
+void FN_SPR_DESSINE_DERRIERE(void) { spr_blit(R(0), R(2), (int)R(3), (int)R(1), 0); ORIG(FN_SPR_DESSINE_DERRIERE)(); }
+/* celle-ci sait dessiner en miroir (Bud et les objets tournés vers la gauche) : drapeau global ADR_MIROIR */
+void FN_SPR_DESSINE_PROFONDEUR(void) {
+    spr_blit(R(0), R(2), (int)R(3), (int)R(1), RD32(SB(S_DS) + ADR_MIROIR) != 0);
+    ORIG(FN_SPR_DESSINE_PROFONDEUR)();
+}
 /* découpe d'un rectangle de planche PCX (eax = source dans ADR_TAMPON_PLANCHE, edx = destination,
  * ebx = largeur, ecx = hauteur) en RLE ; renvoie la longueur : on note d'où vient ce sprite */
 void FN_PLANCHE_DECOUPE(void) {

@@ -339,7 +339,7 @@ static int hd_covers(const Ent *e, const SprDraw *s, float sc) {
             int bx;
             if (!row[x]) continue;
             n++;
-            bx = (int)(((float)(s->sx + x) + 0.5f) * sc) / OCC_B;
+            bx = (int)(((float)(s->sx + (s->flip ? s->w - 1 - x : x)) + 0.5f) * sc) / OCC_B;   /* miroir : colonne retournée */
             if (bx >= 0 && bx < e->ow && (e->occ[(size_t)by * stride + (bx >> 3)] >> (bx & 7) & 1)) hit++;
         }
     }
@@ -409,6 +409,7 @@ int hds_compose(const uint8_t *fb, const uint8_t *dac, uint8_t *alpha, const uin
         out[m].x = (float)s->x; out[m].y = (float)s->y; out[m].w = (float)s->w; out[m].h = (float)s->h;
         out[m].u0 = (float)s->sx / (float)s->img_w; out[m].v0 = (float)s->sy / (float)s->img_h;
         out[m].u1 = (float)(s->sx + s->w) / (float)s->img_w; out[m].v1 = (float)(s->sy + s->h) / (float)s->img_h;
+        if (s->flip) { float t = out[m].u0; out[m].u0 = out[m].u1; out[m].u1 = t; }   /* miroir : image HD retournée */
         out[m].mx = shx; out[m].my = shy;
         m++;
         shx += s->w;

@@ -204,9 +204,10 @@ static int make_layout(Region *r) {
     return 1;
 }
 
-/* RLE : octet non nul = pixel, 00 n = n pixels transparents (même lecture que FN_SPR_DESSINE) */
-static void decode(uint32_t src, int w, int h, uint8_t *out) {
-    int i = 0, total = w * h;
+/* RLE : octet non nul = pixel, 00 n = n pixels transparents (même lecture que FN_SPR_DESSINE) ;
+ * flip : chaque ligne retournée, comme FN_SPR_DESSINE_PROFONDEUR en miroir */
+static void decode(uint32_t src, int w, int h, uint8_t *out, int flip) {
+    int i = 0, total = w * h, y, x;
     while (i < total) {
         uint8_t b = RD8(src++);
         if (b) out[i++] = b;
@@ -217,9 +218,16 @@ static void decode(uint32_t src, int w, int h, uint8_t *out) {
             i += n;
         }
     }
+    if (flip)
+        for (y = 0; y < h; y++)
+            for (x = 0; x < w / 2; x++) {
+                uint8_t t = out[y * w + x];
+                out[y * w + x] = out[y * w + w - 1 - x];
+                out[y * w + w - 1 - x] = t;
+            }
 }
 
-void spr_blit(uint32_t dest, uint32_t src, int w, int h) {
+void spr_blit(uint32_t dest, uint32_t src, int w, int h, int flip) {
     uint32_t lin = (SB(S_DS) + src) & MEM_MASK;
     Pending *p;
     int i;
@@ -258,9 +266,10 @@ void spr_blit(uint32_t dest, uint32_t src, int w, int h) {
         p->d.ref_pal = spr_palette(r->name);
     }
     p->d.w = w; p->d.h = h;
+    p->d.flip = flip;
     p->d.pix = pool[0] + pool_used;
     pool_used += w * h;
-    decode(lin, w, h, (uint8_t *)p->d.pix);
+    decode(lin, w, h, (uint8_t *)p->d.pix, flip);
     p->dest = dest;
     ncur++;
 }

@@ -29,13 +29,15 @@ typedef struct {
     int sx, sy;                  /* coin du sprite dans l'image HD, en pixels d'origine */
     int img_w, img_h;            /* taille de l'image HD en pixels d'origine (échelle = largeur PNG / img_w) */
     const uint8_t *ref_pal;      /* palette 8 bits de l'image HD exportée (fondus), ou NULL */
+    int flip;                    /* dessiné en miroir (ADR_MIROIR) : pix est déjà retourné comme à l'écran,
+                                  * la colonne x de l'écran est la colonne w - 1 - x de l'image HD */
 } SprDraw;
 
 void spr_reset(void);
 /* dos.c : lecture de len octets du fichier rel (décalage fileoff) à l'adresse linéaire addr ; host = chemin réel */
 void spr_file_read(const char *rel, const char *host, long fileoff, uint32_t addr, uint32_t len);
 /* overrides.c */
-void spr_blit(uint32_t dest, uint32_t src, int w, int h);
+void spr_blit(uint32_t dest, uint32_t src, int w, int h, int flip);   /* flip : miroir gauche-droite */
 void spr_encode(uint32_t src, uint32_t dest, int w, int h, uint32_t len);
 void spr_present(uint32_t src);
 /* hôte : sprites de la dernière image copiée à l'écran ; serial change à chaque image */

@@ -51,7 +51,8 @@ INTRO.EXE stays local (`build/`). Mods replace files at runtime, never touching 
 - [x] **HD sprites**: characters and objects (`.SPR`, `BUD_*`, `SCROBJ*`, `PANOBJS*`), colors
       following the game palette, separate switch in F12
 - [ ] HD sprites, remaining flaws (still "experimental"): boxes around some animations, a line
-      across Bud, staircase edges, inventory icons never in HD
+      across Bud, staircase edges, inventory icons never in HD.
+      Fixed on the `sprites-hd` branch: Bud facing left (mirrored drawing)
 - [x] **Original ↔ HD toggle in game with F10**, with a crossfade (same as "HD pack" in
       F12, saved in `hd_pack`). The game only uses F10 in debug mode: the host intercepts it and
       does not pass it on

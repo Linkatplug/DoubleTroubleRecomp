@@ -147,7 +147,9 @@ recognises at drawing time:
 1. Each sprite drawn by the game is recorded with its sheet and its original rectangle.
 2. On each frame, the engine looks, pixel by pixel, for the last sprite still visible: whatever was
    drawn on top afterwards (foreground, another sprite, text) stays the game's.
-3. The HD sprite is drawn over the HD background in place of the original sprite. Its colours follow
+3. The HD sprite is drawn over the HD background in place of the original sprite. A sprite the game
+   draws mirrored (Bud facing left: the game only has right-facing frames and flips them when drawing)
+   is flipped the same way in HD. Its colours follow
    the game's palette at that moment: the object sheets serve every room of a part, each with its own
    palette, and fades change the palette. The difference between the export palette and the game
    palette is corrected per original index, and smoothed over the HD image.

@@ -104,7 +104,7 @@ Les sprites (personnages, objets, curseur) sont dessinés par le jeu à partir d
 
 1. Chaque sprite dessiné par le jeu est noté avec sa planche et son rectangle d'origine.
 2. À chaque image, le moteur cherche, pixel par pixel, le dernier sprite encore visible : ce qui a été dessiné par-dessus ensuite (premier plan, autre sprite, texte) reste au jeu.
-3. Le sprite HD est dessiné sur le décor HD à la place du sprite d'origine. Ses couleurs suivent la palette du jeu à cet instant : les planches d'objets servent à toutes les pièces d'une partie, chacune avec sa palette, et les fondus changent la palette. L'écart entre la palette de l'export et celle du jeu est corrigé par indice d'origine, et lissé sur l'image HD.
+3. Le sprite HD est dessiné sur le décor HD à la place du sprite d'origine. Un sprite que le jeu dessine en miroir (Bud tourné vers la gauche : le jeu n'a que les images vers la droite, et les retourne au dessin) est retourné de même en HD. Ses couleurs suivent la palette du jeu à cet instant : les planches d'objets servent à toutes les pièces d'une partie, chacune avec sa palette, et les fondus changent la palette. L'écart entre la palette de l'export et celle du jeu est corrigé par indice d'origine, et lissé sur l'image HD.
 4. Un objet dessiné avec son propre fond (rectangle opaque) rend au décor HD la partie de ce fond qui a la couleur du décor d'origine.
 5. Les images HD sont lues et compressées (DXT5) par un fil de chargement : un sprite qui apparaît est dessiné en basse résolution le temps du chargement (quelques dizaines de millisecondes), sans à-coup. Les planches les moins récemment vues sont libérées au-delà de 48 Mo de textures.
 

@@ -135,7 +135,8 @@ static const char *FS_HD = FS_HEAD
     "    o_color = vec4(c.rgb * u_color.rgb, 1.0);\n"
     "}\n";
 
-/* Sprite HD : u_uv = rectangle dans l'image HD. Atlas (un texel par pixel d'origine, rectangle u_mrect) :
+/* Sprite HD : u_uv = rectangle dans l'image HD (u0 > u1 : sprite dessiné en miroir ; l'atlas, lui, est déjà
+ * dans le sens de l'écran). Atlas (un texel par pixel d'origine, rectangle u_mrect) :
  * a = masque, 0 là où le jeu a dessiné autre chose par-dessus (premier plan, autre sprite, texte) ;
  * rgb = correction de couleur (palette du jeu à cet instant - palette de l'export) codée (c + 1) / 2,
  * interpolée entre pixels d'origine comme l'image HD l'est : la couleur suit la palette de la pièce et
@@ -146,7 +147,8 @@ static const char *FS_SPR = FS_HEAD
     "uniform vec4 u_mrect;\n"
     "void main() {\n"
     "    vec2 h = 0.5 / vec2(textureSize(u_src, 0));\n"   /* pas de texel voisin de la planche au bord */
-    "    vec4 c = texture(u_src, clamp(mix(u_uv.xy, u_uv.zw, v_uv), u_uv.xy + h, u_uv.zw - h));\n"
+    "    vec2 lo = min(u_uv.xy, u_uv.zw) + h, hi = max(u_uv.xy, u_uv.zw) - h;\n"   /* u0 > u1 : miroir */
+    "    vec4 c = texture(u_src, clamp(mix(u_uv.xy, u_uv.zw, v_uv), lo, hi));\n"
     "    vec2 p = v_uv * u_mrect.zw;\n"
     "    vec2 q = (u_mrect.xy + clamp(p, vec2(0.5), u_mrect.zw - 0.5)) / vec2(textureSize(u_mask, 0));\n"
     "    vec4 k = texture(u_mask, q);\n"

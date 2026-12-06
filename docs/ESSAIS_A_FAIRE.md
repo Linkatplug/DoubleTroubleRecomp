@@ -139,6 +139,16 @@ launcher lancé avec un `APPDATA` temporaire.
 - [ ] Launcher Linux compilé par la CI avec ces changements (x86_64, aarch64).
 - [ ] Un vrai modèle ×2 ajouté à Upscayl (reconnu par son nom, `-z 2`).
 
+## Sprites HD : défauts d'affichage (branche `sprites-hd`)
+
+Pack d'essai : `mods\hd_upscayl_high-fidelity-4x\` (ou un pack fait à la main), **Personnages et objets HD** coché
+dans F12.
+
+- [~] Bud tourné vers la gauche (marche, arrêt, quand il parle) : en HD, sans Bud basse résolution ni fantôme HD
+      tourné à droite. Simulation (2026-12-06, partie 01, chambre, Bud envoyé à gauche) : les pixels HD retournés
+      retrouvent 98 à 100 % de ce que le jeu dessine, contre 8 à 14 % avant. **À voir en jeu** : chambre, cliquer
+      sur le plancher à gauche de Bud, puis à droite ; il doit rester net dans les deux sens, et à l'arrêt.
+
 ## Linux PC x86_64 (AppImage `x86_64`, archive `Linux-x64`)
 
 - [~] AppImage et archive de la CI : traduction, compilation, puis jeu (OpenGL 4.5). Fait **dans WSL**
