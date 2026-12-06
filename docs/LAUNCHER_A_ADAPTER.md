@@ -61,6 +61,11 @@ Le jeu, de son côté, a reçu des nouveautés que le launcher doit connaître :
 
 ## 3. Linux (et Steam Deck en mode bureau)
 
+**Fait** (2026-12-06, commits `f20f390`, `2fca7af`, `8b4064f` ; suivi : [SUIVI_LAUNCHER.md](SUIVI_LAUNCHER.md)).
+Tout ce qui dépend du système est dans `launcher/src/plat.rs`. Restent : musique (muette sous Linux, choix de
+l'utilisateur), lecture de l'ISO sans la monter (RecompLauncher, section 8), manette dans le launcher.
+Le tableau ci-dessous est celui d'avant les changements.
+
 Aujourd'hui, le launcher **ne compile pas** hors de Windows :
 - `use std::os::windows::process::CommandExt` en `main.rs:26` et `updates.rs:7` ;
 - `creation_flags` en `main.rs:248`.

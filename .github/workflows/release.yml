@@ -165,11 +165,27 @@ jobs:
           tar -xJf dl/zig.tar.xz -C dl
           chmod +x dl/appimagetool
 
+      # launcher lié par zig avec la glibc 2.28 (tools/zig_linker.sh) : il tourne sur Debian 10+, Raspberry Pi OS,
+      # SteamOS, et pas seulement sur une distribution aussi récente que la machine de GitHub
+      - name: Compiler le launcher (glibc 2.28, lié par zig)
+        working-directory: launcher
+        run: |
+          export DTR_ZIG="$GITHUB_WORKSPACE/dl/zig-$ARCH-linux-$ZIG_VERSION/zig"
+          export CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER="$GITHUB_WORKSPACE/tools/zig_linker.sh"
+          export CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER="$GITHUB_WORKSPACE/tools/zig_linker.sh"
+          cargo build --release --locked
+          l="$PWD/target/release/DoubleTroubleLauncher"
+          file "$l"
+          v=$(objdump -T "$l" | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -1)
+          echo "glibc demandée au plus : $v"
+          [ "$(printf '%s\n' "$v" GLIBC_2.28 | sort -V | tail -1)" = GLIBC_2.28 ] || { echo "le launcher demande $v (> 2.28)"; exit 1; }
+          echo "LAUNCHER=$l" >> "$GITHUB_ENV"
+
       - name: Archive Linux et AppImage
         run: |
           z="dl/zig-$ARCH-linux-$ZIG_VERSION"
-          sh tools/paquet_release.sh linux dist "$NAME-${{ matrix.archive }}" "$z" dl/sdl "$RECOMP"
-          sh tools/paquet_appimage.sh dist "$NAME-$ARCH" "$z" dl/sdl "$RECOMP" dl/appimagetool "dl/runtime-$ARCH"
+          sh tools/paquet_release.sh linux dist "$NAME-${{ matrix.archive }}" "$z" dl/sdl "$RECOMP" "$LAUNCHER"
+          sh tools/paquet_appimage.sh dist "$NAME-$ARCH" "$z" dl/sdl "$RECOMP" dl/appimagetool "dl/runtime-$ARCH" "$LAUNCHER"
 
       - uses: actions/upload-artifact@v4
         with:

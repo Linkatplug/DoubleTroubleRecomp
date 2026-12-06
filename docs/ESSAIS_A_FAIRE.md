@@ -64,6 +64,19 @@ launcher lancé avec un `APPDATA` temporaire.
 - [ ] Un autre PC Windows, sans aucun outil de développement (ni MSVC).
 - [ ] Version polonaise (PL) et espagnole (ES) par le launcher.
 
+## Launcher Linux (AppImage et archive, depuis `8b4064f`)
+
+- [~] Launcher compilé et lancé **dans WSL** (Ubuntu 24.04, WSLg) : depuis un dossier comme l'archive, et par
+      l'AppImage (AppDir) qui l'ouvre ; compilation du jeu, lancement, version affichée, sauvegardes dans
+      `~/.local/share/DoubleTroubleRecomp` (2026-12-06). Lié par zig : glibc 2.28 au plus.
+- [ ] Launcher Linux **de la CI** (x86_64 et aarch64).
+- [ ] Un vrai bureau : fenêtre du launcher, choix du dossier par zenity (GNOME) ou kdialog (KDE).
+- [ ] Image `.iso` montée par le launcher (`udisksctl`).
+- [ ] Bouton Installer (SDL2 ou libGL manquants) avec `pkexec`.
+- [ ] Corbeille (`gio trash`) pour une partie ou un rapport supprimés.
+- [ ] Steam Deck en mode Bureau : le launcher s'ouvre, défauts plein écran et « lissé » affichés.
+- [ ] Raspberry Pi / ClockworkPi : launcher aarch64 (OpenGL ES pour sa fenêtre).
+
 ## Linux PC x86_64 (AppImage `x86_64`, archive `Linux-x64`)
 
 - [~] AppImage et archive de la CI : traduction, compilation, puis jeu (OpenGL 4.5). Fait **dans WSL**
