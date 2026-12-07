@@ -497,10 +497,7 @@ background has a hole there, which the game fills with the object's own backgrou
 cannot guess the missing background. For a hand-edited pack, the `png_alpha=1` key of `mod.ini` lets
 your PNGs' transparency decide ([MODS.en.md](MODS.en.md), "Cutting objects out by hand"): erase the
 object's background in the sheet, and fill the hole in the HD background image. The outlines of some
-objects are slightly less fine than the backgrounds', because the object sheet has its own palette. HD
-sprite edges follow the original sprite's shape, softened (not the PNG's alpha, often staircase-shaped
-after upscaling): they stay at the precision of the original pixels; for a finer hand-drawn edge,
-`png_alpha=1`.
+objects are slightly less fine than the backgrounds', because the object sheet has its own palette.
 
 ---
 

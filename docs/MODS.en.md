@@ -156,17 +156,10 @@ recognises at drawing time:
    palette is corrected per original index, and smoothed over the HD image.
 4. An object drawn with its own background (opaque rectangle) gives back to the HD background the part
    of that background that has the colour of the original background.
-5. An HD sprite's transparency comes from the **original sprite's shape**, smoothed, rather than from the
-   PNG's alpha: opaque inside, transparent outside, edge softened over half an original pixel. Upscaling
-   tools make the cut edges of sprite pieces half transparent (a line across Bud, where head and body
-   meet), leave a faint haze in empty areas, and keep the pixel steps of the transparency (staircase
-   edges: 60 to 76 % of edges aligned on 4-pixel blocks, Upscayl included). At the border of a piece's
-   rectangle, the HD image is read half an original pixel further inside: the upscaler often darkens the
-   last row there. `png_alpha=1` (below) keeps the PNG's alpha as is.
-6. Inventory icons are drawn into the action bar only when the inventory changes, then copied every
+5. Inventory icons are drawn into the action bar only when the inventory changes, then copied every
    frame: the engine keeps each recorded icon as long as at least 90 % of its pixels are still on screen
    (scrolling inventory, emptied slot, bar opening: it goes back to low resolution by itself).
-7. HD images are read and compressed (DXT5) by a loading thread: a sprite that appears is drawn in low
+6. HD images are read and compressed (DXT5) by a loading thread: a sprite that appears is drawn in low
    resolution while it loads (a few tens of milliseconds), without stutter. The sheets of one character
    (`BUD_1` to `BUD_6`, `BUDL00_n`, `PEG_n`, `MAC_n`) are loaded together as soon as one appears: Bud
    starting to walk or turning around is in HD at once. The least recently seen sheets are freed beyond
@@ -194,9 +187,8 @@ png_alpha=1
 ```
 
 For **this mod's** HD images (`SHEETS` and `SPRITES` sheets), the PNG's transparency then rules: the
-engine no longer gives the background back to the HD background by colour, no longer checks that the
-HD image covers 60 % of the sprite, and no longer recomputes its transparency from the original shape
-(point 5): take care of your edges. Where your PNG is transparent, the HD background shows. So:
+engine no longer gives the background back to the HD background by colour and no longer checks that the
+HD image covers 60 % of the sprite: take care of your edges. Where your PNG is transparent, the HD background shows. So:
 
 1. erase the object's background in the HD sheet (every frame of its animation: the lamp has 4, the
    pendulum 4);

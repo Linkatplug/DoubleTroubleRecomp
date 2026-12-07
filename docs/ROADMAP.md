@@ -52,13 +52,13 @@ jamais modifier les originaux.
 - [x] **Sprites HD** : personnages et objets (`.SPR`, `BUD_*`, `SCROBJ*`, `PANOBJS*`), couleurs
       suivant la palette du jeu, réglage séparé dans F12
 - [ ] Sprites HD, défauts restants (encore « expérimental ») : rectangles autour de certaines
-      animations, trait en travers de Bud, bords en escalier, icônes d'inventaire jamais en HD.
+      animations, trait en travers de Bud, tiroir de la chambre, icônes d'inventaire jamais en HD.
       Corrigé sur la branche `sprites-hd` : Bud tourné vers la gauche (dessin en miroir) ; rectangles :
       option `png_alpha=1` des mods retouchés à la main (trous du décor d'origine sous la lampe et le
-      balancier : impossibles à corriger automatiquement) ; trait en travers de Bud et bords en escalier :
-      transparence tirée de la forme d'origine lissée ; icônes d'inventaire : routine de dessin de la barre
+      balancier : impossibles à corriger automatiquement ; une piste à chercher côté moteur) ; icônes d'inventaire : routine de dessin de la barre
       interceptée (`FN_BARRE_ICONE`, elles étaient déjà exportées dans `SHEETS\PANOBJS1.png` à `3`) ;
-      planches de Bud préchargées ensemble (plus de pose en basse résolution le temps du chargement)
+      planches de Bud préchargées ensemble (plus de pose en basse résolution le temps du chargement).
+      Essayé puis retiré : contour tiré de la forme d'origine lissée (moins bon que le contour du PNG HD)
 - [x] **Basculement original ↔ HD en jeu avec F10**, avec un fondu (même effet que « Pack HD »
       dans F12, enregistré dans `hd_pack`). Le jeu n'utilise F10 qu'en mode débogage : l'hôte
       l'intercepte et ne la transmet pas

@@ -154,11 +154,11 @@ Pack d'essai : un pack qui a `hd\SHEETS` (Bud, objets, icônes), par exemple `mo
       balancier effacé -> on voit les trous noirs du décor HD, comme prévu. **À faire par l'utilisateur** : un vrai
       pack retouché (fond effacé + trous bouchés dans `LOC01.png`), chambre : plus de rectangle autour de la lampe
       ni sous l'horloge.
-- [~] Transparence d'après la forme d'origine (trait en travers de Bud, voile, bords en escalier). Captures avant/après
-      (2026-12-06, pack VolArt, chambre) : plus de couture claire et sombre entre la tête et le corps de Bud debout,
-      coin noir carré du curseur remplacé par un contour arrondi. **À voir en jeu** : chambre, Bud debout de face
-      (pas de trait sur la poitrine), Bud qui marche, le curseur (main jaune) et les objets : contours sans marches
-      de 4 pixels ni halo. Comparer avec un mod `png_alpha=1` (ancien comportement de l'alpha).
+- [x] Contour tiré de la forme d'origine lissée (trait en travers de Bud, « escalier ») : **essayé en jeu par
+      l'utilisateur (2026-12-07), moins bon, retiré**. Le moteur reprend le contour du PNG HD. Le défaut appelé
+      « escalier » était en fait le **tiroir de la chambre** : pas encore regardé.
+- [x] Bud tourné vers la gauche : **essayé en jeu par l'utilisateur (2026-12-07), bon dans les deux sens**. Icônes
+      d'inventaire et préchargement : « ok » selon l'utilisateur le même jour.
 - [~] Icônes d'inventaire (`PANOBJS1` à `3`) en HD. Elles étaient bien exportées (`SHEETS\PANOBJS1.png`…) mais la
       routine qui les dessine dans la barre n'était pas interceptée. Capture (2026-12-06, pack VolArt, chambre) :
       ordinateur, carte et carnet en HD. **À voir en jeu** : ramasser un objet, faire défiler l'inventaire (flèches),

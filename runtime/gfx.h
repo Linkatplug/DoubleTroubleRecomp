@@ -47,8 +47,6 @@ typedef struct {
     float x, y, w, h;                    /* rectangle à l'écran, en pixels d'origine 320×200 */
     float u0, v0, u1, v1;                /* même rectangle dans la texture (0..1) */
     int mx, my;                          /* coin du sprite dans l'atlas (w × h texels) */
-    int alpha_fix;                       /* 0 : alpha du PNG tel quel ; 1 : alpha d'après la forme d'origine lissée */
-    float inset_u, inset_v;              /* marge lue à l'intérieur du rectangle (alpha_fix), en unités de texture */
 } GfxSprite;
 int gfx_spr_tex_load(const uint32_t *argb, int w, int h);   /* poignée > 0, ou 0 (trop grande, plus de place) */
 /* même chose avec une image déjà compressée en DXT5 (dxt5_mips), si gfx_spr_dxt_supported() */
@@ -57,6 +55,5 @@ int gfx_spr_tex_load_dxt5(const uint8_t *data, int w, int h, int levels);
 void gfx_spr_tex_free(int tex);
 /* atlas : GFX_MASK_W texels de large (octets R, G, B, A), mask_rows lignes utiles ; par pixel d'origine,
  * A = 255 si le sprite HD peut s'y montrer, RGB = (correction de couleur + 255) / 2, la correction étant
- * couleur de la palette du jeu - couleur de l'export ; opac : même disposition, un octet par pixel d'origine,
- * 255 si le sprite d'origine y est opaque ; n = 0 : pas de sprite HD */
-void gfx_spr_frame(const GfxSprite *list, int n, const uint8_t *atlas, const uint8_t *opac, int mask_rows);
+ * couleur de la palette du jeu - couleur de l'export ; n = 0 : pas de sprite HD */
+void gfx_spr_frame(const GfxSprite *list, int n, const uint8_t *atlas, int mask_rows);

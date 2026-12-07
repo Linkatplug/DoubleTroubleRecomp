@@ -507,9 +507,7 @@ et le moteur ne peut pas deviner le décor qui manque. Pour un pack retouché à
 `png_alpha=1` de `mod.ini` laisse la transparence de vos PNG décider ([MODS.md](MODS.md), « Détourer
 les objets à la main ») : effacez le fond de l'objet dans la planche, et bouchez le trou dans l'image
 HD du décor. Les contours de certains objets sont un peu moins fins que ceux des décors, parce que la
-planche d'objets a sa propre palette. Le contour des sprites HD suit la forme du sprite d'origine, adoucie
-(pas l'alpha du PNG, souvent en escalier après agrandissement) : il reste donc à la précision des pixels
-d'origine ; pour un contour plus fin dessiné à la main, `png_alpha=1`.
+planche d'objets a sa propre palette.
 
 ---
 
