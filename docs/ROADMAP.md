@@ -170,8 +170,8 @@ Le joueur déposerait son ISO ou son dossier du CD, une étape de préparation t
 une fois, puis Jouer ; en plus : sauvegardes dans le cloud et avant chaque mise à jour, mode Big
 Picture à la manette, mises à jour en un clic. Notre launcher reste pour qui ne l'utilise pas.
 
-- [ ] Vérifier qu'une recomp DOS est acceptée dans leur catalogue (Discord ou issue « Request a
-      Recomp ») : il présente surtout des jeux console
+- [x] Vérifier qu'une recomp DOS est acceptée dans leur catalogue : oui, origine « PC » (545 jeux, dont des
+      recomps DOS) ; étude complète dans [RECOMPLAUNCHER.md](RECOMPLAUNCHER.md)
 - [x] **Compilation autonome** (prérequis de tout le reste) : traducteur en Rust (`dtr-recomp`) et zig
       livrés, l'étape de préparation tourne sans MSVC, Python ni capstone chez le joueur ; notre launcher
       Windows s'en sert
@@ -182,7 +182,8 @@ Picture à la manette, mises à jour en un clic. Notre launcher reste pour qui n
       peut rien monter
 - [ ] Releases sans installateur, construites par GitHub Actions sur le miroir GitHub (fait :
       `DoubleTroubleRecomp-vX.Y.Z.zip` pour Windows, `…-Linux-x64.tar.xz`, `…-Linux-arm64.tar.xz` et les
-      AppImage `x86_64` et `aarch64`, qui tournent décompressés) ; reste `recomplauncher.json` à la racine
+      AppImage `x86_64` et `aarch64`, qui tournent décompressés ; leurs noms conviennent à RecompLauncher) ;
+      reste `recomplauncher.json` à la racine
 - [ ] `recomplauncher.json` : entrée `game` (ISO ou dossier, contrôle `TUCKER.EXE`, empreintes `dumps`
       des versions connues pour le badge « copie vérifiée »), `prepare` (traduction et compilation),
       `start`, `saves: ["{data}/saves"]`, réglages du jeu (`config` / `settings`)

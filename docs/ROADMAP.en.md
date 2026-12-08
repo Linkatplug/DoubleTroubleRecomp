@@ -164,8 +164,8 @@ The player would drop their ISO or CD folder, a one-time prepare step would tran
 then Play; on top of that: cloud saves and backups before every update, Big Picture mode with a
 controller, one-click updates. Our own launcher stays for those who don't use it.
 
-- [ ] Check that a DOS recomp is accepted in their catalog (Discord or a "Request a Recomp" issue):
-      it mostly lists console games
+- [x] Check that a DOS recomp is accepted in their catalog: yes, under the "PC" origin (545 games,
+      DOS recomps among them); full study in [RECOMPLAUNCHER.md](RECOMPLAUNCHER.md) (French)
 - [x] **Self-contained build** (prerequisite for everything else): translator in Rust (`dtr-recomp`) and
       zig shipped, the prepare step runs without MSVC, Python or capstone on the player's machine; our
       launcher uses them
@@ -177,7 +177,8 @@ controller, one-click updates. Our own launcher stays for those who don't use it
       mount anything
 - [ ] Releases without an installer, built by GitHub Actions on the GitHub mirror (done:
       `DoubleTroubleRecomp-vX.Y.Z.zip` for Windows, `…-Linux-x64.tar.xz`, `…-Linux-arm64.tar.xz` and the
-      `x86_64` and `aarch64` AppImages, which run unpacked); `recomplauncher.json` at the top still to do
+      `x86_64` and `aarch64` AppImages, which run unpacked; their names suit RecompLauncher);
+      `recomplauncher.json` at the top still to do
 - [ ] `recomplauncher.json`: `game` input (ISO or folder, `TUCKER.EXE` check, `dumps` hashes of known
       versions for the "verified copy" badge), `prepare` (translate and compile), `start`,
       `saves: ["{data}/saves"]`, game settings (`config` / `settings`)
