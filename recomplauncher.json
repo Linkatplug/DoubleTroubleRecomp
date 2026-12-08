@@ -35,7 +35,7 @@
     "{data}/settings.ini"
   ],
   "config": [
-    { "id": "main", "format": "ini", "file": [{ "path": "{data}/settings.ini" }] }
+    { "id": "main", "format": "ini", "file": [{ "path": "{data}/settings.ini" }], "new": { "display/fullscreen": "1" } }
   ],
   "groups": [
     { "id": "Advanced", "advanced": true }
@@ -43,12 +43,12 @@
   "settings": [
     {
       "id": "fullscreen", "label": "Full Screen", "group": "Display",
-      "help": "At the desktop's resolution. F11 or Alt+Enter switches in the game.",
+      "help": "At the desktop's resolution. F11, Alt+Enter or D-pad up switches in the game. Always on in Big Picture mode.",
       "choices": [
         { "label": "Off", "set": { "display/fullscreen": "0" } },
         { "label": "On", "set": { "display/fullscreen": "1" } }
       ],
-      "defaults": { "display/fullscreen": "0" }
+      "defaults": { "display/fullscreen": "1" }
     },
     {
       "id": "window_scale", "label": "Window Size", "group": "Display",
@@ -96,7 +96,7 @@
     },
     {
       "id": "hd_pack", "label": "HD Pack", "group": "Display",
-      "help": "Uses the HD pictures of a pack in the mods folder, if you have one. F10 switches in the game. To make a pack, open DoubleTroubleLauncher in the game's folder, or see the wiki.",
+      "help": "Uses the HD pictures of a pack in the mods folder, if you have one. F10 or D-pad right switches in the game. To make a pack, open DoubleTroubleLauncher in the game's folder, or see the wiki.",
       "choices": [
         { "label": "Off", "set": { "display/hd_pack": "0" } },
         { "label": "On", "set": { "display/hd_pack": "1" } }
@@ -125,7 +125,7 @@
     },
     {
       "id": "subtitles", "label": "Subtitles", "group": "Game",
-      "help": "English, German, Spanish and Polish versions (the French one always shows them). Auto: when there are no voices. F2 switches in the game.",
+      "help": "English, German, Spanish and Polish versions (the French one always shows them). Auto: when there are no voices. F2 or D-pad down switches in the game.",
       "choices": [
         { "label": "Auto", "set": { "game/subtitles": "auto" } },
         { "label": "On", "set": { "game/subtitles": "on" } },
@@ -154,7 +154,7 @@
     },
     {
       "id": "hotspots", "label": "Show Hotspots With Space", "group": "Game",
-      "help": "Hold Space to see exits, objects and characters you can click.",
+      "help": "Hold Space, or X or the left trigger on a controller, to see exits, objects and characters you can click.",
       "choices": [
         { "label": "Off", "set": { "display/hotspots": "0" } },
         { "label": "On", "set": { "display/hotspots": "1" } }
