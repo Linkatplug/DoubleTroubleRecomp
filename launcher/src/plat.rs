@@ -82,9 +82,46 @@ pub fn kill_tree(pid: u32) {
     let _ = Command::new("kill").args(["-TERM", "--", &format!("-{pid}")]).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).status();
 }
 
+/// modes sans fenêtre (--prepare, --play) : le launcher est une application fenêtrée sous Windows, sans console.
+/// Lancé depuis un terminal sans redirection, il reprend la console de son parent pour y écrire ; lancé par
+/// RecompLauncher, sa sortie est déjà redirigée et rien ne change.
+pub fn attach_console() {
+    #[cfg(windows)]
+    {
+        #[link(name = "kernel32")]
+        extern "system" {
+            fn GetStdHandle(n: u32) -> isize;
+            fn AttachConsole(pid: u32) -> i32;
+        }
+        const STD_OUTPUT_HANDLE: u32 = -11i32 as u32;
+        const ATTACH_PARENT_PROCESS: u32 = u32::MAX;
+        // SAFETY : appels Win32 sans pointeur ; un échec laisse simplement la sortie perdue, comme avant
+        unsafe {
+            let h = GetStdHandle(STD_OUTPUT_HANDLE);
+            if h == 0 || h == -1 {
+                AttachConsole(ATTACH_PARENT_PROCESS);
+            }
+        }
+    }
+}
+
+/// lancé par RecompLauncher (variable RECOMPLAUNCHER=1) : il installe les mises à jour lui-même
+pub fn under_recomplauncher() -> bool {
+    std::env::var_os("RECOMPLAUNCHER").is_some_and(|v| v == "1")
+}
+
+/// dossier de données donné par RecompLauncher (RECOMPLAUNCHER_DATA) : le seul où écrire sous lui
+pub fn recomp_data() -> Option<PathBuf> {
+    std::env::var_os("RECOMPLAUNCHER_DATA").filter(|v| !v.is_empty()).map(PathBuf::from)
+}
+
 /// dossier des réglages, partagé avec le jeu (runtime/menu.c, settings_default_path) :
-/// %APPDATA%\DoubleTroubleRecomp ; sous Linux $XDG_CONFIG_HOME/DoubleTroubleRecomp, sinon ~/.config/…
+/// %APPDATA%\DoubleTroubleRecomp ; sous Linux $XDG_CONFIG_HOME/DoubleTroubleRecomp, sinon ~/.config/… ;
+/// sous RecompLauncher, son dossier de données (launcher.ini, settings.ini, parties, rapports, musique)
 pub fn config_dir() -> Option<PathBuf> {
+    if let Some(d) = recomp_data() {
+        return Some(d);
+    }
     #[cfg(windows)]
     let base = std::env::var_os("APPDATA").map(PathBuf::from);
     #[cfg(not(windows))]

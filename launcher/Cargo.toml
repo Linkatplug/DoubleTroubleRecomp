@@ -13,6 +13,8 @@ path = "src/main.rs"
 
 [dependencies]
 png = "0.18"
+# zip du CD (versions EN, ES, DE) pour RecompLauncher : déjà tiré par png, rien de nouveau à télécharger
+flate2 = "1.1"
 eframe = { version = "0.38", default-features = false, features = ["glow", "default_fonts", "clipboard", "links"] }
 
 [profile.release]

@@ -11,12 +11,14 @@
 #![windows_subsystem = "windows"]
 
 mod art;
+mod copie;
 mod mods;
 mod i18n;
 mod music;
 mod parties;
 mod plat;
 mod preview;
+mod recomp;
 mod reports;
 mod saves;
 mod settings;
@@ -1861,7 +1863,7 @@ impl App {
 
     /// sauvegardes de la version du jeu choisi : saves (FR) ou saves_xx
     fn saves_dir(&self) -> Option<PathBuf> {
-        self.root.as_ref().map(|r| version::saves_dir(r, self.game_lang()))
+        self.root.as_ref().map(|r| version::saves_dir(&plat::recomp_data().unwrap_or_else(|| r.clone()), self.game_lang()))
     }
 
     fn reload_saves(&mut self) {
@@ -2788,7 +2790,7 @@ impl App {
         let (Some(root), Some(dir)) = (self.root.clone(), self.checks.game_dir.clone()) else { return };
         let hd = self.install_dir(&dir);
         let hd_root = hd.parent().map(Path::to_path_buf).unwrap_or_else(|| hd.clone());
-        let saves = version::saves_dir(&root, self.game_lang());
+        let saves = version::saves_dir(&plat::recomp_data().unwrap_or_else(|| root.clone()), self.game_lang());
         let _ = std::fs::create_dir_all(&saves);
         let mut cmd = hidden(&self.checks.build_dir.join(plat::exe("tucker")).to_string_lossy());
         cmd.current_dir(&root)
@@ -3551,6 +3553,11 @@ impl App {
                 if !u.version.is_empty() {
                     ui.label(RichText::new(format!("Version {}", u.version)).weak().small());
                 }
+                // RecompLauncher installe lui-même chaque nouvelle version : ne rien proposer d'autre
+                if plat::under_recomplauncher() {
+                    ui.label(RichText::new(tr("Installé par RecompLauncher, qui le tient à jour.", "Installed by RecompLauncher, which keeps it up to date.")).weak());
+                    return;
+                }
                 ui.label(RichText::new(tr(
                     "Projet installé sans Git (archive ZIP) : pas de mise à jour automatique. Téléchargez la nouvelle version, ou installez le projet avec git clone (guide, section 3).",
                     "Project installed without Git (ZIP archive): no automatic update. Download the new version, or install the project with git clone (guide, section 3).",
@@ -3969,6 +3976,10 @@ fn window_icon() -> egui::IconData {
 }
 
 fn main() -> eframe::Result {
+    // RecompLauncher : --prepare et --play travaillent sans fenêtre (recomp.rs)
+    if let Some(recomp::Suite::Quitter(code)) = recomp::depuis_arguments() {
+        std::process::exit(code);
+    }
     let cfg = Config::load();
     let size = if cfg.win_w >= 760 && cfg.win_h >= 600 {
         [cfg.win_w.min(7680) as f32, cfg.win_h.min(4320) as f32]
