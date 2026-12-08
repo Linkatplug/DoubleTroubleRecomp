@@ -823,7 +823,7 @@ static void menu_modal(void) {
 /* Le jeu est en pause pendant la roulette. Le verbe choisi est donné au jeu par son propre chemin : verbe
  * précédent écrit dans ADR_VERBE, puis un clic droit simulé, que le jeu traite comme celui de la souris
  * (verbe suivant, figé, phrase en cours abandonnée). S'il refuse le clic (réplique en cours…), l'ancien verbe
- * est remis. Noms des verbes : lignes 2 à 10 de INFOBAR.TXT, celui du jeu ou d'un mod. */
+ * est remis. Noms des verbes : lignes 2 à 10 de INFOBAR.TXT (INFOBRGR.TXT en allemand), celui du jeu ou d'un mod. */
 #define VERBS 9
 static char verb_name[VERBS][48];
 static int verbs_read = -1;                 /* -1 : INFOBAR.TXT pas encore lu ; 0 : illisible */
@@ -848,7 +848,12 @@ static int verbs_load(void) {
     char path[600], line[128];
     FILE *f;
     int n = -1;                                           /* la première ligne du fichier est vide */
-    if (!dos_map_path("INFOBAR.TXT", path, sizeof path, 0) || !(f = fopen(path, "rb"))) return 0;
+    /* INFOBRGR.TXT : nom du fichier sur le CD allemand (mêmes lignes) */
+    if ((!dos_map_path("INFOBAR.TXT", path, sizeof path, 0) && !dos_map_path("INFOBRGR.TXT", path, sizeof path, 0)) ||
+        !(f = fopen(path, "rb"))) {
+        fprintf(stderr, "[manette] INFOBAR.TXT introuvable : pas de roulette des verbes\n");
+        return 0;
+    }
     while (n < VERBS && fgets(line, sizeof line, f)) {
         if (n >= 0) {
             char *o = verb_name[n], *end = o + sizeof verb_name[n] - 3;
