@@ -21,11 +21,11 @@ modyfikowania i rozpowszechniania oryginalnych plików. **Windows, Linux, Steam 
 Wszystko jest na stronie [opublikowanych wersji](https://github.com/Linkatplug/DoubleTroubleRecomp/releases).
 **Nic do instalowania**: kompilator (zig), tłumacz i SDL2 są dołączone, launcher też.
 
-| Komputer | Release **v0.3.0** |
+| Komputer | Release **v0.3.1** |
 |---|---|
-| **Windows 64-bit** | `DoubleTroubleRecomp-v0.3.0.zip`: rozpakuj i otwórz `DoubleTroubleLauncher.exe` |
-| **Linux PC, Steam Deck** | `DoubleTroubleRecomp-v0.3.0-x86_64.AppImage` (albo `…-Linux-x64.tar.xz`, jako folder): otwiera launcher |
-| **Linux ARM 64-bit** (Raspberry Pi, ClockworkPi) | `DoubleTroubleRecomp-v0.3.0-aarch64.AppImage` (albo `…-Linux-arm64.tar.xz`) |
+| **Windows 64-bit** | `DoubleTroubleRecomp-v0.3.1.zip`: rozpakuj i otwórz `DoubleTroubleLauncher.exe` |
+| **Linux PC, Steam Deck** | `DoubleTroubleRecomp-v0.3.1-x86_64.AppImage` (albo `…-Linux-x64.tar.xz`, jako folder): otwiera launcher |
+| **Linux ARM 64-bit** (Raspberry Pi, ClockworkPi) | `DoubleTroubleRecomp-v0.3.1-aarch64.AppImage` (albo `…-Linux-arm64.tar.xz`) |
 
 Gra jest **tłumaczona i kompilowana na twoim komputerze, z twojej kopii**, w około minutę, tylko za pierwszym
 razem. „Wersje wstępne” (`…-test…`) służą do wypróbowania nowości. Stara `v0.1.0` wymagała instalacji Pythona,

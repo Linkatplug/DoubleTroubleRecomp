@@ -21,11 +21,11 @@ mods, sin modificar ni redistribuir nunca los archivos originales. **Windows, Li
 Todo está en la página de [versiones publicadas](https://github.com/Linkatplug/DoubleTroubleRecomp/releases).
 **Nada que instalar**: el compilador (zig), el traductor y SDL2 vienen incluidos, y el launcher también.
 
-| Máquina | Release **v0.3.0** |
+| Máquina | Release **v0.3.1** |
 |---|---|
-| **Windows 64 bits** | `DoubleTroubleRecomp-v0.3.0.zip`: descomprimir y abrir `DoubleTroubleLauncher.exe` |
-| **Linux PC, Steam Deck** | `DoubleTroubleRecomp-v0.3.0-x86_64.AppImage` (o `…-Linux-x64.tar.xz`, en carpeta): abre el launcher |
-| **Linux ARM 64 bits** (Raspberry Pi, ClockworkPi) | `DoubleTroubleRecomp-v0.3.0-aarch64.AppImage` (o `…-Linux-arm64.tar.xz`) |
+| **Windows 64 bits** | `DoubleTroubleRecomp-v0.3.1.zip`: descomprimir y abrir `DoubleTroubleLauncher.exe` |
+| **Linux PC, Steam Deck** | `DoubleTroubleRecomp-v0.3.1-x86_64.AppImage` (o `…-Linux-x64.tar.xz`, en carpeta): abre el launcher |
+| **Linux ARM 64 bits** (Raspberry Pi, ClockworkPi) | `DoubleTroubleRecomp-v0.3.1-aarch64.AppImage` (o `…-Linux-arm64.tar.xz`) |
 
 El juego se **traduce y compila en tu máquina, a partir de tu copia**, en alrededor de un minuto, solo la
 primera vez. Las «versiones preliminares» (`…-test…`) sirven para probar las novedades. La antigua `v0.1.0`

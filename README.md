@@ -21,11 +21,11 @@ Linux** (Raspberry Pi, ClockworkPi).
 Everything is on the [releases page](https://github.com/Linkatplug/DoubleTroubleRecomp/releases).
 **Nothing to install**: the compiler (zig), the translator and SDL2 are included, and so is the launcher.
 
-| Machine | Release **v0.3.0** |
+| Machine | Release **v0.3.1** |
 |---|---|
-| **64-bit Windows** | `DoubleTroubleRecomp-v0.3.0.zip`: extract, then open `DoubleTroubleLauncher.exe` |
-| **Linux PC, Steam Deck** | `DoubleTroubleRecomp-v0.3.0-x86_64.AppImage` (or `…-Linux-x64.tar.xz`, as a folder): it opens the launcher |
-| **64-bit ARM Linux** (Raspberry Pi, ClockworkPi) | `DoubleTroubleRecomp-v0.3.0-aarch64.AppImage` (or `…-Linux-arm64.tar.xz`) |
+| **64-bit Windows** | `DoubleTroubleRecomp-v0.3.1.zip`: extract, then open `DoubleTroubleLauncher.exe` |
+| **Linux PC, Steam Deck** | `DoubleTroubleRecomp-v0.3.1-x86_64.AppImage` (or `…-Linux-x64.tar.xz`, as a folder): it opens the launcher |
+| **64-bit ARM Linux** (Raspberry Pi, ClockworkPi) | `DoubleTroubleRecomp-v0.3.1-aarch64.AppImage` (or `…-Linux-arm64.tar.xz`) |
 
 The game is **translated and built on your machine, from your copy**, in about a minute, the first time
 only. "Pre-releases" (`…-test…`) are for trying new features before they come out. The old `v0.1.0` required

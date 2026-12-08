@@ -5,7 +5,7 @@ machine, on big screens, with HD backgrounds and mods. **You need your own copy 
 the game is in these files. The game is translated and built on your machine, from your copy, in about a
 minute, the first time only.
 
-**New in TAG_DE_LA_VERSION: the game installs and plays from [RecompLauncher](https://recomplauncher.com).**
+**TAG_DE_LA_VERSION fixes the controller's verb wheel in the German version.** Since v0.3.0, **the game installs and plays from [RecompLauncher](https://recomplauncher.com).**
 Give it your CD (`.iso` image, `.zip` or folder): it sets up and builds the game, then **Play** starts it
 directly, full screen. Our own launcher is still there, unchanged.
 
@@ -35,7 +35,11 @@ sold; it can be found on abandonware sites. With our launcher, give the CD's `TU
 
 Full guide: [docs/GUIDE.en.md](https://github.com/Linkatplug/DoubleTroubleRecomp/blob/main/docs/GUIDE.en.md).
 
-### What's new since v0.2.0
+### What's new in TAG_DE_LA_VERSION
+
+- Controller: the **verb wheel** (hold Y) now opens in the **German** version too (its CD names the verb file `INFOBRGR.TXT`).
+
+### What's new in v0.3.0 (since v0.2.0)
 
 *RecompLauncher*
 - `recomplauncher.json` in every file of the release: one-click setup, the game's settings on its page
@@ -80,7 +84,7 @@ machine actuelle, en grand écran, avec décors HD et mods. **Il faut votre prop
 n'est dans ces fichiers. Le jeu est traduit et compilé chez vous, à partir de votre copie, en une minute
 environ, la première fois seulement.
 
-**Nouveau dans TAG_DE_LA_VERSION : le jeu s'installe et se lance depuis [RecompLauncher](https://recomplauncher.com).**
+**TAG_DE_LA_VERSION corrige la roulette des verbes à la manette dans la version allemande.** Depuis la v0.3.0, **le jeu s'installe et se lance depuis [RecompLauncher](https://recomplauncher.com).**
 Donnez-lui votre CD (image `.iso`, `.zip` ou dossier) : il prépare et compile le jeu, puis **Jouer** le lance
 directement, en plein écran. Notre launcher est toujours là, sans changement.
 
@@ -111,7 +115,11 @@ le `.zip`.
 
 Guide complet : [docs/GUIDE.md](https://github.com/Linkatplug/DoubleTroubleRecomp/blob/main/docs/GUIDE.md).
 
-**Nouveautés depuis la v0.2.0**
+**Nouveau dans TAG_DE_LA_VERSION**
+
+- Manette : la **roulette des verbes** (Y maintenu) s'ouvre aussi dans la **version allemande** (son CD nomme le fichier des verbes `INFOBRGR.TXT`).
+
+**Nouveautés de la v0.3.0 (depuis la v0.2.0)**
 
 *RecompLauncher*
 - `recomplauncher.json` dans chaque fichier de la release : configuration en un clic, réglages du jeu sur sa

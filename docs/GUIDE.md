@@ -117,7 +117,7 @@ complémentaires**, puis **Exécuter quand même**.
 Le même launcher existe **sous Linux** : l'AppImage l'ouvre ([section 6](#6-linux-pc)). Tout ce qui suit
 vaut pour les deux systèmes ; les différences sont dites en passant.
 
-La **version du launcher** s'affiche dans sa barre de titre (`launcher v0.3.0`), et celle du jeu compilé à
+La **version du launcher** s'affiche dans sa barre de titre (`launcher v0.3.1`), et celle du jeu compilé à
 côté de « Jeu compilé ». Le jeu affiche aussi la sienne dans le titre de sa fenêtre.
 
 Le launcher parle 5 langues : français, anglais, allemand, espagnol et polonais. La langue se

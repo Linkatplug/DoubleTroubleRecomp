@@ -116,7 +116,7 @@ pokazać „System Windows ochronił ten komputer”: plik nie jest podpisany. K
 Ten sam launcher istnieje **w Linuksie**: otwiera go AppImage ([sekcja 6](#6-linux-pc)). Wszystko poniżej dotyczy
 obu systemów; różnice są podane po drodze.
 
-**Wersja launchera** widnieje na jego pasku tytułu (`launcher v0.3.0`), a wersja skompilowanej gry obok „Gra
+**Wersja launchera** widnieje na jego pasku tytułu (`launcher v0.3.1`), a wersja skompilowanej gry obok „Gra
 skompilowana”. Gra pokazuje swoją w tytule swojego okna.
 
 Launcher mówi w 5 językach: francuskim, angielskim, niemieckim, hiszpańskim i polskim. Język wybiera się w
