@@ -40,7 +40,7 @@ extern Settings settings;
 extern const char *const filter_names[FILTER_COUNT];   /* valeurs de la clé filter */
 
 void settings_defaults(void);
-const char *settings_default_path(void);      /* %APPDATA%\DoubleTroubleRecomp\settings.ini, ~/.config/... */
+const char *settings_default_path(void);      /* $RECOMPLAUNCHER_DATA/settings.ini, sinon %APPDATA%\DoubleTroubleRecomp\, ~/.config/... */
 int settings_load(const char *path);          /* 1 si lu */
 int settings_save(const char *path);          /* réécrit les valeurs en gardant le reste du fichier */
 /* réglage imposé pour cette session (ligne de commande) : n'est pas écrit dans le fichier,

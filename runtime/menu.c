@@ -141,9 +141,21 @@ static void format_value(int i, int v, char *out, size_t n) {
     else snprintf(out, n, "%d", v);
 }
 
+/* Sous RecompLauncher, RECOMPLAUNCHER_DATA est le seul dossier où le jeu a le droit d'écrire : settings.ini y va,
+ * et avec lui parties/ et rapports/ (saves.c, report.c partent de ce chemin). Sans la variable, rien ne change. */
 const char *settings_default_path(void) {
     static char path[600];
-    const char *base;
+    const char *base = getenv("RECOMPLAUNCHER_DATA");
+    if (base && *base) {
+        size_t n = strlen(base);
+        int sep = base[n - 1] == '/' || base[n - 1] == '\\';
+#ifdef _WIN32
+        snprintf(path, sizeof path, "%s%ssettings.ini", base, sep ? "" : "\\");
+#else
+        snprintf(path, sizeof path, "%s%ssettings.ini", base, sep ? "" : "/");
+#endif
+        return path;
+    }
 #ifdef _WIN32
     base = getenv("APPDATA");
     if (base && *base) { snprintf(path, sizeof path, "%s\\DoubleTroubleRecomp\\settings.ini", base); return path; }
