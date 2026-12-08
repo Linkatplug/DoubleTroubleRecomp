@@ -114,7 +114,7 @@ joueur décompresse et donne le dossier.
 | Parties F12, rapports de bug | `parties/` et `rapports/` à côté de `settings.ini` (`saves.c`, `report.c`, qui partent de `settings_default_path`) | **Fait** : ils suivent `settings_default_path` |
 | Programme unique | Le launcher a une fenêtre ; `DoubleTroubleRecomp.bat` et `AppRun` posent des questions | **Fait** : modes sans fenêtre `--prepare` et `--play` dans `DoubleTroubleLauncher` (`launcher/src/recomp.rs`) |
 | Lire la copie | Il faut monter l'ISO et donner le dossier | **Fait** : lecteurs ISO 9660 et zip (`launcher/src/copie.rs`) |
-| `AppRun` (Linux) | Données dans `XDG_DATA_HOME`, installe SDL2 avec `sudo`, ouvre le launcher s'il y a un écran | Transmettre `--prepare`, `--play`, `--launcher` au launcher ; pas de `sudo` si `RECOMPLAUNCHER=1` |
+| `AppRun` (Linux) | Données dans `XDG_DATA_HOME`, installe SDL2 avec `sudo`, ouvre le launcher s'il y a un écran | **Fait** : `--prepare` et `--play` (avec `--launcher`) vont au launcher ; données dans `RECOMPLAUNCHER_DATA` ; pas de `sudo` si `RECOMPLAUNCHER=1` |
 | Launcher ouvert sous RecompLauncher | Réglages, mods, musique dans `%APPDATA%` | **Fait** : `plat::config_dir` et les sauvegardes suivent `RECOMPLAUNCHER_DATA` ; sous RecompLauncher, « Installé par RecompLauncher, qui le tient à jour » au lieu des mises à jour |
 | Release | Pas de JSON | `recomplauncher.json` dans le zip, les tar.xz et les AppImage (`release.yml`, `tools/paquet_release.sh`, `tools/paquet_appimage.sh`) |
 
@@ -242,7 +242,7 @@ Avec `--launcher`, ouvre la fenêtre du launcher : `RECOMPLAUNCHER_DATA` est dé
 | launcher | ~~`--prepare` : copie, version, compilation, progression, témoin, `wrong-input`~~ **fait** | moyen |
 | launcher | ~~lecteurs ISO 9660 et zip (`flate2`, déjà présent par `png`)~~ **fait** | moyen |
 | launcher | ~~`--play`, `--launcher`, chemins sous `RECOMPLAUNCHER_DATA`, pas de mise à jour~~ **fait** | petit |
-| `AppRun` | transmettre les modes ; pas de `sudo` sous RecompLauncher | petit (~20 lignes) |
+| `AppRun` | ~~transmettre les modes ; pas de `sudo` sous RecompLauncher~~ **fait** | petit |
 | `recomplauncher.json` | le fichier complet, validé par le schéma | petit |
 | CI | copier le JSON dans les archives et les AppImage | petit |
 | docs | README « Avec RecompLauncher », wiki, ROADMAP | petit |
@@ -274,5 +274,13 @@ piloter pour les essais. Chaque essai se note dans [ESSAIS_A_FAIRE.md](ESSAIS_A_
   mauvais fichier, mauvais dossier, pas de copie : `wrong-input game`, code 1 ; `--play` : jeu lancé, launcher qui
   attend sa fin, réglages dans le dossier de données ; `--play --launcher` : fenêtre ouverte, `launcher.ini` dans
   le dossier de données. Linux (WSL, copie dans /root, effacée ensuite) : launcher compilé sans avertissement,
-  `--prepare` depuis l'ISO FR et le zip EN réussi, deuxième passage « Already built ». Tests : 24 réussis. Reste
-  `AppRun` (transmettre ces options) pour l'AppImage et le tar.xz.
+  `--prepare` depuis l'ISO FR et le zip EN réussi, deuxième passage « Already built ». Tests : 24 réussis.
+- **2026-12-08, AppRun.** `--prepare` et `--play` passent tels quels à `DoubleTroubleLauncher` avant tout le reste
+  (pas de dialogue, pas d'écriture dans `~/.local/share`) ; sans le launcher dans le paquet : message et code 2.
+  Sous RecompLauncher, les données du mode direct et du launcher en fenêtre (« Skip Easy Setup ») vont dans
+  `RECOMPLAUNCHER_DATA`, et SDL2 ou OpenGL manquants ne s'installent jamais avec `sudo` ou `pkexec` : seule la
+  commande est donnée. Même fichier pour le tar.xz (`DoubleTroubleRecomp.sh`). Essai dans WSL comme RecompLauncher
+  le fait (AppDir fabriqué par `tools/paquet_appimage.sh … aucun`, lancé depuis `/tmp` avec `APPDIR`,
+  `RECOMPLAUNCHER=1`, `RECOMPLAUNCHER_DATA`, sans `APPIMAGE`) : ISO polonaise préparée et compilée, deuxième passage
+  « Already built », `--play` lance le jeu avec `settings.ini` et `saves_pl` dans le dossier de données, rien
+  écrit dans `~/.local/share`. Non essayé : le cas SDL2 absent sous RecompLauncher.
