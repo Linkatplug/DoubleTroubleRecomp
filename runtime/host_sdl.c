@@ -1,7 +1,7 @@
 /* Hôte SDL2 + OpenGL 3.3 : fenêtre, temps réel, souris, clavier, son, menu de réglages.
  * F12 : menu de réglages (le jeu est en pause) ; F11 ou Alt+Entrée : plein écran ; fermer la fenêtre : quitter.
  * Manette (SDL GameController) : curseur au stick, A / B clics gauche / droit, Y roulette des verbes, Start menu F12,
- * X ou gâchette gauche (LT, L2, ZL) zones cliquables, croix : haut plein écran (F11), bas sous-titres (F2), droite pack HD (F10).
+ * X ou gâchette gauche (LT, L2, ZL) comme Espace (zones cliquables, réplique passée), croix : haut plein écran (F11), bas sous-titres (F2), droite pack HD (F10).
  * Réglages lus et écrits dans settings.ini (%APPDATA%\DoubleTroubleRecomp\ par défaut, $RECOMPLAUNCHER_DATA sous
  * RecompLauncher, ou --config FICHIER),
  * partagé avec le launcher. Options d'affichage en ligne de commande (valables pour la session, voir docs/SETTINGS.md) :
@@ -950,6 +950,14 @@ static void pad_inventory(int dir) {
 }
 
 /* ------------------------------------------------------------------ manette en jeu (voir plus haut) */
+/* X et la gâchette gauche font comme Espace : zones cliquables tant qu'ils sont tenus, et la touche Espace pour le
+ * jeu, qui s'en sert pour passer la réplique en cours (d'une scène à l'autre) */
+static void pad_space(int down) {
+    if (help_held) return;
+    if (settings.hotspots && down != zones_held) { zones_held = down; zones_n = -1; redraw = 1; }
+    key_push(down ? 0x39 : 0xB9);
+}
+
 static void pad_button(const SDL_ControllerButtonEvent *b) {
     int down = b->state == SDL_PRESSED, bit;
     if (down) input_from(1);
@@ -957,10 +965,7 @@ static void pad_button(const SDL_ControllerButtonEvent *b) {
     switch (b->button) {
     case SDL_CONTROLLER_BUTTON_A: bit = 1; break;
     case SDL_CONTROLLER_BUTTON_B: bit = 2; break;
-    case SDL_CONTROLLER_BUTTON_X:
-        if (help_held) return;
-        if (settings.hotspots && down != zones_held) { zones_held = down; zones_n = -1; redraw = 1; }
-        return;
+    case SDL_CONTROLLER_BUTTON_X: pad_space(down); return;
     case SDL_CONTROLLER_BUTTON_Y: if (down) wheel_modal(); return;
     case SDL_CONTROLLER_BUTTON_LEFTSHOULDER: if (down) pad_inventory(-1); return;
     case SDL_CONTROLLER_BUTTON_RIGHTSHOULDER: if (down) pad_inventory(1); return;
@@ -983,8 +988,8 @@ static void pad_button(const SDL_ControllerButtonEvent *b) {
     else pad_mb &= ~bit;
 }
 
-/* gâchette gauche (LT, L2, ZL), comme X ou Espace : zones cliquables tant qu'elle est enfoncée. C'est un axe : seuils
- * différents à l'appui et au relâchement, pour ne pas clignoter à mi-course */
+/* gâchette gauche (LT, L2, ZL), comme X ou Espace (pad_space). C'est un axe : seuils différents à l'appui et au
+ * relâchement, pour ne pas clignoter à mi-course */
 static int lt_down;
 static void pad_trigger(const SDL_ControllerAxisEvent *a) {
     int down;
@@ -993,8 +998,7 @@ static void pad_trigger(const SDL_ControllerAxisEvent *a) {
     if (down == lt_down) return;
     lt_down = down;
     if (down) { input_from(1); if (help_auto) pad_help_hide(); }
-    if (help_held) return;
-    if (settings.hotspots && down != zones_held) { zones_held = down; zones_n = -1; redraw = 1; }
+    pad_space(down);
 }
 
 /* curseur : vitesse des sticks × temps écoulé depuis le dernier appel (la croix sert aux touches de fonction) */
@@ -1054,10 +1058,10 @@ void host_pump(void) {
                 if (e.type == SDL_KEYDOWN && !e.key.repeat) menu_modal();
                 break;
             }
-            if (e.key.keysym.scancode == SDL_SCANCODE_SPACE && settings.hotspots) {   /* le jeu n'utilise pas Espace */
-                if ((e.type == SDL_KEYDOWN) != zones_held) { zones_held = e.type == SDL_KEYDOWN; zones_n = -1; redraw = 1; }
-                break;
-            }
+            /* Espace : zones cliquables tant qu'elle est tenue ; elle va aussi au jeu, qui s'en sert pour passer la
+             * réplique en cours (d'une scène à l'autre) */
+            if (e.key.keysym.scancode == SDL_SCANCODE_SPACE && settings.hotspots &&
+                (e.type == SDL_KEYDOWN) != zones_held) { zones_held = e.type == SDL_KEYDOWN; zones_n = -1; redraw = 1; }
             if (e.type == SDL_KEYUP && e.key.keysym.scancode == SDL_SCANCODE_ESCAPE && swallow_esc_up) {
                 swallow_esc_up = 0;
                 break;
