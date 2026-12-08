@@ -309,7 +309,7 @@ archive).
 | **F11** or **Alt+Enter** | full screen / window |
 | **F10** | HD pack on / off, with a fade (to compare with the original picture); a bubble confirms |
 | **F2** | subtitles shown / hidden, in the English, German, Spanish and Polish versions (the French one always shows them); a bubble confirms. The state at startup is set in F12, Game tab, "Subtitles (F2)": *Auto* shows them when the game has no voices (Spanish version) |
-| **Space** (held) | shows the room's clickable areas: exits in cyan, objects in green, characters in pink, the rest in yellow (can be turned off: launcher or F12) |
+| **Space** (held) | shows the room's clickable areas: exits in cyan, objects in green, characters in pink, the rest in yellow (can be turned off: launcher or F12); also skips the current line (**Esc**: the whole cutscene) |
 | Mouse | as in the original game: verbs at the bottom, click to act |
 
 **Controller** (Xbox, PlayStation, Nintendo, Steam Deck, plugged in at any time). The game is fully playable
@@ -322,7 +322,7 @@ with a controller:
 | **A** | left click (act) | confirm |
 | **B** | right click (next verb) | back |
 | **Y** (held) | **verb wheel**: aim at a verb with the stick, release Y to pick it (B cancels) | — |
-| **X** or **LT** (held) | clickable areas (like Space) | X: delete a saved game |
+| **X** or **LT** (held) | like Space: clickable areas, line skipped | X: delete a saved game |
 | **LB** / **RB** | cursor on the inventory slots and its arrows | previous / next tab |
 | **Start** (☰) | F12 menu | close the menu |
 | **Select** (⧉) | Esc; **held: button help card** | — |

@@ -320,7 +320,7 @@ Wie auf einem Linux-PC ([Abschnitt 6](#6-linux-pc)), mit dem AppImage **`aarch64
 | **F11** oder **Alt+Eingabe** | Vollbild / Fenster |
 | **F10** | HD-Paket ein/aus, mit Überblendung (zum Vergleich mit dem Originalbild); eine Blase bestätigt es |
 | **F2** | Untertitel ein/aus, in der englischen, deutschen, spanischen und polnischen Version (die französische zeigt sie immer); eine Blase bestätigt es. Der Zustand beim Start wird in F12, Registerkarte Spiel, „Untertitel (F2)“ eingestellt: *Auto* zeigt sie, wenn das Spiel keine Sprachausgabe hat (spanische Version) |
-| **Leertaste** (gedrückt halten) | zeigt die klickbaren Bereiche des Raums: Ausgänge in Cyan, Objekte in Grün, Figuren in Rosa, der Rest in Gelb (abschaltbar: Launcher oder F12) |
+| **Leertaste** (gedrückt halten) | zeigt die klickbaren Bereiche des Raums: Ausgänge in Cyan, Objekte in Grün, Figuren in Rosa, der Rest in Gelb (abschaltbar: Launcher oder F12); überspringt auch die laufende Zeile (**Esc**: die ganze Zwischensequenz) |
 | Maus | wie im Originalspiel: Verben unten, Klick zum Handeln |
 
 **Controller** (Xbox, PlayStation, Nintendo, Steam Deck, jederzeit anschließbar). Das Spiel ist komplett mit
@@ -333,7 +333,7 @@ dem Controller spielbar:
 | **A** | Linksklick (handeln) | bestätigen |
 | **B** | Rechtsklick (nächstes Verb) | zurück |
 | **Y** (gehalten) | **Verbrad**: mit dem Stick ein Verb anpeilen, Y loslassen zum Wählen (B bricht ab) | — |
-| **X** oder **LT** (gehalten) | anklickbare Bereiche (wie Leertaste) | X: Spielstand löschen |
+| **X** oder **LT** (gehalten) | wie Leertaste: anklickbare Bereiche, Zeile übersprungen | X: Spielstand löschen |
 | **LB** / **RB** | Cursor auf die Inventarfelder und seine Pfeile | vorheriger / nächster Reiter |
 | **Start** (☰) | F12-Menü | Menü schließen |
 | **Select** (⧉) | Esc; **gehalten: Hilfekarte der Tasten** | — |

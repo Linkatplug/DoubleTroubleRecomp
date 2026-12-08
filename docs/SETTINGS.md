@@ -77,7 +77,7 @@ crash_report=1
 | `aspect_43` | `0` / `1` | `1` | `1` : image 320×200 étirée en 4:3, comme sur un écran VGA. `0` : pixels carrés (16:10) |
 | `vsync` | `0` / `1` | `0` | Synchronisation verticale |
 | `wide_fill` | `0` / `1` | `1` | Écran large : les bords autour de l'image sont remplis par l'image du jeu floutée et assombrie au lieu de bandes noires (menu F12 : « Bords flous (écran large) ») |
-| `hotspots` | `0` / `1` | `1` | Maintenir Espace montre les zones cliquables du lieu : sorties en cyan, objets en vert, personnages en rose, autres zones en jaune (menu F12 : « Zones cliquables (Espace) »). Le jeu n'utilise pas Espace : à `0`, la touche lui est de nouveau transmise |
+| `hotspots` | `0` / `1` | `1` | Maintenir Espace montre les zones cliquables du lieu : sorties en cyan, objets en vert, personnages en rose, autres zones en jaune (menu F12 : « Zones cliquables (Espace) »). Espace va aussi au jeu, qui s'en sert pour passer la réplique en cours ; à `0`, elle ne sert plus qu'à ça |
 | `hd_pack` | `0` / `1` | `1` | Pack HD fourni par les mods (voir [MODS.md](MODS.md)) : interrupteur général des trois clés suivantes. Sans effet si aucun mod ne fournit d'images HD, et avec le filtre `crt` |
 | `hd_decors` | `0` / `1` | `1` | Décors HD du pack |
 | `hd_sprites` | `0` / `1` | `1` | Personnages, objets et curseur HD du pack (sprites) |

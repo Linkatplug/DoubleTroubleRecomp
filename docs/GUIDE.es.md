@@ -310,7 +310,7 @@ Como en un PC Linux ([sección 6](#6-linux-pc)), con la AppImage **`aarch64`** (
 | **F11** o **Alt+Intro** | pantalla completa / ventana |
 | **F10** | pack HD sí/no, con un fundido (para comparar con la imagen original); una burbuja lo confirma |
 | **F2** | subtítulos visibles / ocultos, en las versiones inglesa, alemana, española y polaca (la francesa siempre los muestra); una burbuja lo confirma. El estado al arrancar se ajusta en F12, pestaña Juego, «Subtítulos (F2)»: *Auto* los muestra cuando el juego no tiene voces (versión española) |
-| **Espacio** (mantenido) | muestra las zonas clicables de la sala: salidas en cian, objetos en verde, personajes en rosa, el resto en amarillo (se puede desactivar: launcher o F12) |
+| **Espacio** (mantenido) | muestra las zonas clicables de la sala: salidas en cian, objetos en verde, personajes en rosa, el resto en amarillo (se puede desactivar: launcher o F12); también salta la frase en curso (**Esc**: toda la cinemática) |
 | Ratón | como en el juego original: verbos abajo, clic para actuar |
 
 **Mando** (Xbox, PlayStation, Nintendo, Steam Deck, se conecta en cualquier momento). El juego se juega por
@@ -323,7 +323,7 @@ completo con el mando:
 | **A** | clic izquierdo (actuar) | confirmar |
 | **B** | clic derecho (verbo siguiente) | volver |
 | **Y** (mantenido) | **rueda de verbos**: apunta a un verbo con el stick, suelta Y para elegirlo (B cancela) | — |
-| **X** o **LT** (mantenidos) | zonas clicables (como Espacio) | X: eliminar una partida |
+| **X** o **LT** (mantenidos) | como Espacio: zonas clicables, frase saltada | X: eliminar una partida |
 | **LB** / **RB** | cursor en las casillas del inventario y sus flechas | pestaña anterior / siguiente |
 | **Start** (☰) | menú F12 | cerrar el menú |
 | **Select** (⧉) | Esc; **mantenido: tarjeta de ayuda de los botones** | — |

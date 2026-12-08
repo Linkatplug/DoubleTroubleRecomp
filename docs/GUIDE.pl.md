@@ -307,7 +307,7 @@ Jak na komputerze z Linuksem ([sekcja 6](#6-linux-pc)), z AppImage **`aarch64`**
 | **F11** lub **Alt+Enter** | pełny ekran / okno |
 | **F10** | pakiet HD wł./wył., z przejściem (do porównania z oryginalnym obrazem); potwierdza to dymek |
 | **F2** | napisy wł./wył., w wersjach angielskiej, niemieckiej, hiszpańskiej i polskiej (francuska zawsze je pokazuje); potwierdza to dymek. Stan przy starcie ustawia się w F12, karta Gra, „Napisy (F2)”: *Auto* pokazuje je, gdy gra nie ma głosów (wersja hiszpańska) |
-| **Spacja** (przytrzymana) | pokazuje klikalne obszary pomieszczenia: wyjścia na turkusowo, przedmioty na zielono, postacie na różowo, resztę na żółto (można wyłączyć: launcher lub F12) |
+| **Spacja** (przytrzymana) | pokazuje klikalne obszary pomieszczenia: wyjścia na turkusowo, przedmioty na zielono, postacie na różowo, resztę na żółto (można wyłączyć: launcher lub F12); pomija też bieżącą kwestię (**Esc**: cały przerywnik) |
 | Mysz | jak w oryginalnej grze: czasowniki na dole, kliknięcie, by działać |
 
 **Kontroler** (Xbox, PlayStation, Nintendo, Steam Deck, podłączany w dowolnej chwili). W grę można grać w
@@ -320,7 +320,7 @@ całości kontrolerem:
 | **A** | lewy klik (działanie) | zatwierdzenie |
 | **B** | prawy klik (następny czasownik) | powrót |
 | **Y** (przytrzymany) | **koło czasowników**: wyceluj gałką w czasownik, puść Y, aby go wybrać (B anuluje) | — |
-| **X** lub **LT** (przytrzymane) | klikalne strefy (jak Spacja) | X: usunięcie zapisu |
+| **X** lub **LT** (przytrzymane) | jak Spacja: klikalne strefy, pominięta kwestia | X: usunięcie zapisu |
 | **LB** / **RB** | kursor na polach ekwipunku i jego strzałkach | poprzednia / następna karta |
 | **Start** (☰) | menu F12 | zamknięcie menu |
 | **Select** (⧉) | Esc; **przytrzymany: karta pomocy przycisków** | — |

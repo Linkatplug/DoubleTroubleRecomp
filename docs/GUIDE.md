@@ -315,7 +315,7 @@ Comme sur un PC Linux ([section 6](#6-linux-pc)), avec l'AppImage **`aarch64`** 
 | **F11** ou **Alt+Entrée** | plein écran / fenêtre |
 | **F10** | pack HD activé / désactivé, avec un fondu (pour comparer avec l'image d'origine) ; une bulle confirme |
 | **F2** | sous-titres affichés / cachés, dans les versions anglaise, allemande, espagnole et polonaise. La version française n'a pas de F2 : elle affiche toujours le texte des répliques, avec la voix. L'état au démarrage se règle dans F12, onglet Jeu, « Sous-titres (F2) » : *Auto* les affiche quand le jeu n'a pas de voix (version espagnole) |
-| **Espace** (maintenu) | montre les zones cliquables du lieu : sorties en cyan, objets en vert, personnages en rose, le reste en jaune (désactivable : launcher ou F12) |
+| **Espace** (maintenu) | montre les zones cliquables du lieu : sorties en cyan, objets en vert, personnages en rose, le reste en jaune (désactivable : launcher ou F12) ; passe aussi la réplique en cours (**Échap** : toute la cinématique) |
 | Souris | comme dans le jeu d'origine : verbes en bas, clic pour agir |
 
 **Manette** (Xbox, PlayStation, Nintendo, Steam Deck, branchée à tout moment). Le jeu se joue entièrement
@@ -328,7 +328,7 @@ Comme sur un PC Linux ([section 6](#6-linux-pc)), avec l'AppImage **`aarch64`** 
 | **A** | clic gauche (agir) | valider |
 | **B** | clic droit (verbe suivant) | revenir |
 | **Y** (maintenu) | **roulette des verbes** : viser un verbe avec le stick, relâcher Y pour le choisir (B annule) | — |
-| **X** ou **LT** (maintenus) | zones cliquables (comme Espace) | X : supprimer une partie |
+| **X** ou **LT** (maintenus) | comme Espace : zones cliquables, réplique passée | X : supprimer une partie |
 | **LB** / **RB** | curseur sur les cases de l'inventaire et ses flèches | onglet précédent / suivant |
 | **Start** (☰) | menu F12 | fermer le menu |
 | **Select** (⧉) | Échap ; **maintenu : carte d'aide des boutons** | — |
