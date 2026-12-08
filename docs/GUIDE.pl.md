@@ -56,7 +56,7 @@ zawiera kompilator (zig). Tłumaczenie odbywa się **z twojej kopii**: nic z gry
 
 ## 2. Przygotowanie oryginalnej gry
 
-> 💿 **Potrzebna jest własna kopia gry.** Obecnie obsługiwana wersja: **francuskie CD jako obraz ISO**. Jak sprawdzić: `TUCKER\TUCKER.EXE` ma **284 677 bajtów**. Wersje angielska (US), niemiecka, hiszpańska i polska są rozpoznawane i kompilowane, ale wciąż w testach (hiszpańska nie ma głosów: jej kwestie zostają na ekranie na czas czytania) ([szczegóły](TECHNIQUE.en.md#7-game-versions)). Gra nie jest już sprzedawana; można ją znaleźć na stronach z abandonware. **W naszym launcherze archiwum (`.zip`, `.rar`, `.7z`) nie działa bezpośrednio: najpierw je rozpakuj** (prawy przycisk → *Wyodrębnij wszystkie* albo 7-Zip). RecompLauncher przyjmuje bezpośrednio obraz `.iso` lub `.zip` płyty.
+> 💿 **Potrzebna jest własna kopia gry.** Rozpoznawane wersje: **angielska (US)**, francuska, niemiecka, hiszpańska i polska. Najlepiej przetestowana jest **francuska płyta jako obraz ISO** (jak sprawdzić: `TUCKER\TUCKER.EXE` ma **284 677 bajtów**); pozostałe się kompilują, ale wciąż są w testach (hiszpańska nie ma głosów: jej kwestie zostają na ekranie na czas czytania) ([szczegóły](TECHNIQUE.en.md#7-game-versions)). Gra nie jest już sprzedawana; można ją znaleźć na stronach z abandonware. **W naszym launcherze archiwum (`.zip`, `.rar`, `.7z`) nie działa bezpośrednio: najpierw je rozpakuj** (prawy przycisk → *Wyodrębnij wszystkie* albo 7-Zip). RecompLauncher przyjmuje bezpośrednio obraz `.iso` lub `.zip` płyty.
 
 Projekt potrzebuje **folderu `TUCKER`**, tego, który zawiera **`TUCKER.EXE`** i **`INTRO.EXE`**, razem z innymi
 plikami z płyty (obrazy, dźwięki, filmy). Możesz też podać folder, który go zawiera.

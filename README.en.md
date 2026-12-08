@@ -12,7 +12,7 @@ Linux** (Raspberry Pi, ClockworkPi).
 > ⚠️ Work in progress. **You must own the original game**: this repository contains no game files and no
 > code generated from its executables.
 
-> 💿 **You need your own copy of the game.** Supported version for now: **the French CD, as an ISO image**. How to check: `TUCKER\TUCKER.EXE` is **284,677 bytes**. The English (US), German, Spanish and Polish versions are recognized and build, but are still in testing (the Spanish one has no voices: its lines stay on screen long enough to read them) ([details](docs/TECHNIQUE.en.md#7-game-versions)). The game is no longer sold; it can be found on abandonware sites. **With our launcher, an archive (`.zip`, `.rar`, `.7z`) does not work as is: extract it first** (right click → *Extract all*, or 7-Zip). RecompLauncher takes the CD's `.iso` image or `.zip` directly.
+> 💿 **You need your own copy of the game.** Recognized versions: **English (US)**, French, German, Spanish and Polish. The most tested is **the French CD, as an ISO image** (how to check: `TUCKER\TUCKER.EXE` is **284,677 bytes**); the others build but are still in testing (the Spanish one has no voices: its lines stay on screen long enough to read them) ([details](docs/TECHNIQUE.en.md#7-game-versions)). The game is no longer sold; it can be found on abandonware sites. **With our launcher, an archive (`.zip`, `.rar`, `.7z`) does not work as is: extract it first** (right click → *Extract all*, or 7-Zip). RecompLauncher takes the CD's `.iso` image or `.zip` directly.
 
 ## Download
 
@@ -28,6 +28,10 @@ Everything is on the [releases page](https://github.com/Linkatplug/DoubleTrouble
 The game is **translated and built on your machine, from your copy**, in about a minute, the first time
 only. "Pre-releases" (`…-test…`) are for trying new features before they come out. The old `v0.1.0` required
 installing Python, capstone and the Build Tools: not anymore.
+
+### 🎮 With [RecompLauncher](https://recomplauncher.com)
+
+The game also installs from RecompLauncher, which gathers game recomps: one-click install and updates, saves copied after every session, Big Picture mode for controllers. Give it your copy (`.iso` image, `.zip` of the CD or folder): it sets up and compiles the game once, then **Play** starts it directly, full screen. Settings are on the game's page. To extract the pictures or make an HD pack, open `DoubleTroubleLauncher` in the game's folder. **[Playing with RecompLauncher](docs/AVEC_RECOMPLAUNCHER.en.md)**
 
 > ⚠️ **For now: HD backgrounds yes, HD sprites no.** HD backgrounds look good, but HD characters and objects
 > (sprites) are still buggy: cut pictures, some characters do not show. It is best to play with an HD pack

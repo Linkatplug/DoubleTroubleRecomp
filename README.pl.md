@@ -12,7 +12,7 @@ modyfikowania i rozpowszechniania oryginalnych plików. **Windows, Linux, Steam 
 > ⚠️ Prace w toku. **Musisz mieć oryginalną grę**: to repozytorium nie zawiera żadnych plików gry ani kodu
 > wygenerowanego z jej plików wykonywalnych.
 
-> 💿 **Potrzebna jest własna kopia gry.** Obecnie obsługiwana wersja: **francuskie CD jako obraz ISO**. Jak sprawdzić: `TUCKER\TUCKER.EXE` ma **284 677 bajtów**. Wersje angielska (US), niemiecka, hiszpańska i polska są rozpoznawane i kompilowane, ale wciąż w testach (hiszpańska nie ma głosów: jej kwestie zostają na ekranie na czas czytania) ([szczegóły](docs/TECHNIQUE.en.md#7-game-versions)). Gra nie jest już sprzedawana; można ją znaleźć na stronach z abandonware. **W naszym launcherze archiwum (`.zip`, `.rar`, `.7z`) nie działa bezpośrednio: najpierw je rozpakuj** (prawy przycisk → *Wyodrębnij wszystkie* albo 7-Zip). RecompLauncher przyjmuje bezpośrednio obraz `.iso` lub `.zip` płyty.
+> 💿 **Potrzebna jest własna kopia gry.** Rozpoznawane wersje: **angielska (US)**, francuska, niemiecka, hiszpańska i polska. Najlepiej przetestowana jest **francuska płyta jako obraz ISO** (jak sprawdzić: `TUCKER\TUCKER.EXE` ma **284 677 bajtów**); pozostałe się kompilują, ale wciąż są w testach (hiszpańska nie ma głosów: jej kwestie zostają na ekranie na czas czytania) ([szczegóły](docs/TECHNIQUE.en.md#7-game-versions)). Gra nie jest już sprzedawana; można ją znaleźć na stronach z abandonware. **W naszym launcherze archiwum (`.zip`, `.rar`, `.7z`) nie działa bezpośrednio: najpierw je rozpakuj** (prawy przycisk → *Wyodrębnij wszystkie* albo 7-Zip). RecompLauncher przyjmuje bezpośrednio obraz `.iso` lub `.zip` płyty.
 
 ## Pobieranie
 
@@ -28,6 +28,10 @@ Wszystko jest na stronie [opublikowanych wersji](https://github.com/Linkatplug/D
 Gra jest **tłumaczona i kompilowana na twoim komputerze, z twojej kopii**, w około minutę, tylko za pierwszym
 razem. „Wersje wstępne” (`…-test…`) służą do wypróbowania nowości. Stara `v0.1.0` wymagała instalacji Pythona,
 capstone i Build Tools: już nie.
+
+### 🎮 Z [RecompLauncher](https://recomplauncher.com)
+
+Grę można też zainstalować z RecompLaunchera, który zbiera rekompilacje gier: instalacja i aktualizacje jednym kliknięciem, zapisy kopiowane po każdej sesji, tryb Big Picture dla pada. Podaj mu swoją kopię (obraz `.iso`, `.zip` płyty lub folder): raz przygotuje i skompiluje grę, a potem **Graj** uruchamia ją od razu na pełnym ekranie. Ustawienia są na stronie gry. Aby wyeksportować obrazy lub zrobić pakiet HD, otwórz `DoubleTroubleLauncher` w folderze gry. **[Poradnik (po angielsku)](docs/AVEC_RECOMPLAUNCHER.en.md)**
 
 > ⚠️ **Na razie: tła HD tak, sprite'y HD nie.** Tła HD wyglądają dobrze, ale postacie i przedmioty HD
 > (sprite'y) wciąż mają błędy: ucięte obrazy, niektóre postacie się nie pojawiają. Najlepiej grać z pakietem HD

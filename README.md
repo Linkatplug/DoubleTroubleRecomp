@@ -12,7 +12,7 @@ sans jamais modifier ni redistribuer les fichiers originaux. **Windows, Linux, S
 > ⚠️ Projet en cours de développement. **Vous devez posséder le jeu original** : ce dépôt ne
 > contient aucun fichier du jeu, ni aucun code généré à partir de ses exécutables.
 
-> 💿 **Il faut votre propre copie du jeu.** Version compatible pour le moment : **la version française du CD, en image ISO**. Repère : `TUCKER\TUCKER.EXE` fait **284 677 octets**. Les versions anglaise (US), allemande, espagnole et polonaise sont reconnues et se compilent, mais sont encore en test (l'espagnole n'a pas de voix : ses répliques restent affichées le temps de les lire) ([détails](docs/TECHNIQUE.md#7-les-versions-du-jeu)). Le jeu n'est plus vendu ; on le trouve sur les sites d'abandonware. **Avec notre launcher, une archive (`.zip`, `.rar`, `.7z`) ne fonctionne pas telle quelle : décompressez-la d'abord** (clic droit → *Extraire tout*, ou 7-Zip). RecompLauncher, lui, accepte directement l'image `.iso` ou le `.zip` du CD.
+> 💿 **Il faut votre propre copie du jeu.** Versions reconnues : **anglaise (US)**, française, allemande, espagnole et polonaise. La plus essayée est **la version française du CD en image ISO** (repère : `TUCKER\TUCKER.EXE` fait **284 677 octets**) ; les autres se compilent mais sont encore en test (l'espagnole n'a pas de voix : ses répliques restent affichées le temps de les lire) ([détails](docs/TECHNIQUE.md#7-les-versions-du-jeu)). Le jeu n'est plus vendu ; on le trouve sur les sites d'abandonware. **Avec notre launcher, une archive (`.zip`, `.rar`, `.7z`) ne fonctionne pas telle quelle : décompressez-la d'abord** (clic droit → *Extraire tout*, ou 7-Zip). RecompLauncher, lui, accepte directement l'image `.iso` ou le `.zip` du CD.
 
 ## Télécharger
 
@@ -28,6 +28,10 @@ Tout se trouve sur la page des [versions publiées](https://github.com/Linkatplu
 Le jeu est **traduit et compilé chez vous, à partir de votre copie**, en une minute environ, la première fois
 seulement. Les « pré-versions » (`…-test…`) servent à essayer les nouveautés avant leur sortie. L'ancienne
 `v0.1.0` demandait d'installer Python, capstone et les Build Tools : ce n'est plus le cas.
+
+### 🎮 Avec [RecompLauncher](https://recomplauncher.com)
+
+Le jeu s'installe aussi depuis RecompLauncher, qui réunit les recomps de jeux : installation et mises à jour en un clic, sauvegardes copiées après chaque partie, mode Big Picture à la manette. Donnez-lui votre copie (image `.iso`, `.zip` du CD ou dossier) : il prépare et compile le jeu une fois, puis **Jouer** le lance directement, en plein écran. Les réglages sont sur la page du jeu. Pour extraire les images ou créer un pack HD, ouvrez `DoubleTroubleLauncher` dans le dossier du jeu. **[Jouer avec RecompLauncher](docs/AVEC_RECOMPLAUNCHER.md)**
 
 > ⚠️ **Pour le moment : décors HD oui, sprites HD non.** Les décors HD rendent bien, mais les
 > personnages et objets HD (sprites) sont encore bogués : images coupées, certains personnages

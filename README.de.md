@@ -12,7 +12,7 @@ Deck und ARM-Linux 64 Bit** (Raspberry Pi, ClockworkPi).
 > ⚠️ In Arbeit. **Sie müssen das Originalspiel besitzen**: Dieses Repository enthält keine Spieldateien und
 > keinen aus seinen Programmen erzeugten Code.
 
-> 💿 **Sie brauchen Ihre eigene Kopie des Spiels.** Derzeit unterstützte Version: **die französische CD als ISO-Abbild**. So prüfen Sie es: `TUCKER\TUCKER.EXE` ist **284 677 Bytes** groß. Die englische (US), deutsche, spanische und polnische Version werden erkannt und kompiliert, sind aber noch im Test (die spanische hat keine Sprachausgabe: ihre Sätze bleiben lange genug zum Lesen stehen) ([Details](docs/TECHNIQUE.en.md#7-game-versions)). Das Spiel wird nicht mehr verkauft; man findet es auf Abandonware-Seiten. **Mit unserem Launcher funktioniert ein Archiv (`.zip`, `.rar`, `.7z`) nicht direkt: Entpacken Sie es zuerst** (Rechtsklick → *Alle extrahieren* oder 7-Zip). RecompLauncher nimmt das `.iso`-Abbild oder das `.zip` der CD direkt an.
+> 💿 **Sie brauchen Ihre eigene Kopie des Spiels.** Erkannte Versionen: **Englisch (US)**, Französisch, Deutsch, Spanisch und Polnisch. Am meisten getestet ist **die französische CD als ISO-Abbild** (so prüfen Sie es: `TUCKER\TUCKER.EXE` ist **284 677 Bytes** groß); die anderen werden kompiliert, sind aber noch im Test (die spanische hat keine Sprachausgabe: ihre Sätze bleiben lange genug zum Lesen stehen) ([Details](docs/TECHNIQUE.en.md#7-game-versions)). Das Spiel wird nicht mehr verkauft; man findet es auf Abandonware-Seiten. **Mit unserem Launcher funktioniert ein Archiv (`.zip`, `.rar`, `.7z`) nicht direkt: Entpacken Sie es zuerst** (Rechtsklick → *Alle extrahieren* oder 7-Zip). RecompLauncher nimmt das `.iso`-Abbild oder das `.zip` der CD direkt an.
 
 ## Herunterladen
 
@@ -28,6 +28,10 @@ Alles finden Sie auf der Seite der [veröffentlichten Versionen](https://github.
 Das Spiel wird **auf Ihrem Rechner aus Ihrer Kopie übersetzt und kompiliert**, in etwa einer Minute, nur beim
 ersten Mal. „Vorabversionen“ (`…-test…`) dienen zum Ausprobieren von Neuerungen. Die alte `v0.1.0` verlangte
 Python, capstone und die Build Tools: Das ist vorbei.
+
+### 🎮 Mit [RecompLauncher](https://recomplauncher.com)
+
+Das Spiel lässt sich auch über RecompLauncher installieren, der Spiel-Recomps sammelt: Installation und Updates mit einem Klick, Spielstände nach jeder Sitzung gesichert, Big-Picture-Modus für Controller. Geben Sie ihm Ihre Kopie (`.iso`-Abbild, `.zip` der CD oder Ordner): Er richtet das Spiel einmal ein und kompiliert es, danach startet **Spielen** es direkt im Vollbild. Die Einstellungen stehen auf der Seite des Spiels. Um die Bilder zu exportieren oder ein HD-Paket zu erstellen, öffnen Sie `DoubleTroubleLauncher` im Ordner des Spiels. **[Anleitung (Englisch)](docs/AVEC_RECOMPLAUNCHER.en.md)**
 
 > ⚠️ **Derzeit: HD-Hintergründe ja, HD-Sprites nein.** Die HD-Hintergründe sehen gut aus, aber HD-Figuren und
 > -Objekte (Sprites) sind noch fehlerhaft: abgeschnittene Bilder, manche Figuren erscheinen nicht. Spielen Sie
