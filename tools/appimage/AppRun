@@ -11,9 +11,26 @@
 # depuis le dossier décompressé, qui a la même disposition que l'AppImage.
 # Données : ${XDG_DATA_HOME:-~/.local/share}/DoubleTroubleRecomp (jeu compilé, sauvegardes, journal) ;
 # réglages et rapports de bug : ~/.config/DoubleTroubleRecomp, comme sans AppImage.
+# RecompLauncher (docs/RECOMPLAUNCHER.md) : --prepare et --play vont tels quels au launcher, qui travaille sans
+# fenêtre ni question ; ses données sont RECOMPLAUNCHER_DATA, et rien ne s'installe avec sudo sous lui.
 set -eu
 ici=${APPDIR:-$(dirname "$(readlink -f "$0")")}
-donnees=${XDG_DATA_HOME:-$HOME/.local/share}/DoubleTroubleRecomp
+
+# --- RecompLauncher : préparation (copie du CD, compilation) et lancement par le launcher, sans rien demander ---
+for a in "$@"; do
+    case $a in
+        --prepare|--play)
+            if [ ! -x "$ici/DoubleTroubleLauncher" ]; then
+                echo "DoubleTroubleLauncher is missing from this package: download the release again." >&2
+                exit 2
+            fi
+            exec "$ici/DoubleTroubleLauncher" "$@" ;;
+    esac
+done
+
+# sous RecompLauncher, tout ce que le jeu écrit va dans son dossier de données (il le garde, le sauvegarde et
+# l'efface avec le jeu)
+donnees=${RECOMPLAUNCHER_DATA:-${XDG_DATA_HOME:-$HOME/.local/share}/DoubleTroubleRecomp}
 mkdir -p "$donnees"
 
 # --- messages : 5 langues, sans accents (memes textes que DoubleTroubleRecomp.bat pour les cles communes) ---
@@ -224,8 +241,10 @@ if [ -n "$absent" ]; then
         cmd="pacman -S --needed --noconfirm$p"
     fi
     [ -n "$cmd" ] || erreur "$(msg NOPKG "$absent")"
-    # il faut pouvoir demander (dialogue, ou terminal interactif) et devenir administrateur ; sinon, la commande
-    if [ $ui = terminal ] && [ ! -t 0 ]; then root=-
+    # il faut pouvoir demander (dialogue, ou terminal interactif) et devenir administrateur ; sinon, la commande.
+    # Sous RecompLauncher, jamais de droits administrateur : on donne seulement la commande.
+    if [ "${RECOMPLAUNCHER:-}" = 1 ]; then root=-
+    elif [ $ui = terminal ] && [ ! -t 0 ]; then root=-
     elif [ "$(id -u)" = 0 ]; then root=""
     elif [ $ui != terminal ] && command -v pkexec >/dev/null 2>&1; then root=pkexec
     elif [ -t 0 ] && command -v sudo >/dev/null 2>&1; then root=sudo
