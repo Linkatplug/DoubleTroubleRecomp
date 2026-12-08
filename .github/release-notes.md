@@ -1,103 +1,15 @@
-**🇫🇷 Français** · 🇺🇸 English below
-
-Recompilation statique de *Bud Tucker in Double Trouble* (DOS, 1996) en C natif : le jeu tourne sur une
-machine actuelle, en grand écran, avec décors HD et mods. **Le jeu original est nécessaire** : rien du jeu
-n'est dans ces fichiers. Le jeu est traduit et compilé chez vous, à partir de votre copie, en une minute
-environ, la première fois seulement.
-
-**Nouveau dans TAG_DE_LA_VERSION : rien à installer, et Linux, Steam Deck, Raspberry Pi.** Le compilateur
-(zig), le traducteur et SDL2 sont fournis, le launcher est dedans, sous Windows comme sous Linux.
-
-### Quel fichier ?
-
-| Machine | Fichier |
-|---|---|
-| Windows 64 bits | **DoubleTroubleRecomp-TAG_DE_LA_VERSION.zip** |
-| Linux PC 64 bits, Steam Deck | **DoubleTroubleRecomp-TAG_DE_LA_VERSION-x86_64.AppImage** (ou `…-Linux-x64.tar.xz`, en dossier) |
-| Linux ARM 64 bits : Raspberry Pi, ClockworkPi | **DoubleTroubleRecomp-TAG_DE_LA_VERSION-aarch64.AppImage** (ou `…-Linux-arm64.tar.xz`) |
-
-Systèmes 64 bits seulement. Sous Linux, `uname -m` affiche `x86_64` ou `aarch64`.
-
-**Le jeu** : le dossier `TUCKER` du CD (celui qui contient `TUCKER.EXE`). Une image `.iso` se décompresse (le
-plus simple) ou se monte ; une archive `.zip`, `.rar` ou `.7z` se décompresse d'abord. La version française
-du CD est la référence ; les versions anglaise, allemande, espagnole et polonaise sont reconnues, en test.
-
-### Lancer
-
-- **Windows** : décompressez le zip (ailleurs que dans OneDrive), ouvrez **DoubleTroubleLauncher.exe**,
-  choisissez le dossier `TUCKER`, **Générer et compiler** (environ 1 min la première fois), puis **JOUER**.
-  Sans launcher : **DoubleTroubleRecomp.bat**.
-- **Linux, Steam Deck (mode Bureau), Raspberry Pi** : rendez l'AppImage exécutable (clic droit → Propriétés,
-  ou `chmod +x`), ouvrez-la : le launcher s'ouvre, puis mêmes étapes. Sans launcher : `--sans-launcher`.
-  S'il manque SDL2 ou OpenGL, l'installation est proposée, toujours avec votre accord.
-- **Steam Deck en mode Jeu** : clic droit sur l'AppImage → « Ajouter à Steam », après un premier lancement
-  en mode Bureau. Mettez `--sans-launcher` dans les options de lancement pour aller directement au jeu, qui
-  se joue entièrement à la manette.
-
-Guide complet :
-[docs/GUIDE.md](https://github.com/Linkatplug/DoubleTroubleRecomp/blob/main/docs/GUIDE.md) ; textures HD sur
-chaque machine : [docs/TEXTURES.md](https://github.com/Linkatplug/DoubleTroubleRecomp/blob/main/docs/TEXTURES.md).
-
-### Nouveautés depuis la version précédente (v0.1.0)
-
-**Rien à installer**
-- Traducteur x86 → C réécrit en Rust (`dtr-recomp`) : plus besoin de Python ni de capstone. Il produit le
-  même C, octet pour octet, pour les 5 versions du jeu.
-- Compilation par **zig**, fourni : plus besoin de Visual Studio Build Tools. Images et son identiques à la
-  compilation MSVC (191 images et sons d'essai).
-- Launcher et traducteur Windows sans dépendance au runtime Visual C++ (`VCRUNTIME140.dll`).
-- Le launcher vérifie zig, le traducteur et SDL2 ; MSVC, Python et capstone ne sont plus qu'une option pour
-  les développeurs.
-
-**Linux, Steam Deck, ARM**
-- Le jeu compile et tourne sous **Linux x86_64** et **Linux ARM 64 bits** (AppImage et archive `.tar.xz`).
-- **Launcher sous Linux** : le même que sous Windows, ouvert par l'AppImage (dossier du jeu, compilation,
-  sauvegardes, mods, pack HD, rapports de bug). Pas encore de musique sous Linux.
-- Compatibilité large : launcher et jeu demandent au plus la glibc 2.28 (Debian 10 et plus récents),
-  traducteur statique. SDL2 et OpenGL, s'ils manquent, sont proposés à l'installation avec votre accord.
-- **Rendu OpenGL ES 3.0** choisi tout seul quand OpenGL 3.3 manque (Raspberry Pi) ; fenêtre d'erreur claire
-  si ni l'un ni l'autre n'est là.
-- **Steam Deck** : plein écran 1280 × 800 et filtre « lissé » par défaut.
-- **Manette** (Xbox, PlayStation, Nintendo, Deck) : curseur, clics, **roulette des verbes** (Y), inventaire
-  (LB / RB), menu F12 (Start), zones cliquables (X), **carte d'aide des boutons** (Select maintenu), noms des
-  boutons selon la manette.
-- Fichiers du jeu trouvés à la casse près (ISO montée sous Linux, en minuscules).
-
-**Confort**
-- **Version visible** : dans la barre de titre du launcher, le titre de la fenêtre du jeu, et à côté de
-  « Jeu compilé ».
-- Messages hors launcher (`DoubleTroubleRecomp.bat`, AppImage) en **5 langues**, selon la langue du système ;
-  `--langue en` la force.
-- Jouer sous Windows **sans launcher** : `DoubleTroubleRecomp.bat` demande le dossier, compile et lance.
-- Rapport de plantage aussi sous Linux.
-- Le pack HD (création, export des images) marche depuis le launcher Linux ; sans Python, ses boutons sont
-  grisés avec une explication. Un pack déjà fait ne demande ni Python ni Upscayl.
-
-**Pas encore sûr** (essayé sur peu de machines, vos retours sont les bienvenus)
-- Le **launcher Linux** : essayé dans WSL (Ubuntu 24.04), pas encore sur un vrai bureau (fenêtres zenity
-  ou kdialog), ni sur ARM.
-- Le **Steam Deck** : réglages et manette vérifiés sur PC, pas encore sur un vrai Deck.
-- Le **Raspberry Pi** : jeu essayé sur un ClockworkPi (Compute Module 5) ; xBR y est un peu lent ; pack HD
-  pas encore essayé.
-- Les **sprites HD** (personnages et objets) restent expérimentaux : jouez avec le pack HD en décochant
-  « Personnages et objets ».
-
-Un bug ? En jeu, **F12 → Signaler un bug**, puis le bouton **Signaler** du launcher. Pas de mise à jour
-automatique depuis une archive : le launcher affiche sa version et un lien vers cette page.
-
----
-
-### 🇺🇸 English
+**🇺🇸 English** · 🇫🇷 Français plus bas
 
 Static recompilation of *Bud Tucker in Double Trouble* (DOS, 1996) to native C: the game runs on a modern
-machine, on big screens, with HD backgrounds and mods. **The original game is required**: nothing from the
-game is in these files. The game is translated and built on your machine, from your copy, in about a
+machine, on big screens, with HD backgrounds and mods. **You need your own copy of the game**: nothing from
+the game is in these files. The game is translated and built on your machine, from your copy, in about a
 minute, the first time only.
 
-**New in TAG_DE_LA_VERSION: nothing to install, and Linux, Steam Deck, Raspberry Pi.** The compiler (zig),
-the translator and SDL2 are included, and so is the launcher, on Windows and on Linux.
+**New in TAG_DE_LA_VERSION: the game installs and plays from [RecompLauncher](https://recomplauncher.com).**
+Give it your CD (`.iso` image, `.zip` or folder): it sets up and builds the game, then **Play** starts it
+directly, full screen. Our own launcher is still there, unchanged.
 
-**Which file?**
+### Which file?
 
 | Machine | File |
 |---|---|
@@ -105,69 +17,134 @@ the translator and SDL2 are included, and so is the launcher, on Windows and on 
 | 64-bit Linux PC, Steam Deck | **DoubleTroubleRecomp-TAG_DE_LA_VERSION-x86_64.AppImage** (or `…-Linux-x64.tar.xz`, as a folder) |
 | 64-bit ARM Linux: Raspberry Pi, ClockworkPi | **DoubleTroubleRecomp-TAG_DE_LA_VERSION-aarch64.AppImage** (or `…-Linux-arm64.tar.xz`) |
 
-64-bit systems only. On Linux, `uname -m` prints `x86_64` or `aarch64`.
+With RecompLauncher there's nothing to pick: it takes the right file by itself.
 
-**The game**: the CD's `TUCKER` folder (the one containing `TUCKER.EXE`). An `.iso` image is extracted (the
-simplest) or mounted; extract a `.zip`, `.rar` or `.7z` archive first. The French CD is the reference; the
-English, German, Spanish and Polish versions are recognized, in testing.
+**The game**: versions recognized: English (US), French, German, Spanish and Polish. The game is no longer
+sold; it can be found on abandonware sites. With our launcher, give the CD's `TUCKER` folder (extract an
+`.iso`, `.zip`, `.rar` or `.7z` first); RecompLauncher takes the `.iso` or `.zip` directly.
 
-**How to start**
+### How to start
 
+- **With RecompLauncher**: install the game from its Catalog (or **Bring Your Games** with this release's
+  folder), give your copy, wait about a minute, **Play**. Guide:
+  [Playing with RecompLauncher](https://github.com/Linkatplug/DoubleTroubleRecomp/blob/main/docs/AVEC_RECOMPLAUNCHER.en.md).
 - **Windows**: extract the zip (outside OneDrive), open **DoubleTroubleLauncher.exe**, choose the `TUCKER`
-  folder, **Generate and build** (about 1 min the first time), then **PLAY**. Without the launcher:
-  **DoubleTroubleRecomp.bat**.
-- **Linux, Steam Deck (Desktop Mode), Raspberry Pi**: make the AppImage executable (right click →
-  Properties, or `chmod +x`), open it: the launcher opens, then the same steps. Without the launcher:
-  `--sans-launcher`. If SDL2 or OpenGL is missing, installing it is offered, always with your consent.
-- **Steam Deck in Game Mode**: right click the AppImage → "Add to Steam", after a first run in Desktop Mode.
-  Put `--sans-launcher` in the launch options to go straight to the game, which is fully playable with the
-  controller.
+  folder, **Generate and build**, then **PLAY**.
+- **Linux, Steam Deck (Desktop Mode), Raspberry Pi**: make the AppImage executable, open it: the launcher
+  opens, then the same steps.
 
-Full guide: [docs/GUIDE.en.md](https://github.com/Linkatplug/DoubleTroubleRecomp/blob/main/docs/GUIDE.en.md);
-HD textures on each machine:
-[docs/TEXTURES.en.md](https://github.com/Linkatplug/DoubleTroubleRecomp/blob/main/docs/TEXTURES.en.md).
+Full guide: [docs/GUIDE.en.md](https://github.com/Linkatplug/DoubleTroubleRecomp/blob/main/docs/GUIDE.en.md).
 
-**What's new since the previous version (v0.1.0)**
+### What's new since v0.2.0
 
-*Nothing to install*
-- x86 → C translator rewritten in Rust (`dtr-recomp`): no more Python or capstone. It produces the same C,
-  byte for byte, for the 5 game versions.
-- Built with the bundled **zig**: no more Visual Studio Build Tools. Images and sound identical to the MSVC
-  build (191 test images and sounds).
-- Windows launcher and translator no longer depend on the Visual C++ runtime (`VCRUNTIME140.dll`).
-- The launcher checks zig, the translator and SDL2; MSVC, Python and capstone are now only a developer option.
+*RecompLauncher*
+- `recomplauncher.json` in every file of the release: one-click setup, the game's settings on its page
+  (display, sound, game), saves backed up after every session, buttons for the mods folder, the game folder,
+  bug reports and saves.
+- The launcher's new `--prepare` and `--play` modes, without a window: they read the CD's `.iso` image or
+  `.zip` directly (nothing to mount or extract), recognize the version, build the game, and rebuild it by
+  themselves after an update, from the copy they kept.
+- Under RecompLauncher, everything the game writes stays in the game's folder; no update check of our own.
+- Full screen by default, and always in Big Picture mode.
+- To make an HD pack, open `DoubleTroubleLauncher` from the game's folder (or add `--launcher` to the launch
+  options).
 
-*Linux, Steam Deck, ARM*
-- The game builds and runs on **x86_64 Linux** and **64-bit ARM Linux** (AppImage and `.tar.xz` archive).
-- **Launcher on Linux**: the same as on Windows, opened by the AppImage (game folder, build, saves, mods,
-  HD pack, bug reports). No music on Linux yet.
-- Wide compatibility: launcher and game need at most glibc 2.28 (Debian 10 and newer), static translator.
-  SDL2 and OpenGL, if missing, are offered for installation with your consent.
-- **OpenGL ES 3.0 rendering** picked automatically when OpenGL 3.3 is missing (Raspberry Pi); a clear error
-  window if neither is there.
-- **Steam Deck**: 1280 × 800 full screen and "smooth" filter by default.
-- **Controller** (Xbox, PlayStation, Nintendo, Deck): cursor, clicks, **verb wheel** (Y), inventory
-  (LB / RB), F12 menu (Start), clickable areas (X), **button help card** (hold Select), button names
-  matching the controller.
-- Game files found regardless of case (ISO mounted on Linux, in lowercase).
+*Controller and keyboard*
+- **Left trigger** (LT, L2, ZL) does like Space and X: clickable areas, and skips the current line.
+- **D-pad**: up = full screen (F11), down = subtitles (F2), right = HD pack (F10). The slow cursor is on the
+  right stick.
+- **Space** goes to the game again when the clickable areas are on: it skips the current line, as in 1996.
+  **Esc** (short press on Select) skips the whole cutscene.
+- Button help card updated.
 
-*Comfort*
-- **Visible version**: in the launcher's title bar, the game window's title, and next to "Game built".
-- Messages outside the launcher (`DoubleTroubleRecomp.bat`, AppImage) in **5 languages**, following the
-  system language; `--langue en` forces it.
-- Play on Windows **without the launcher**: `DoubleTroubleRecomp.bat` asks for the folder, builds, starts.
-- Crash reports on Linux too.
-- The HD pack (creation, image export) works from the Linux launcher; without Python, its buttons are
-  greyed out with an explanation. A ready-made pack needs neither Python nor Upscayl.
+*Fixes*
+- Quitting the game normally no longer looks like a crash (exit code 0; the launcher no longer opens its log).
 
-*Not sure yet* (tried on few machines, feedback welcome)
-- The **Linux launcher**: tried in WSL (Ubuntu 24.04), not yet on a real desktop (zenity or kdialog
-  windows), nor on ARM.
-- The **Steam Deck**: settings and controller checked on a PC, not yet on a real Deck.
-- The **Raspberry Pi**: game tried on a ClockworkPi (Compute Module 5); xBR is a bit slow there; HD pack not
-  tried yet.
+*Documentation*
+- The default README is now in English (French in `README.fr.md`). New guide: playing with RecompLauncher.
+
+**Not sure yet** (feedback welcome)
+- RecompLauncher on **Linux**, the **Steam Deck** and in its **Flatpak**: setup tried on Linux (WSL), not yet
+  inside RecompLauncher there.
 - **HD sprites** (characters and objects) are still experimental: play with the HD pack and untick
   "Characters and objects".
 
-Found a bug? In game, **F12 → Report a bug**, then the launcher's **Report** button. No automatic update from
-an archive: the launcher shows its version and a link to this page.
+Found a bug? In game, **F12 → Report a bug**.
+
+---
+
+### 🇫🇷 Français
+
+Recompilation statique de *Bud Tucker in Double Trouble* (DOS, 1996) en C natif : le jeu tourne sur une
+machine actuelle, en grand écran, avec décors HD et mods. **Il faut votre propre copie du jeu** : rien du jeu
+n'est dans ces fichiers. Le jeu est traduit et compilé chez vous, à partir de votre copie, en une minute
+environ, la première fois seulement.
+
+**Nouveau dans TAG_DE_LA_VERSION : le jeu s'installe et se lance depuis [RecompLauncher](https://recomplauncher.com).**
+Donnez-lui votre CD (image `.iso`, `.zip` ou dossier) : il prépare et compile le jeu, puis **Jouer** le lance
+directement, en plein écran. Notre launcher est toujours là, sans changement.
+
+**Quel fichier ?**
+
+| Machine | Fichier |
+|---|---|
+| Windows 64 bits | **DoubleTroubleRecomp-TAG_DE_LA_VERSION.zip** |
+| Linux PC 64 bits, Steam Deck | **DoubleTroubleRecomp-TAG_DE_LA_VERSION-x86_64.AppImage** (ou `…-Linux-x64.tar.xz`, en dossier) |
+| Linux ARM 64 bits : Raspberry Pi, ClockworkPi | **DoubleTroubleRecomp-TAG_DE_LA_VERSION-aarch64.AppImage** (ou `…-Linux-arm64.tar.xz`) |
+
+Avec RecompLauncher, rien à choisir : il prend tout seul le bon fichier.
+
+**Le jeu** : versions reconnues : anglaise (US), française, allemande, espagnole et polonaise. Le jeu n'est
+plus vendu ; on le trouve sur les sites d'abandonware. Avec notre launcher, donnez le dossier `TUCKER` du CD
+(décompressez d'abord une `.iso`, un `.zip`, `.rar` ou `.7z`) ; RecompLauncher prend directement l'`.iso` ou
+le `.zip`.
+
+**Lancer**
+
+- **Avec RecompLauncher** : installez le jeu depuis son Catalogue (ou **Importer vos jeux** avec le dossier de
+  cette release), donnez votre copie, attendez une minute environ, **Jouer**. Guide :
+  [Jouer avec RecompLauncher](https://github.com/Linkatplug/DoubleTroubleRecomp/blob/main/docs/AVEC_RECOMPLAUNCHER.md).
+- **Windows** : décompressez le zip (ailleurs que dans OneDrive), ouvrez **DoubleTroubleLauncher.exe**,
+  choisissez le dossier `TUCKER`, **Générer et compiler**, puis **JOUER**.
+- **Linux, Steam Deck (mode Bureau), Raspberry Pi** : rendez l'AppImage exécutable, ouvrez-la : le launcher
+  s'ouvre, puis mêmes étapes.
+
+Guide complet : [docs/GUIDE.md](https://github.com/Linkatplug/DoubleTroubleRecomp/blob/main/docs/GUIDE.md).
+
+**Nouveautés depuis la v0.2.0**
+
+*RecompLauncher*
+- `recomplauncher.json` dans chaque fichier de la release : configuration en un clic, réglages du jeu sur sa
+  page (affichage, son, jeu), sauvegardes copiées après chaque partie, boutons vers le dossier des mods, le
+  dossier du jeu, les rapports de bug et les sauvegardes.
+- Nouveaux modes `--prepare` et `--play` du launcher, sans fenêtre : ils lisent directement l'image `.iso` ou
+  le `.zip` du CD (rien à monter ni à décompresser), reconnaissent la version, compilent le jeu, et le
+  recompilent seuls après une mise à jour, à partir de la copie gardée.
+- Sous RecompLauncher, tout ce que le jeu écrit reste dans le dossier du jeu ; pas de recherche de mise à jour
+  de notre côté.
+- Plein écran par défaut, et toujours en mode Big Picture.
+- Pour faire un pack HD : ouvrez `DoubleTroubleLauncher` depuis le dossier du jeu (ou ajoutez `--launcher` aux
+  options de lancement).
+
+*Manette et clavier*
+- **Gâchette gauche** (LT, L2, ZL) : comme Espace et X, zones cliquables et réplique passée.
+- **Croix** : haut = plein écran (F11), bas = sous-titres (F2), droite = pack HD (F10). Le curseur lent est
+  sur le stick droit.
+- **Espace** va de nouveau au jeu quand les zones cliquables sont activées : elle passe la réplique en cours,
+  comme en 1996. **Échap** (appui court sur Select) passe toute la cinématique.
+- Carte d'aide des boutons à jour.
+
+*Corrections*
+- Quitter le jeu normalement ne ressemble plus à un plantage (code de sortie 0 ; le launcher n'ouvre plus son
+  journal).
+
+*Documentation*
+- Le README par défaut est en anglais (français dans `README.fr.md`). Nouveau guide : jouer avec RecompLauncher.
+
+**Pas encore sûr** (vos retours sont les bienvenus)
+- RecompLauncher sous **Linux**, sur le **Steam Deck** et dans son **Flatpak** : préparation essayée sous Linux
+  (WSL), pas encore dans RecompLauncher sur ces systèmes.
+- Les **sprites HD** (personnages et objets) restent expérimentaux : jouez avec le pack HD en décochant
+  « Personnages et objets ».
+
+Un bug ? En jeu, **F12 → Signaler un bug**.

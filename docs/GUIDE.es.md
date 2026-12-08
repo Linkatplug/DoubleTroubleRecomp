@@ -115,7 +115,7 @@ mostrar «Windows protegió su PC»: el archivo no está firmado. Haz clic en **
 El mismo launcher existe **en Linux**: la AppImage lo abre ([sección 6](#6-linux-pc)). Todo lo que sigue vale para
 los dos sistemas; las diferencias se indican por el camino.
 
-La **versión del launcher** aparece en su barra de título (`launcher v0.2.0`), y la del juego compilado junto a
+La **versión del launcher** aparece en su barra de título (`launcher v0.3.0`), y la del juego compilado junto a
 «Juego compilado». El juego también muestra la suya en el título de su ventana.
 
 El launcher habla 5 idiomas: francés, inglés, alemán, español y polaco. El idioma se elige arriba a la derecha,

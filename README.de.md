@@ -19,11 +19,11 @@ Deck und ARM-Linux 64 Bit** (Raspberry Pi, ClockworkPi).
 Alles finden Sie auf der Seite der [veröffentlichten Versionen](https://github.com/Linkatplug/DoubleTroubleRecomp/releases).
 **Nichts zu installieren**: Compiler (zig), Übersetzer und SDL2 sind dabei, der Launcher auch.
 
-| Rechner | Release **v0.2.0** |
+| Rechner | Release **v0.3.0** |
 |---|---|
-| **Windows 64 Bit** | `DoubleTroubleRecomp-v0.2.0.zip`: entpacken, dann `DoubleTroubleLauncher.exe` öffnen |
-| **Linux-PC, Steam Deck** | `DoubleTroubleRecomp-v0.2.0-x86_64.AppImage` (oder `…-Linux-x64.tar.xz`, als Ordner): Es öffnet den Launcher |
-| **ARM-Linux 64 Bit** (Raspberry Pi, ClockworkPi) | `DoubleTroubleRecomp-v0.2.0-aarch64.AppImage` (oder `…-Linux-arm64.tar.xz`) |
+| **Windows 64 Bit** | `DoubleTroubleRecomp-v0.3.0.zip`: entpacken, dann `DoubleTroubleLauncher.exe` öffnen |
+| **Linux-PC, Steam Deck** | `DoubleTroubleRecomp-v0.3.0-x86_64.AppImage` (oder `…-Linux-x64.tar.xz`, als Ordner): Es öffnet den Launcher |
+| **ARM-Linux 64 Bit** (Raspberry Pi, ClockworkPi) | `DoubleTroubleRecomp-v0.3.0-aarch64.AppImage` (oder `…-Linux-arm64.tar.xz`) |
 
 Das Spiel wird **auf Ihrem Rechner aus Ihrer Kopie übersetzt und kompiliert**, in etwa einer Minute, nur beim
 ersten Mal. „Vorabversionen“ (`…-test…`) dienen zum Ausprobieren von Neuerungen. Die alte `v0.1.0` verlangte

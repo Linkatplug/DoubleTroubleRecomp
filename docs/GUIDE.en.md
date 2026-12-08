@@ -114,7 +114,7 @@ Double click **`DoubleTroubleLauncher.exe`**, at the root of the extracted folde
 The same launcher exists **on Linux**: the AppImage opens it ([section 6](#6-linux-pc)). Everything below applies
 to both systems; differences are mentioned along the way.
 
-The **launcher's version** shows in its title bar (`launcher v0.2.0`), and the built game's version next
+The **launcher's version** shows in its title bar (`launcher v0.3.0`), and the built game's version next
 to "Game built". The game also shows its own in its window title.
 
 The launcher speaks 5 languages: French, English, German, Spanish and Polish. The language is chosen at

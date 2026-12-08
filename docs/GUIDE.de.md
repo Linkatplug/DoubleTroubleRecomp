@@ -118,7 +118,7 @@ zeigt vielleicht „Der Computer wurde durch Windows geschützt“: Die Datei is
 Derselbe Launcher existiert **unter Linux**: Das AppImage öffnet ihn ([Abschnitt 6](#6-linux-pc)). Alles Folgende
 gilt für beide Systeme; Unterschiede werden unterwegs genannt.
 
-Die **Version des Launchers** steht in seiner Titelleiste (`launcher v0.2.0`), die des kompilierten Spiels
+Die **Version des Launchers** steht in seiner Titelleiste (`launcher v0.3.0`), die des kompilierten Spiels
 neben „Spiel kompiliert“. Das Spiel zeigt seine eigene im Titel seines Fensters.
 
 Der Launcher spricht 5 Sprachen: Französisch, Englisch, Deutsch, Spanisch und Polnisch. Die Sprache wählen Sie
