@@ -112,10 +112,10 @@ joueur décompresse et donne le dossier.
 |---|---|---|
 | Réglages | `settings.ini` dans `%APPDATA%\DoubleTroubleRecomp` ou `~/.config/DoubleTroubleRecomp` (`runtime/menu.c`, `settings_default_path`) | **Fait** : `$RECOMPLAUNCHER_DATA/settings.ini` quand la variable existe |
 | Parties F12, rapports de bug | `parties/` et `rapports/` à côté de `settings.ini` (`saves.c`, `report.c`, qui partent de `settings_default_path`) | **Fait** : ils suivent `settings_default_path` |
-| Programme unique | Le launcher a une fenêtre ; `DoubleTroubleRecomp.bat` et `AppRun` posent des questions | Modes sans fenêtre `--prepare` et `--play` dans `DoubleTroubleLauncher` |
-| Lire la copie | Il faut monter l'ISO et donner le dossier | Lecteur ISO 9660 et lecteur zip dans `--prepare` |
+| Programme unique | Le launcher a une fenêtre ; `DoubleTroubleRecomp.bat` et `AppRun` posent des questions | **Fait** : modes sans fenêtre `--prepare` et `--play` dans `DoubleTroubleLauncher` (`launcher/src/recomp.rs`) |
+| Lire la copie | Il faut monter l'ISO et donner le dossier | **Fait** : lecteurs ISO 9660 et zip (`launcher/src/copie.rs`) |
 | `AppRun` (Linux) | Données dans `XDG_DATA_HOME`, installe SDL2 avec `sudo`, ouvre le launcher s'il y a un écran | Transmettre `--prepare`, `--play`, `--launcher` au launcher ; pas de `sudo` si `RECOMPLAUNCHER=1` |
-| Launcher ouvert sous RecompLauncher | Réglages, mods, musique dans `%APPDATA%` | Utiliser `RECOMPLAUNCHER_DATA` quand elle existe ; aucune proposition de mise à jour |
+| Launcher ouvert sous RecompLauncher | Réglages, mods, musique dans `%APPDATA%` | **Fait** : `plat::config_dir` et les sauvegardes suivent `RECOMPLAUNCHER_DATA` ; sous RecompLauncher, « Installé par RecompLauncher, qui le tient à jour » au lieu des mises à jour |
 | Release | Pas de JSON | `recomplauncher.json` dans le zip, les tar.xz et les AppImage (`release.yml`, `tools/paquet_release.sh`, `tools/paquet_appimage.sh`) |
 
 ---
@@ -142,7 +142,7 @@ joueur décompresse et donne le dossier.
     "program": ["DoubleTroubleLauncher.exe", "DoubleTroubleRecomp-x86_64.AppImage", "DoubleTroubleRecomp-aarch64.AppImage", "DoubleTroubleRecomp.sh"],
     "args": ["--prepare", "--game={input:game}", "--data", "{data}"],
     "label": "Translating and compiling the game from your CD",
-    "done": ["{data}/build/prepared.txt"],
+    "done": ["{data}/prepared.txt"],
     "keeps_copy": true
   },
   "start": {
@@ -158,7 +158,7 @@ joueur décompresse et donne le dossier.
   ],
   "folders": {
     "game": [{ "path": "{data}/cd" }],
-    "mods": [{ "path": "{data}/mods" }],
+    "mods": [{ "path": "{install}/mods" }],
     "reports": [{ "path": "{data}/rapports" }],
     "saves": [{ "path": "{data}/saves" }],
     "install": [{ "path": "{install}" }]
@@ -192,45 +192,56 @@ Points à vérifier en écrivant le vrai fichier :
 
 ---
 
-## 5. L'étape `--prepare`
+## 5. L'étape `--prepare` (fait, `launcher/src/recomp.rs`)
 
 ```
-DoubleTroubleLauncher --prepare --game=COPIE --data DOSSIER
+DoubleTroubleLauncher --prepare [--game=COPIE] [--data DOSSIER]
 ```
 
-1. Nettoie une préparation interrompue (dossier temporaire, témoin absent).
-2. Si `{data}/build/prepared.txt` existe et correspond à cette release, à la même copie et aux mêmes options :
-   `progress 1 Already built`, code 0.
-3. Sinon, efface le témoin, puis trouve `TUCKER/TUCKER.EXE` dans la copie (ISO 9660, zip, dossier du CD ou
-   dossier `TUCKER`). Si rien : `wrong-input game <raison>`, code 1.
-4. Copie le dossier `TUCKER` dans `{data}/cd` (`progress 0.1 … 0.3`). Sans copie (rejeu après mise à jour,
-   `keeps_copy`), repart de `{data}/cd`.
-5. Reconnaît la version par MD5 (table existante, `launcher/src/version.rs`).
-6. Traduit et compile avec `dtr-recomp` et zig, comme `build_zig.bat` / `build_zig.sh`, dans `{data}/build`
-   (`progress 0.4 … 0.95`, une ligne au moins toutes les quelques secondes).
-7. Écrit `{data}/build/prepared.txt` (release, version du jeu, empreinte de la copie) en dernier.
-8. En cas d'échec, la dernière ligne dit la raison en mots simples.
+DOSSIER : `--data`, sinon `RECOMPLAUNCHER_DATA`. Les textes sont en anglais : RecompLauncher ne dit pas au jeu la
+langue du joueur.
 
-## 6. L'étape `--play`
+1. Efface une copie interrompue (`{data}/cd.tmp`).
+2. Si `{data}/prepared.txt` correspond à cette release (`VERSION`, sinon `git describe`), à la même copie
+   (chemin, taille, date) et que le jeu compilé est là : `progress 1.00 Already built`, code 0.
+3. Sinon, efface le témoin. Avec `--game` : copie le dossier qui contient `TUCKER.EXE` (ISO 9660 en secteurs de
+   2048 ou 2352 octets, zip « stocké » ou « deflate », dossier du CD ou dossier `TUCKER`) dans `{data}/cd.tmp`,
+   puis le renomme en `{data}/cd` (`progress 0.02 … 0.30`). La même copie donnée à nouveau n'est pas recopiée.
+   Sans `--game` (nouvelle release, `keeps_copy`) : repart de `{data}/cd`. Copie introuvable ou qui n'est pas le
+   jeu : `wrong-input game <raison>`, code 1.
+4. Reconnaît la version par MD5 (`launcher/src/version.rs`) ; inconnue : `wrong-input game`.
+5. Lance `build_zig.bat "{data}/cd"` (Windows) ou `sh build_zig.sh '{data}/cd'` (Linux) **dans le dossier du
+   jeu**, comme la fenêtre du launcher : le jeu compilé est dans `{install}/build` (`build_xx` pour les autres
+   versions). Le guide de RecompLauncher l'autorise (on écrit dans `{install}` ou `{data}`) ; les fichiers de la
+   release n'y sont pas, une mise à jour ne les touche donc pas, et la préparation recompile après chaque release.
+   Chaque ligne du script est recopiée (journal complet) et fait avancer la barre jusqu'à 0.95.
+6. Écrit `{data}/prepared.txt` (release, version du jeu, empreinte de la copie) en dernier :
+   `progress 1.00 Ready to play`.
+
+## 6. L'étape `--play` (fait)
 
 ```
-DoubleTroubleLauncher --play --data DOSSIER [--launcher] [options du joueur]
+DoubleTroubleLauncher --play [--data DOSSIER] [--launcher] [options du joueur…]
 ```
 
-Lance `{data}/build/tucker(.exe)` avec `--cd {data}/cd --exe {data}/cd/TUCKER.EXE --hd {data}/cd
---root {install} --saves {data}/saves --config {data}/settings.ini`, comme le launcher aujourd'hui. Avec
-`--launcher`, ouvre la fenêtre du launcher à la place, réglée sur `{data}`.
+Lance `{install}/build[_xx]/tucker(.exe)` avec `--cd {data}/cd --exe {data}/cd/TUCKER.EXE --hd {data}/cd
+--root {data} --saves {data}/saves[_xx] --config {data}/settings.ini --son`, puis les options du joueur, et
+attend la fin du jeu (RecompLauncher sauvegarde les parties à ce moment). La sortie d'erreur du jeu va dans
+`{data}/logs/tucker.log` (la précédente dans `tucker.1.log`) : RecompLauncher joint ce journal à un rapport de
+plantage. Pas préparé : message et code 3.
 
----
+Avec `--launcher`, ouvre la fenêtre du launcher : `RECOMPLAUNCHER_DATA` est défini, `launcher.ini`,
+`settings.ini`, parties, rapports et musique vont dans `{data}` (`plat::config_dir`), les sauvegardes dans
+`{data}/saves`, et la copie `{data}/cd` est choisie la première fois.
 
 ## 7. Travail à faire
 
 | Partie | Quoi | Taille |
 |---|---|---|
 | runtime | ~~`settings_default_path` lit `RECOMPLAUNCHER_DATA` en premier (parties et rapports suivent)~~ **fait** (voir section 9) | petit |
-| launcher | `--prepare` : copie, version, compilation, progression, témoin, `wrong-input` | moyen (~300 lignes) |
-| launcher | lecteurs ISO 9660 et zip (`flate2`, déjà présent par `png`) | moyen (~250 lignes) |
-| launcher | `--play`, `--launcher`, chemins sous `RECOMPLAUNCHER_DATA`, pas de mise à jour | petit |
+| launcher | ~~`--prepare` : copie, version, compilation, progression, témoin, `wrong-input`~~ **fait** | moyen |
+| launcher | ~~lecteurs ISO 9660 et zip (`flate2`, déjà présent par `png`)~~ **fait** | moyen |
+| launcher | ~~`--play`, `--launcher`, chemins sous `RECOMPLAUNCHER_DATA`, pas de mise à jour~~ **fait** | petit |
 | `AppRun` | transmettre les modes ; pas de `sudo` sous RecompLauncher | petit (~20 lignes) |
 | `recomplauncher.json` | le fichier complet, validé par le schéma | petit |
 | CI | copier le JSON dans les archives et les AppImage | petit |
@@ -254,3 +265,14 @@ piloter pour les essais. Chaque essai se note dans [ESSAIS_A_FAIRE.md](ESSAIS_A_
   `--saves` (sauvegardes, `NOFILES.DTA`, `SAVEGM.*`), que `--play` mettra sous `{data}`. Essayé sous Windows (build
   zig, version fr, `-v`) : avec la variable, `[réglages] <data>\settings.ini` ; sans,
   `%APPDATA%\DoubleTroubleRecomp\settings.ini` comme avant. `menu.c`, `saves.c`, `report.c` compilent sous Linux (gcc, WSL).
+- **2026-12-08, launcher.** Modes `--prepare`, `--play` et `--launcher` (`recomp.rs`), lecteurs ISO 9660 et zip
+  (`copie.rs`, `flate2` devenu dépendance directe : il était déjà là par `png`, rien de téléchargé),
+  `plat::config_dir` et les sauvegardes sous `RECOMPLAUNCHER_DATA`, message « Installé par RecompLauncher » à la
+  place des mises à jour, console reprise quand on tape la commande dans un terminal Windows. Essais Windows, dossier
+  de données avec une espace : ISO FR (5 840 fichiers copiés, identiques au CD monté, 12 s en tout), zip EN, ES, DE,
+  ISO PL, dossier du CD : tous reconnus et compilés ; deuxième passage avec ou sans `--game` : « Already built » ;
+  mauvais fichier, mauvais dossier, pas de copie : `wrong-input game`, code 1 ; `--play` : jeu lancé, launcher qui
+  attend sa fin, réglages dans le dossier de données ; `--play --launcher` : fenêtre ouverte, `launcher.ini` dans
+  le dossier de données. Linux (WSL, copie dans /root, effacée ensuite) : launcher compilé sans avertissement,
+  `--prepare` depuis l'ISO FR et le zip EN réussi, deuxième passage « Already built ». Tests : 24 réussis. Reste
+  `AppRun` (transmettre ces options) pour l'AppImage et le tar.xz.
