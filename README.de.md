@@ -59,7 +59,7 @@ oder mit dem Werkzeug Ihrer Wahl, unter Windows, Linux, auf dem Steam Deck und d
 | Übersetzung x86 → C (`TUCKER.EXE`: 960 Funktionen, `INTRO.EXE`: 540) | ✅ |
 | Laufzeit: CPU, x87-FPU, DOS/4GW, VGA, PIT-Zeitgeber | ✅ |
 | Intro (Merit-Logo, Titel, Labor) | ✅ |
-| Spiel: Orte, Oberfläche, Verben, Bewegung | ✅ spielbar, im Test |
+| Spiel: Orte, Oberfläche, Verben, Bewegung | ✅ spielbar |
 | Ton: SDL2-Mixer, emulierter AIL-Treiber (Geräusche, Musik, Stimmen) | ✅ |
 | Zwischensequenzen | 🚧 |
 | Einstellungsmenü im Spiel (F12), `settings.ini` mit dem Launcher geteilt | ✅ |
@@ -69,8 +69,8 @@ oder mit dem Werkzeug Ihrer Wahl, unter Windows, Linux, auf dem Steam Deck und d
 | Spielversionen: Englisch (US), Französisch, Deutsch, Spanisch, Polnisch | ✅ |
 | Untertitel (F2) in den Versionen EN, DE, ES, PL | ✅ |
 | Kompilieren ohne Installation: Übersetzer in Rust, zig mitgeliefert | ✅ |
-| Launcher Windows und Linux: Kompilieren, Spielstände je Version, Mods, HD-Paket, Aktualisierungen | ✅; Linux im Test |
-| Linux-PC und ARM-Linux 64 Bit (AppImage, mit Launcher) | ✅ im Test |
+| Launcher Windows und Linux: Kompilieren, Spielstände je Version, Mods, HD-Paket, Aktualisierungen | ✅ |
+| Linux-PC und ARM-Linux 64 Bit (AppImage, mit Launcher) | ✅ |
 | Steam Deck: Vollbild, Controller (Verbrad, Hilfekarte) | ✅ im Test, noch nicht auf einem echten Deck |
 | Meldungen außerhalb des Launchers in 5 Sprachen (`--langue`) | ✅ |
 | Fehlerberichte (F12 oder Absturz), Meldung auf GitHub | ✅ |

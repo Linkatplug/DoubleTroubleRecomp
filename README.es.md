@@ -59,7 +59,7 @@ herramienta que prefieras, en Windows, Linux, la Steam Deck y la Raspberry Pi.
 | Traducción x86 → C (`TUCKER.EXE`: 960 funciones, `INTRO.EXE`: 540) | ✅ |
 | Runtime: CPU, FPU x87, DOS/4GW, VGA, temporizador PIT | ✅ |
 | Intro (logo de Merit, título, laboratorio) | ✅ |
-| Juego: lugares, interfaz, verbos, desplazamientos | ✅ jugable, en pruebas |
+| Juego: lugares, interfaz, verbos, desplazamientos | ✅ jugable |
 | Sonido: mezclador SDL2, controlador AIL emulado (efectos, música, voces) | ✅ |
 | Cinemáticas | 🚧 |
 | Menú de ajustes en el juego (F12), `settings.ini` compartido con el launcher | ✅ |
@@ -69,8 +69,8 @@ herramienta que prefieras, en Windows, Linux, la Steam Deck y la Raspberry Pi.
 | Versiones del juego: inglesa (US), francesa, alemana, española, polaca | ✅ |
 | Subtítulos (F2) en las versiones EN, DE, ES, PL | ✅ |
 | Compilar sin instalar nada: traductor en Rust, zig incluido | ✅ |
-| Launcher Windows y Linux: compilación, partidas por versión, mods, pack HD, actualizaciones | ✅; Linux en pruebas |
-| Linux PC y Linux ARM de 64 bits (AppImage, con launcher) | ✅ en pruebas |
+| Launcher Windows y Linux: compilación, partidas por versión, mods, pack HD, actualizaciones | ✅ |
+| Linux PC y Linux ARM de 64 bits (AppImage, con launcher) | ✅ |
 | Steam Deck: pantalla completa, mando (rueda de verbos, tarjeta de ayuda) | ✅ en pruebas, aún no en una Deck real |
 | Mensajes fuera del launcher en 5 idiomas (`--langue`) | ✅ |
 | Informes de errores (F12 o cierre inesperado), aviso en GitHub | ✅ |
