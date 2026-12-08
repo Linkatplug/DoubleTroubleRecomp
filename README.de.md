@@ -14,6 +14,8 @@ Deck und ARM-Linux 64 Bit** (Raspberry Pi, ClockworkPi).
 
 > 💿 **Sie brauchen Ihre eigene Kopie des Spiels.** Erkannte Versionen: **Englisch (US)**, Französisch, Deutsch, Spanisch und Polnisch. Das Spiel wird nicht mehr verkauft; man findet es auf Abandonware-Seiten. **Mit unserem Launcher funktioniert ein Archiv (`.zip`, `.rar`, `.7z`) nicht direkt: Entpacken Sie es zuerst** (Rechtsklick → *Alle extrahieren* oder 7-Zip). RecompLauncher nimmt das `.iso`-Abbild oder das `.zip` der CD direkt an.
 
+> 🎮 **Kompatibel mit [RecompLauncher](https://recomplauncher.com)**: mit einem Klick installieren und spielen, aus dem `.iso` oder `.zip` Ihrer CD. **[Anleitung: mit RecompLauncher spielen (Englisch)](https://github.com/Linkatplug/DoubleTroubleRecomp/wiki/RecompLauncher-EN)**
+
 ## Herunterladen
 
 Alles finden Sie auf der Seite der [veröffentlichten Versionen](https://github.com/Linkatplug/DoubleTroubleRecomp/releases).

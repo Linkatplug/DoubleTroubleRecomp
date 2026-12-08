@@ -14,6 +14,8 @@ mods, sin modificar ni redistribuir nunca los archivos originales. **Windows, Li
 
 > 💿 **Necesitas tu propia copia del juego.** Versiones reconocidas: **inglesa (US)**, francesa, alemana, española y polaca. El juego ya no se vende; se encuentra en los sitios de abandonware. **Con nuestro launcher, un archivo comprimido (`.zip`, `.rar`, `.7z`) no funciona tal cual: descomprímelo primero** (clic derecho → *Extraer todo*, o 7-Zip). RecompLauncher acepta directamente la imagen `.iso` o el `.zip` del CD.
 
+> 🎮 **Compatible con [RecompLauncher](https://recomplauncher.com)**: instalar y jugar con un clic, desde el `.iso` o el `.zip` de tu CD. **[Tutorial: jugar con RecompLauncher (inglés)](https://github.com/Linkatplug/DoubleTroubleRecomp/wiki/RecompLauncher-EN)**
+
 ## Descargar
 
 Todo está en la página de [versiones publicadas](https://github.com/Linkatplug/DoubleTroubleRecomp/releases).

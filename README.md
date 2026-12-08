@@ -14,6 +14,8 @@ Linux** (Raspberry Pi, ClockworkPi).
 
 > 💿 **You need your own copy of the game.** Recognized versions: **English (US)**, French, German, Spanish and Polish. The game is no longer sold; it can be found on abandonware sites. **With our launcher, an archive (`.zip`, `.rar`, `.7z`) does not work as is: extract it first** (right click → *Extract all*, or 7-Zip). RecompLauncher takes the CD's `.iso` image or `.zip` directly.
 
+> 🎮 **Compatible with [RecompLauncher](https://recomplauncher.com)**: install and play in one click, from your CD's `.iso` or `.zip`. **[How-to: playing with RecompLauncher](https://github.com/Linkatplug/DoubleTroubleRecomp/wiki/RecompLauncher-EN)**
+
 ## Download
 
 Everything is on the [releases page](https://github.com/Linkatplug/DoubleTroubleRecomp/releases).
