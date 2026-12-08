@@ -57,7 +57,7 @@ geht über das Internet.
 
 ## 2. Das Originalspiel vorbereiten
 
-> 💿 **Sie brauchen Ihre eigene Kopie des Spiels.** Erkannte Versionen: **Englisch (US)**, Französisch, Deutsch, Spanisch und Polnisch. Am meisten getestet ist **die französische CD als ISO-Abbild** (so prüfen Sie es: `TUCKER\TUCKER.EXE` ist **284 677 Bytes** groß); die anderen werden kompiliert, sind aber noch im Test (die spanische hat keine Sprachausgabe: ihre Sätze bleiben lange genug zum Lesen stehen) ([Details](TECHNIQUE.en.md#7-game-versions)). Das Spiel wird nicht mehr verkauft; man findet es auf Abandonware-Seiten. **Mit unserem Launcher funktioniert ein Archiv (`.zip`, `.rar`, `.7z`) nicht direkt: Entpacken Sie es zuerst** (Rechtsklick → *Alle extrahieren* oder 7-Zip). RecompLauncher nimmt das `.iso`-Abbild oder das `.zip` der CD direkt an.
+> 💿 **Sie brauchen Ihre eigene Kopie des Spiels.** Erkannte Versionen: **Englisch (US)**, Französisch, Deutsch, Spanisch und Polnisch. Das Spiel wird nicht mehr verkauft; man findet es auf Abandonware-Seiten. **Mit unserem Launcher funktioniert ein Archiv (`.zip`, `.rar`, `.7z`) nicht direkt: Entpacken Sie es zuerst** (Rechtsklick → *Alle extrahieren* oder 7-Zip). RecompLauncher nimmt das `.iso`-Abbild oder das `.zip` der CD direkt an.
 
 Das Projekt braucht den **Ordner `TUCKER`**, der **`TUCKER.EXE`** und **`INTRO.EXE`** enthält, mit den übrigen
 Dateien der CD (Bilder, Töne, Videos). Sie können auch den Ordner angeben, der ihn enthält.

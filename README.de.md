@@ -1,6 +1,6 @@
 <p align="center"><img src="docs/images/logo-en.png" alt="DoubleTroubleRecomp"></p>
 
-🇫🇷 [Français](README.md) · 🇺🇸 [English](README.en.md) · 🇩🇪 **Deutsch** · 🇪🇸 [Español](README.es.md) · 🇵🇱 [Polski](README.pl.md)
+🇺🇸 [English](README.md) · 🇫🇷 [Français](README.fr.md) · 🇩🇪 **Deutsch** · 🇪🇸 [Español](README.es.md) · 🇵🇱 [Polski](README.pl.md)
 
 **Statische Rekompilierung von *Bud Tucker in Double Trouble* (Merit Studios, DOS, 1996) in nativen C-Code.**
 
@@ -12,7 +12,7 @@ Deck und ARM-Linux 64 Bit** (Raspberry Pi, ClockworkPi).
 > ⚠️ In Arbeit. **Sie müssen das Originalspiel besitzen**: Dieses Repository enthält keine Spieldateien und
 > keinen aus seinen Programmen erzeugten Code.
 
-> 💿 **Sie brauchen Ihre eigene Kopie des Spiels.** Erkannte Versionen: **Englisch (US)**, Französisch, Deutsch, Spanisch und Polnisch. Am meisten getestet ist **die französische CD als ISO-Abbild** (so prüfen Sie es: `TUCKER\TUCKER.EXE` ist **284 677 Bytes** groß); die anderen werden kompiliert, sind aber noch im Test (die spanische hat keine Sprachausgabe: ihre Sätze bleiben lange genug zum Lesen stehen) ([Details](docs/TECHNIQUE.en.md#7-game-versions)). Das Spiel wird nicht mehr verkauft; man findet es auf Abandonware-Seiten. **Mit unserem Launcher funktioniert ein Archiv (`.zip`, `.rar`, `.7z`) nicht direkt: Entpacken Sie es zuerst** (Rechtsklick → *Alle extrahieren* oder 7-Zip). RecompLauncher nimmt das `.iso`-Abbild oder das `.zip` der CD direkt an.
+> 💿 **Sie brauchen Ihre eigene Kopie des Spiels.** Erkannte Versionen: **Englisch (US)**, Französisch, Deutsch, Spanisch und Polnisch. Das Spiel wird nicht mehr verkauft; man findet es auf Abandonware-Seiten. **Mit unserem Launcher funktioniert ein Archiv (`.zip`, `.rar`, `.7z`) nicht direkt: Entpacken Sie es zuerst** (Rechtsklick → *Alle extrahieren* oder 7-Zip). RecompLauncher nimmt das `.iso`-Abbild oder das `.zip` der CD direkt an.
 
 ## Herunterladen
 
@@ -64,7 +64,7 @@ oder mit dem Werkzeug Ihrer Wahl, unter Windows, Linux, auf dem Steam Deck und d
 | Darstellung OpenGL 3.3 oder OpenGL ES 3.0 (Raspberry Pi); Filter Scharf, Geglättet, xBR, CRT; 4:3 | ✅ |
 | Mods und HD-Hintergrundpaket (Upscayl oder beliebiges Werkzeug) | ✅ |
 | HD-Sprites: Figuren, Objekte, Cursor | ✅ experimentell |
-| Spielversionen: Französisch, Englisch (US), Deutsch, Spanisch, Polnisch | ✅ FR; andere im Test |
+| Spielversionen: Englisch (US), Französisch, Deutsch, Spanisch, Polnisch | ✅ |
 | Untertitel (F2) in den Versionen EN, DE, ES, PL | ✅ |
 | Kompilieren ohne Installation: Übersetzer in Rust, zig mitgeliefert | ✅ |
 | Launcher Windows und Linux: Kompilieren, Spielstände je Version, Mods, HD-Paket, Aktualisierungen | ✅; Linux im Test |

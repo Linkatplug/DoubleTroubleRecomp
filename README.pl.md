@@ -1,6 +1,6 @@
 <p align="center"><img src="docs/images/logo-en.png" alt="DoubleTroubleRecomp"></p>
 
-🇫🇷 [Français](README.md) · 🇺🇸 [English](README.en.md) · 🇩🇪 [Deutsch](README.de.md) · 🇪🇸 [Español](README.es.md) · 🇵🇱 **Polski**
+🇺🇸 [English](README.md) · 🇫🇷 [Français](README.fr.md) · 🇩🇪 [Deutsch](README.de.md) · 🇪🇸 [Español](README.es.md) · 🇵🇱 **Polski**
 
 **Statyczna rekompilacja gry *Bud Tucker in Double Trouble* (Merit Studios, DOS, 1996) do natywnego C.**
 
@@ -12,7 +12,7 @@ modyfikowania i rozpowszechniania oryginalnych plików. **Windows, Linux, Steam 
 > ⚠️ Prace w toku. **Musisz mieć oryginalną grę**: to repozytorium nie zawiera żadnych plików gry ani kodu
 > wygenerowanego z jej plików wykonywalnych.
 
-> 💿 **Potrzebna jest własna kopia gry.** Rozpoznawane wersje: **angielska (US)**, francuska, niemiecka, hiszpańska i polska. Najlepiej przetestowana jest **francuska płyta jako obraz ISO** (jak sprawdzić: `TUCKER\TUCKER.EXE` ma **284 677 bajtów**); pozostałe się kompilują, ale wciąż są w testach (hiszpańska nie ma głosów: jej kwestie zostają na ekranie na czas czytania) ([szczegóły](docs/TECHNIQUE.en.md#7-game-versions)). Gra nie jest już sprzedawana; można ją znaleźć na stronach z abandonware. **W naszym launcherze archiwum (`.zip`, `.rar`, `.7z`) nie działa bezpośrednio: najpierw je rozpakuj** (prawy przycisk → *Wyodrębnij wszystkie* albo 7-Zip). RecompLauncher przyjmuje bezpośrednio obraz `.iso` lub `.zip` płyty.
+> 💿 **Potrzebna jest własna kopia gry.** Rozpoznawane wersje: **angielska (US)**, francuska, niemiecka, hiszpańska i polska. Gra nie jest już sprzedawana; można ją znaleźć na stronach z abandonware. **W naszym launcherze archiwum (`.zip`, `.rar`, `.7z`) nie działa bezpośrednio: najpierw je rozpakuj** (prawy przycisk → *Wyodrębnij wszystkie* albo 7-Zip). RecompLauncher przyjmuje bezpośrednio obraz `.iso` lub `.zip` płyty.
 
 ## Pobieranie
 
@@ -64,7 +64,7 @@ dowolnym narzędziem, w Windows, Linuksie, na Steam Decku i Raspberry Pi.
 | Obraz OpenGL 3.3 lub OpenGL ES 3.0 (Raspberry Pi); filtry Ostry, Wygładzony, xBR, CRT; 4:3 | ✅ |
 | Mody i pakiet teł HD (Upscayl lub dowolne narzędzie) | ✅ |
 | Sprite'y HD: postacie, przedmioty, kursor | ✅ eksperymentalne |
-| Wersje gry: francuska, angielska (US), niemiecka, hiszpańska, polska | ✅ FR; pozostałe w testach |
+| Wersje gry: angielska (US), francuska, niemiecka, hiszpańska, polska | ✅ |
 | Napisy (F2) w wersjach EN, DE, ES, PL | ✅ |
 | Kompilacja bez instalowania czegokolwiek: tłumacz w Rust, dołączony zig | ✅ |
 | Launcher Windows i Linux: kompilacja, zapisy dla każdej wersji, mody, pakiet HD, aktualizacje | ✅; Linux w testach |

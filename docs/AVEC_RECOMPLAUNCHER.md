@@ -25,9 +25,7 @@ Notre propre launcher reste disponible pour qui n'utilise pas RecompLauncher : v
   | polonaise | image `.iso` | le `.iso` tel quel |
   | toutes | CD ou dossier déjà décompressé | le dossier du CD, ou son dossier `TUCKER` |
 
-  Les `.rar` et `.7z` ne sont pas lus : décompressez-les d'abord et donnez le dossier. La version française est
-  la plus essayée ; les autres sont encore en test (l'espagnole n'a pas de voix : ses répliques restent affichées
-  le temps de les lire).
+  Les `.rar` et `.7z` ne sont pas lus : décompressez-les d'abord et donnez le dossier.
 - **Le PC** : Windows 10 ou plus récent, ou Linux (glibc 2.28 ou plus récent) ; OpenGL 3.3 (OpenGL ES 3.0 sur
   les cartes ARM). Sous Linux, SDL2 et OpenGL viennent du système : ils sont déjà là sur le Steam Deck et sur un
   bureau Linux ordinaire.

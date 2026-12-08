@@ -25,9 +25,7 @@ Our own launcher is still there for those who don't use RecompLauncher: see the 
   | Polish | `.iso` image | the `.iso` as is |
   | any | CD or an already extracted folder | the CD's folder, or its `TUCKER` folder |
 
-  `.rar` and `.7z` archives aren't read: extract them first and give the folder. The French version is the most
-  tested; the others are still in testing (the Spanish one has no voices: its lines stay on screen long enough to
-  read them).
+  `.rar` and `.7z` archives aren't read: extract them first and give the folder.
 - **The PC**: Windows 10 or newer, or Linux (glibc 2.28 or newer); OpenGL 3.3 (OpenGL ES 3.0 on ARM boards). On
   Linux, SDL2 and OpenGL come from the system: they're already there on the Steam Deck and on an ordinary Linux
   desktop.

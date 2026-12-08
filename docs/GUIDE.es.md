@@ -56,7 +56,7 @@ compilador (zig). La traducción se hace **a partir de tu copia**: nada del jueg
 
 ## 2. Preparar el juego original
 
-> 💿 **Necesitas tu propia copia del juego.** Versiones reconocidas: **inglesa (US)**, francesa, alemana, española y polaca. La más probada es **el CD francés, como imagen ISO** (cómo comprobarlo: `TUCKER\TUCKER.EXE` ocupa **284 677 bytes**); las demás se compilan pero siguen en pruebas (la española no tiene voces: sus frases se quedan en pantalla el tiempo de leerlas) ([detalles](TECHNIQUE.en.md#7-game-versions)). El juego ya no se vende; se encuentra en los sitios de abandonware. **Con nuestro launcher, un archivo comprimido (`.zip`, `.rar`, `.7z`) no funciona tal cual: descomprímelo primero** (clic derecho → *Extraer todo*, o 7-Zip). RecompLauncher acepta directamente la imagen `.iso` o el `.zip` del CD.
+> 💿 **Necesitas tu propia copia del juego.** Versiones reconocidas: **inglesa (US)**, francesa, alemana, española y polaca. El juego ya no se vende; se encuentra en los sitios de abandonware. **Con nuestro launcher, un archivo comprimido (`.zip`, `.rar`, `.7z`) no funciona tal cual: descomprímelo primero** (clic derecho → *Extraer todo*, o 7-Zip). RecompLauncher acepta directamente la imagen `.iso` o el `.zip` del CD.
 
 El proyecto necesita la **carpeta `TUCKER`**, la que contiene **`TUCKER.EXE`** e **`INTRO.EXE`**, con los demás
 archivos del CD (imágenes, sonidos, vídeos). También puedes indicar la carpeta que la contiene.
