@@ -110,8 +110,8 @@ joueur décompresse et donne le dossier.
 
 | Sujet | Aujourd'hui (`main`) | À faire |
 |---|---|---|
-| Réglages | `settings.ini` dans `%APPDATA%\DoubleTroubleRecomp` ou `~/.config/DoubleTroubleRecomp` (`runtime/menu.c`, `settings_default_path`) | `$RECOMPLAUNCHER_DATA/settings.ini` quand la variable existe |
-| Parties F12, rapports de bug | `parties/` et `rapports/` à côté de `settings.ini` (`saves.c`, `report.c`, qui partent de `settings_default_path`) | Rien de plus : ils suivent `settings_default_path` |
+| Réglages | `settings.ini` dans `%APPDATA%\DoubleTroubleRecomp` ou `~/.config/DoubleTroubleRecomp` (`runtime/menu.c`, `settings_default_path`) | **Fait** : `$RECOMPLAUNCHER_DATA/settings.ini` quand la variable existe |
+| Parties F12, rapports de bug | `parties/` et `rapports/` à côté de `settings.ini` (`saves.c`, `report.c`, qui partent de `settings_default_path`) | **Fait** : ils suivent `settings_default_path` |
 | Programme unique | Le launcher a une fenêtre ; `DoubleTroubleRecomp.bat` et `AppRun` posent des questions | Modes sans fenêtre `--prepare` et `--play` dans `DoubleTroubleLauncher` |
 | Lire la copie | Il faut monter l'ISO et donner le dossier | Lecteur ISO 9660 et lecteur zip dans `--prepare` |
 | `AppRun` (Linux) | Données dans `XDG_DATA_HOME`, installe SDL2 avec `sudo`, ouvre le launcher s'il y a un écran | Transmettre `--prepare`, `--play`, `--launcher` au launcher ; pas de `sudo` si `RECOMPLAUNCHER=1` |
@@ -227,7 +227,7 @@ Lance `{data}/build/tucker(.exe)` avec `--cd {data}/cd --exe {data}/cd/TUCKER.EX
 
 | Partie | Quoi | Taille |
 |---|---|---|
-| runtime | `settings_default_path` lit `RECOMPLAUNCHER_DATA` en premier (parties et rapports suivent) | petit |
+| runtime | ~~`settings_default_path` lit `RECOMPLAUNCHER_DATA` en premier (parties et rapports suivent)~~ **fait** (voir section 9) | petit |
 | launcher | `--prepare` : copie, version, compilation, progression, témoin, `wrong-input` | moyen (~300 lignes) |
 | launcher | lecteurs ISO 9660 et zip (`flate2`, déjà présent par `png`) | moyen (~250 lignes) |
 | launcher | `--play`, `--launcher`, chemins sous `RECOMPLAUNCHER_DATA`, pas de mise à jour | petit |
@@ -246,3 +246,11 @@ RecompLauncher 0.90.0-beta.70 est installé sur le PC de l'utilisateur. Ses outi
 Developers) ne sont pas encore activés : « Add a build » lit un dossier local avec le JSON, sans rien
 télécharger ni publier. Leur « Test control » (variable `RECOMPLAUNCHER_TEST_CONTROL`) permet aussi de le
 piloter pour les essais. Chaque essai se note dans [ESSAIS_A_FAIRE.md](ESSAIS_A_FAIRE.md).
+
+## 9. Journal
+
+- **2026-12-08, runtime.** `settings_default_path` (`runtime/menu.c`) prend `$RECOMPLAUNCHER_DATA/settings.ini` quand
+  la variable existe (avec ou sans barre finale) ; `parties/` et `rapports/` suivent. Le jeu n'écrit ailleurs que dans
+  `--saves` (sauvegardes, `NOFILES.DTA`, `SAVEGM.*`), que `--play` mettra sous `{data}`. Essayé sous Windows (build
+  zig, version fr, `-v`) : avec la variable, `[réglages] <data>\settings.ini` ; sans,
+  `%APPDATA%\DoubleTroubleRecomp\settings.ini` comme avant. `menu.c`, `saves.c`, `report.c` compilent sous Linux (gcc, WSL).

@@ -11,6 +11,10 @@ Le jeu (`build\tucker.exe`), son menu en jeu (touche **F12**) et le launcher lis
 
 `--config FICHIER` remplace ce chemin. Le dossier est créé au premier enregistrement.
 
+**Sous [RecompLauncher](RECOMPLAUNCHER.md)**, la variable `RECOMPLAUNCHER_DATA` (le dossier `recompdata` du jeu)
+passe devant : le fichier est `$RECOMPLAUNCHER_DATA/settings.ini`, et les dossiers `parties` et `rapports` vont à
+côté de lui. Sans cette variable, rien ne change.
+
 ## Format
 
 - Texte UTF-8, une clé par ligne : `cle=valeur`.

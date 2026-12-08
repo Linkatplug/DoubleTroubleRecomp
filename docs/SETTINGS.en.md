@@ -17,6 +17,10 @@ same file**.
 
 `--config FILE` replaces this path. The folder is created on the first save.
 
+**Under [RecompLauncher](RECOMPLAUNCHER.md)** (French), the `RECOMPLAUNCHER_DATA` variable (the game's
+`recompdata` folder) comes first: the file is `$RECOMPLAUNCHER_DATA/settings.ini`, and the `parties` (saved
+games) and `rapports` (bug reports) folders go next to it. Without this variable, nothing changes.
+
 ## Format
 
 - UTF-8 text, one key per line: `key=value`.
