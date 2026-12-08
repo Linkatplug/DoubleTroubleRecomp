@@ -466,14 +466,15 @@ commandes du Deck comme une manette. Son pavé tactile droit reste une souris, e
 | Commande | En jeu | Dans le menu F12 |
 |---|---|---|
 | Stick gauche | curseur ; vitesse selon l'inclinaison (n², 240 px/s au bout) | choisir, régler (avec répétition) |
-| Croix, stick droit | curseur lent, pour viser (50 px/s) | croix : choisir, régler |
+| Stick droit | curseur lent, pour viser (50 px/s) | — |
 | A | clic gauche | valider |
 | B | clic droit : verbe suivant, comme la souris | revenir |
-| X (maintenu) | zones cliquables (comme Espace) | effacer (supprimer une partie) |
+| X ou gâchette gauche (LT, L2, ZL) (maintenus) | zones cliquables (comme Espace) | X : effacer (supprimer une partie) |
 | Y (maintenu) | roulette des verbes | — |
 | LB / RB | curseur sur les cases de l'inventaire et ses flèches | onglet précédent / suivant |
 | Start | menu F12 | fermer le menu |
 | Select (Back) | Échap ; maintenu : carte d'aide des boutons | — |
+| Croix haut / bas / droite | plein écran (F11) / sous-titres (F2) / pack HD (F10) ; gauche : rien | choisir, régler |
 
 **Roulette des verbes.** Y maintenu met le jeu en pause et montre les 9 verbes en cercle : Aller en haut, puis
 dans le sens des aiguilles d'une montre. On vise avec le stick ou la croix ; le verbe courant est entouré. Y

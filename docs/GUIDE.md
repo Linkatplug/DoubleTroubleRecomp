@@ -324,17 +324,20 @@ Comme sur un PC Linux ([section 6](#6-linux-pc)), avec l'AppImage **`aarch64`** 
 | Bouton (Xbox / Deck) | En jeu | Dans le menu F12 |
 |---|---|---|
 | Stick gauche | curseur, plus ou moins vite selon l'inclinaison | choisir, régler |
-| Croix, stick droit | curseur lent, pour viser | croix : choisir, régler |
+| Stick droit | curseur lent, pour viser | — |
 | **A** | clic gauche (agir) | valider |
 | **B** | clic droit (verbe suivant) | revenir |
 | **Y** (maintenu) | **roulette des verbes** : viser un verbe avec le stick, relâcher Y pour le choisir (B annule) | — |
-| **X** (maintenu) | zones cliquables (comme Espace) | supprimer une partie |
+| **X** ou **LT** (maintenus) | zones cliquables (comme Espace) | X : supprimer une partie |
 | **LB** / **RB** | curseur sur les cases de l'inventaire et ses flèches | onglet précédent / suivant |
 | **Start** (☰) | menu F12 | fermer le menu |
 | **Select** (⧉) | Échap ; **maintenu : carte d'aide des boutons** | — |
+| Croix haut | plein écran ou fenêtre (F11) | choisir, régler |
+| Croix bas | sous-titres (F2, versions EN, DE, ES, PL) | choisir, régler |
+| Croix droite | pack HD activé ou non (F10) | régler |
 
 La carte d'aide s'affiche aussi 5 secondes au branchement de la première manette. Les noms des boutons
-suivent la manette : Croix, Rond, Carré, Triangle, L1, R1 sur PlayStation ; A, B, X, Y, L, R, +, − sur
+suivent la manette : Croix, Rond, Carré, Triangle, L1, R1, L2 sur PlayStation ; A, B, X, Y, L, R, ZL, +, − sur
 Nintendo.
 
 Le menu F12 enregistre ses changements en se fermant. Le jeu se sauvegarde et se charge par son

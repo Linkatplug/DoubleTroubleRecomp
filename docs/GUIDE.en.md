@@ -318,14 +318,17 @@ with a controller:
 | Button (Xbox / Deck) | In game | In the F12 menu |
 |---|---|---|
 | Left stick | cursor, faster or slower depending on the tilt | choose, adjust |
-| D-pad, right stick | slow cursor, for aiming | D-pad: choose, adjust |
+| Right stick | slow cursor, for aiming | — |
 | **A** | left click (act) | confirm |
 | **B** | right click (next verb) | back |
 | **Y** (held) | **verb wheel**: aim at a verb with the stick, release Y to pick it (B cancels) | — |
-| **X** (held) | clickable areas (like Space) | delete a saved game |
+| **X** or **LT** (held) | clickable areas (like Space) | X: delete a saved game |
 | **LB** / **RB** | cursor on the inventory slots and its arrows | previous / next tab |
 | **Start** (☰) | F12 menu | close the menu |
 | **Select** (⧉) | Esc; **held: button help card** | — |
+| D-pad up | full screen or window (F11) | choose, adjust |
+| D-pad down | subtitles (F2, EN, DE, ES, PL versions) | choose, adjust |
+| D-pad right | HD pack on or off (F10) | adjust |
 
 The help card also shows for 5 seconds when the first controller is plugged in. Button names follow the
 controller: Cross, Circle, Square, Triangle, L1, R1 on PlayStation; A, B, X, Y, L, R, +, − on Nintendo.

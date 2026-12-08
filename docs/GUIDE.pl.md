@@ -316,14 +316,17 @@ całości kontrolerem:
 | Przycisk (Xbox / Deck) | W grze | W menu F12 |
 |---|---|---|
 | Lewa gałka | kursor, szybciej lub wolniej zależnie od wychylenia | wybór, regulacja |
-| Krzyżak, prawa gałka | wolny kursor do celowania | krzyżak: wybór, regulacja |
+| Prawa gałka | wolny kursor do celowania | — |
 | **A** | lewy klik (działanie) | zatwierdzenie |
 | **B** | prawy klik (następny czasownik) | powrót |
 | **Y** (przytrzymany) | **koło czasowników**: wyceluj gałką w czasownik, puść Y, aby go wybrać (B anuluje) | — |
-| **X** (przytrzymany) | klikalne strefy (jak Spacja) | usunięcie zapisu |
+| **X** lub **LT** (przytrzymane) | klikalne strefy (jak Spacja) | X: usunięcie zapisu |
 | **LB** / **RB** | kursor na polach ekwipunku i jego strzałkach | poprzednia / następna karta |
 | **Start** (☰) | menu F12 | zamknięcie menu |
 | **Select** (⧉) | Esc; **przytrzymany: karta pomocy przycisków** | — |
+| Krzyżak w górę | pełny ekran lub okno (F11) | wybór, regulacja |
+| Krzyżak w dół | napisy (F2, wersje EN, DE, ES, PL) | wybór, regulacja |
+| Krzyżak w prawo | pakiet HD włączony lub nie (F10) | regulacja |
 
 Karta pomocy pojawia się też na 5 sekund po podłączeniu pierwszego kontrolera. Nazwy przycisków idą za
 kontrolerem: Krzyżyk, Kółko, Kwadrat, Trójkąt, L1, R1 na PlayStation; A, B, X, Y, L, R, +, − na Nintendo. Wersja

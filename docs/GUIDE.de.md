@@ -329,14 +329,17 @@ dem Controller spielbar:
 | Taste (Xbox / Deck) | Im Spiel | Im F12-Menü |
 |---|---|---|
 | Linker Stick | Cursor, je nach Neigung schneller oder langsamer | wählen, einstellen |
-| Steuerkreuz, rechter Stick | langsamer Cursor zum Zielen | Steuerkreuz: wählen, einstellen |
+| Rechter Stick | langsamer Cursor zum Zielen | — |
 | **A** | Linksklick (handeln) | bestätigen |
 | **B** | Rechtsklick (nächstes Verb) | zurück |
 | **Y** (gehalten) | **Verbrad**: mit dem Stick ein Verb anpeilen, Y loslassen zum Wählen (B bricht ab) | — |
-| **X** (gehalten) | anklickbare Bereiche (wie Leertaste) | Spielstand löschen |
+| **X** oder **LT** (gehalten) | anklickbare Bereiche (wie Leertaste) | X: Spielstand löschen |
 | **LB** / **RB** | Cursor auf die Inventarfelder und seine Pfeile | vorheriger / nächster Reiter |
 | **Start** (☰) | F12-Menü | Menü schließen |
 | **Select** (⧉) | Esc; **gehalten: Hilfekarte der Tasten** | — |
+| Steuerkreuz oben | Vollbild oder Fenster (F11) | wählen, einstellen |
+| Steuerkreuz unten | Untertitel (F2, Versionen EN, DE, ES, PL) | wählen, einstellen |
+| Steuerkreuz rechts | HD-Paket an oder aus (F10) | einstellen |
 
 Die Hilfekarte erscheint auch 5 Sekunden lang, wenn der erste Controller angeschlossen wird. Die Tastennamen
 folgen dem Controller: Kreuz, Kreis, Quadrat, Dreieck, L1, R1 bei PlayStation; A, B, X, Y, L, R, +, − bei

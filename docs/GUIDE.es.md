@@ -319,14 +319,17 @@ completo con el mando:
 | Botón (Xbox / Deck) | En el juego | En el menú F12 |
 |---|---|---|
 | Stick izquierdo | cursor, más o menos rápido según la inclinación | elegir, ajustar |
-| Cruceta, stick derecho | cursor lento, para apuntar | cruceta: elegir, ajustar |
+| Stick derecho | cursor lento, para apuntar | — |
 | **A** | clic izquierdo (actuar) | confirmar |
 | **B** | clic derecho (verbo siguiente) | volver |
 | **Y** (mantenido) | **rueda de verbos**: apunta a un verbo con el stick, suelta Y para elegirlo (B cancela) | — |
-| **X** (mantenido) | zonas clicables (como Espacio) | eliminar una partida |
+| **X** o **LT** (mantenidos) | zonas clicables (como Espacio) | X: eliminar una partida |
 | **LB** / **RB** | cursor en las casillas del inventario y sus flechas | pestaña anterior / siguiente |
 | **Start** (☰) | menú F12 | cerrar el menú |
 | **Select** (⧉) | Esc; **mantenido: tarjeta de ayuda de los botones** | — |
+| Cruceta arriba | pantalla completa o ventana (F11) | elegir, ajustar |
+| Cruceta abajo | subtítulos (F2, versiones EN, DE, ES, PL) | elegir, ajustar |
+| Cruceta derecha | pack HD activado o no (F10) | ajustar |
 
 La tarjeta de ayuda también aparece 5 segundos al conectar el primer mando. Los nombres de los botones siguen al
 mando: Cruz, Círculo, Cuadrado, Triángulo, L1, R1 en PlayStation; A, B, X, Y, L, R, +, − en Nintendo. La versión
