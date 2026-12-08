@@ -256,3 +256,9 @@ Chaque essai se note dans [ESSAIS_A_FAIRE.md](ESSAIS_A_FAIRE.md).
   tar.xz le contiennent par `git archive` ; `paquet_appimage.sh` le met à la racine de l'AppDir (essayé dans WSL :
   `essai.AppDir/recomplauncher.json` présent). Outils développeur de RecompLauncher introuvables chez
   l'utilisateur : réservés aux développeurs vérifiés (section 8).
+- **2026-12-08, premier essai dans RecompLauncher (utilisateur).** Dossier de release importé par « Importer vos
+  jeux » : configuration automatique, préparation et lancement fonctionnent. Retours : le jeu ne démarrait pas en
+  plein écran, et il manquait Espace, F2, F10 et F11 à la manette. Corrigé : `settings.ini` créé par
+  RecompLauncher démarre en plein écran (`config.new`, réglage par défaut « On »), plein écran forcé pour la
+  session en mode Big Picture ; gâchette gauche (LT, L2, ZL) = zones cliquables, croix haut = F11, bas = F2,
+  droite = F10 (la croix ne déplace plus le curseur) ; carte d'aide, guides (5 langues) et `PORTABLE.md` à jour.
