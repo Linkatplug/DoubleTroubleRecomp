@@ -120,77 +120,35 @@ joueur décompresse et donne le dossier.
 
 ---
 
-## 4. Le `recomplauncher.json` prévu (brouillon)
+## 4. Le `recomplauncher.json` (fait)
 
-À valider avec le schéma et l'outil « Add a build » ; les textes définitifs viendront avec le code.
+Le fichier est à la racine du dépôt : [recomplauncher.json](../recomplauncher.json). Le zip Windows et le tar.xz le
+reprennent tout seuls (`tools/paquet_release.sh` part de `git archive`) ; `tools/paquet_appimage.sh` le copie à la
+racine de l'AppDir, où RecompLauncher le lit sans lancer l'AppImage.
 
-```json
-{
-  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
-  "format": 1,
-  "name": "Bud Tucker in Double Trouble",
-  "repo": "Linkatplug/DoubleTroubleRecomp",
-  "inputs": [
-    {
-      "id": "game",
-      "label": "Your Bud Tucker in Double Trouble CD: an .iso, a .zip of the CD, or the CD folder",
-      "help": "French, English, German, Spanish and Polish versions. The game is built from it once.",
-      "formats": [{ "type": "file", "extensions": ["iso", "zip"] }, { "type": "folder" }]
-    }
-  ],
-  "prepare": {
-    "program": ["DoubleTroubleLauncher.exe", "DoubleTroubleRecomp-x86_64.AppImage", "DoubleTroubleRecomp-aarch64.AppImage", "DoubleTroubleRecomp.sh"],
-    "args": ["--prepare", "--game={input:game}", "--data", "{data}"],
-    "label": "Translating and compiling the game from your CD",
-    "done": ["{data}/prepared.txt"],
-    "keeps_copy": true
-  },
-  "start": {
-    "program": ["DoubleTroubleLauncher.exe", "DoubleTroubleRecomp-x86_64.AppImage", "DoubleTroubleRecomp-aarch64.AppImage", "DoubleTroubleRecomp.sh"],
-    "args": ["--play", "--data", "{data}"]
-  },
-  "saves": ["{data}/saves"],
-  "config": [{ "id": "main", "format": "ini", "file": "{data}/settings.ini" }],
-  "settings": [
-    { "id": "fullscreen", "label": "Full screen", "group": "Display",
-      "choices": [{ "label": "Off", "set": { "display/fullscreen": "0" } }, { "label": "On", "set": { "display/fullscreen": "1" } }],
-      "defaults": { "display/fullscreen": "0" } }
-  ],
-  "folders": {
-    "game": [{ "path": "{data}/cd" }],
-    "mods": [{ "path": "{install}/mods" }],
-    "reports": [{ "path": "{data}/rapports" }],
-    "saves": [{ "path": "{data}/saves" }],
-    "install": [{ "path": "{install}" }]
-  },
-  "actions": [
-    { "id": "mods", "label": "Open Mods Folder", "open": "mods",
-      "help": "To extract the images or make an HD pack, open DoubleTroubleLauncher in the game's folder, or see the wiki." },
-    { "id": "install", "label": "Open Game Folder", "open": "install" },
-    { "id": "reports", "label": "Open Bug Reports", "open": "reports" },
-    { "id": "saves", "label": "Open Saves", "open": "saves" }
-  ],
-  "system": {
-    "windows": { "version": "10", "graphics": { "opengl": "3.3" } },
-    "linux": { "glibc": "2.28", "graphics": { "opengl": "3.3" } }
-  }
-}
-```
+- **Entrée `game`** : fichier `.iso` ou `.zip`, ou dossier. Pas de `check` : aucun des contrôles de RecompLauncher ne
+  sait chercher `TUCKER/TUCKER.EXE` (son `iso9660` ne regarde que la racine du disque) ; c'est `--prepare` qui
+  vérifie et répond `wrong-input`. Pas de `dumps` : seulement si Redump a le jeu.
+- **`prepare`** : `--prepare --game={input:game} --data {data}` (la copie en un seul argument, pour `keeps_copy`),
+  `done` : `{data}/prepared.txt`, `keeps_copy` avec `folders.game` = `{data}/cd`.
+- **`start`** : `--play --data {data}`. Programmes essayés dans l'ordre : `DoubleTroubleLauncher.exe` (Windows),
+  `DoubleTroubleRecomp.AppImage` (n'importe quelle AppImage installée, dont RecompLauncher lance l'`AppRun`),
+  `DoubleTroubleRecomp.sh` (tar.xz).
+- **`saves`** : `saves` et `saves_xx` de chaque version, `parties` (menu F12), `settings.ini`. Leur ordre ne doit
+  plus changer : les copies de sauvegarde se retrouvent par position.
+- **Réglages** (`config` INI, clés `section/clé`) : plein écran, taille de la fenêtre (curseur, grisé en plein
+  écran), filtre, rapport 4:3, bords flous, V-Sync, pack HD ; quatre volumes ; sous-titres, vitesse de marche,
+  passer les répliques, zones cliquables, sauvegarde automatique ; mods (avancé). Valeurs par défaut de
+  [SETTINGS.md](SETTINGS.md). Sur le Steam Deck, le jeu prend plein écran et « Smooth » quand la clé manque :
+  la page de RecompLauncher montre alors les valeurs par défaut du PC jusqu'au premier changement.
+- **Dossiers et boutons** : mods (`{install}/mods`, avec l'aide sur le pack HD et le lien du wiki), dossier du
+  jeu (où est `DoubleTroubleLauncher`), rapports de bug, sauvegardes ; `logs` = `{data}/logs`.
+- **`exit_codes`** : 2 (fichiers du jeu absents), 3 (pas encore préparé). **`looks`** désactivés : le jeu a ses
+  propres filtres, et ReShade irait à côté du launcher, pas du jeu. **`system`** : Windows 10, glibc 2.28,
+  OpenGL 3.3.
 
-Points à vérifier en écrivant le vrai fichier :
-
-- **Les noms des AppImage** dans `program` : RecompLauncher remplace un nom en `.AppImage` par le fichier
-  installé, quel qu'il soit ; vérifier qu'un seul nom suffit pour x86_64 et aarch64.
-- **Les réglages** : tous ceux de [SETTINGS.md](SETTINGS.md) utiles au joueur (plein écran, taille, filtre,
-  vsync, bords flous, pack HD, volumes, sous-titres, vitesse de marche, sauvegarde automatique, passer les
-  dialogues), avec les sections `display/`, `audio/`, `mods/`, `game/` ; vérifier que la notation
-  `section/clé` marche pour un INI.
-- **`dumps`** : seulement si Redump a le jeu. Sinon rien, et pas de badge.
-- **`saves`** : les sauvegardes du jeu (`saves`, `saves_xx` selon la version) et les parties F12
-  (`parties/`) ; voir où les ranger sous `{data}`.
-- **Textes** en anglais (catalogue international), avec un lien vers le wiki, qui existe en 5 langues.
-
----
+Vérifié avec un petit vérificateur de schéma maison (sans dépendance) contre le schéma du 2026-12-08 : aucune
+erreur, et il repère bien les erreurs volontaires.
 
 ## 5. L'étape `--prepare` (fait, `launcher/src/recomp.rs`)
 
@@ -243,8 +201,8 @@ Avec `--launcher`, ouvre la fenêtre du launcher : `RECOMPLAUNCHER_DATA` est dé
 | launcher | ~~lecteurs ISO 9660 et zip (`flate2`, déjà présent par `png`)~~ **fait** | moyen |
 | launcher | ~~`--play`, `--launcher`, chemins sous `RECOMPLAUNCHER_DATA`, pas de mise à jour~~ **fait** | petit |
 | `AppRun` | ~~transmettre les modes ; pas de `sudo` sous RecompLauncher~~ **fait** | petit |
-| `recomplauncher.json` | le fichier complet, validé par le schéma | petit |
-| CI | copier le JSON dans les archives et les AppImage | petit |
+| `recomplauncher.json` | ~~le fichier complet, validé par le schéma~~ **fait** | petit |
+| CI | ~~copier le JSON dans les archives et les AppImage~~ **fait** (`paquet_appimage.sh`) | petit |
 | docs | README « Avec RecompLauncher », wiki, ROADMAP | petit |
 | essais | Windows (RecompLauncher de l'utilisateur, « Add a build »), Linux (WSL), Flatpak plus tard | le plus long |
 
@@ -253,10 +211,20 @@ Plus tard : `RECOMPLAUNCHER_MODE=bigpicture` (plein écran, menus à la manette)
 
 ## 8. Essais
 
-RecompLauncher 0.90.0-beta.70 est installé sur le PC de l'utilisateur. Ses outils développeur (Réglages →
-Developers) ne sont pas encore activés : « Add a build » lit un dossier local avec le JSON, sans rien
-télécharger ni publier. Leur « Test control » (variable `RECOMPLAUNCHER_TEST_CONTROL`) permet aussi de le
-piloter pour les essais. Chaque essai se note dans [ESSAIS_A_FAIRE.md](ESSAIS_A_FAIRE.md).
+RecompLauncher 0.90.0-beta.70 est installé sur le PC de l'utilisateur. **Ses outils développeur (« Add a build »)
+sont cachés** : d'après leur code (`ui/app.js`, `devAllowed`), la section Développeurs n'apparaît que pour un compte
+de **développeur vérifié** connecté au launcher (compte gratuit sur recomplauncher.com, connexion GitHub, puis
+validation par leur équipe), ou si la bibliothèque a déjà un build local. Créer ce compte revient à l'utilisateur.
+
+Autres moyens d'essayer, sans ce compte :
+
+- **« Importer vos jeux »** (Bring Your Recomps) avec un dossier de release préparé en local (zip décompressé avec
+  `recomplauncher.json`) : RecompLauncher lit le fichier du dossier de la release ; à vérifier qu'il propose bien
+  la configuration automatique pour un jeu importé (ce n'est pas un « build local » : les outils restent cachés) ;
+- une **pré-release** sur GitHub contenant le JSON : RecompLauncher ne la propose qu'en bêta ouverte par eux ;
+- leur « Test control » (variable `RECOMPLAUNCHER_TEST_CONTROL`, serveur MCP local) pour piloter le launcher.
+
+Chaque essai se note dans [ESSAIS_A_FAIRE.md](ESSAIS_A_FAIRE.md).
 
 ## 9. Journal
 
@@ -284,3 +252,7 @@ piloter pour les essais. Chaque essai se note dans [ESSAIS_A_FAIRE.md](ESSAIS_A_
   `RECOMPLAUNCHER=1`, `RECOMPLAUNCHER_DATA`, sans `APPIMAGE`) : ISO polonaise préparée et compilée, deuxième passage
   « Already built », `--play` lance le jeu avec `settings.ini` et `saves_pl` dans le dossier de données, rien
   écrit dans `~/.local/share`. Non essayé : le cas SDL2 absent sous RecompLauncher.
+- **2026-12-08, recomplauncher.json.** Fichier complet à la racine (section 4), vérifié contre le schéma ; zip et
+  tar.xz le contiennent par `git archive` ; `paquet_appimage.sh` le met à la racine de l'AppDir (essayé dans WSL :
+  `essai.AppDir/recomplauncher.json` présent). Outils développeur de RecompLauncher introuvables chez
+  l'utilisateur : réservés aux développeurs vérifiés (section 8).
