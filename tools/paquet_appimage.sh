@@ -47,8 +47,9 @@ d=$out/$nom.AppDir
 rm -rf "$d"
 mkdir -p "$d/bin" "$d/third_party/SDL2-linux"
 # seulement ce qu'il faut pour compiler : runtime/ et build_zig.sh, et tools/hd_export.py pour le pack HD du
-# launcher (le reste du dépôt est dans l'archive .tar.xz)
-git -C "$depot" archive --format=tar HEAD runtime build_zig.sh tools/hd_export.py LICENSE | tar -x -C "$d"
+# launcher (le reste du dépôt est dans l'archive .tar.xz) ; recomplauncher.json à la racine, où RecompLauncher
+# le lit dans l'AppImage sans la lancer (docs/RECOMPLAUNCHER.md)
+git -C "$depot" archive --format=tar HEAD runtime build_zig.sh tools/hd_export.py LICENSE recomplauncher.json | tar -x -C "$d"
 git -C "$depot" describe --tags --always > "$d/VERSION"
 cp "$depot/tools/appimage/AppRun" "$d/AppRun"
 cp "$depot/tools/appimage/doubletroublerecomp.desktop" "$d/"
