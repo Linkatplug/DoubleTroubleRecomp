@@ -202,7 +202,8 @@
   ],
   "exit_codes": {
     "2": "The game's own files are missing next to DoubleTroubleLauncher. Reinstall the game.",
-    "3": "The game isn't built yet. Press Set Up on the game's page and pick your CD."
+    "3": "The game isn't built yet. Press Set Up on the game's page and pick your CD.",
+    "99": "The game stopped on an error and wrote a bug report. Open Bug Reports on the game's page has it: please send it with what you were doing."
   },
   "looks": {
     "allowed": false,
