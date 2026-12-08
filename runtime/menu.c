@@ -438,13 +438,13 @@ static int text(const MenuFont *f, int x, int y, const char *s, uint32_t rgb, in
 /* ------------------------------------------------------------------ manette : noms des boutons et aides */
 int menu_pad_family = -1;
 
-typedef struct { const char *a, *b, *x, *y, *lb, *rb, *start, *back; } PadLabels;
+typedef struct { const char *a, *b, *x, *y, *lb, *rb, *start, *back, *lt; } PadLabels;
 static const PadLabels pad_labels[PAD_FAMILIES] = {
-    {"A", "B", "X", "Y", "LB", "RB", "Start", "Select"},                       /* Xbox, Steam Deck, autres */
+    {"A", "B", "X", "Y", "LB", "RB", "Start", "Select", "LT"},                 /* Xbox, Steam Deck, autres */
     {TR("Croix", "Cross", "Equis", "Kreuz", "Krzyżyk"), TR("Rond", "Circle", "Círculo", "Kreis", "Kółko"),
      TR("Carré", "Square", "Cuadrado", "Quadrat", "Kwadrat"), TR("Triangle", "Triangle", "Triángulo", "Dreieck", "Trójkąt"),
-     "L1", "R1", "Options", "Share"},                                           /* PlayStation */
-    {"A", "B", "X", "Y", "L", "R", "+", "-"},                                   /* Nintendo (boutons nommés comme imprimés) */
+     "L1", "R1", "Options", "Share", "L2"},                                     /* PlayStation */
+    {"A", "B", "X", "Y", "L", "R", "+", "-", "ZL"},                             /* Nintendo (boutons nommés comme imprimés) */
 };
 
 static const PadLabels *pad_lab(void) {
@@ -1019,8 +1019,8 @@ void menu_draw_wheel(uint32_t *px, const char *const *names, int n, int sel, int
 void menu_draw_pad_help(uint32_t *px) {
     const PadLabels *l = pad_lab();
     const char *held = TR(" maintenu", " (hold)", " (mantener)", " (halten)", " (przytrzymaj)");
-    char lab[10][64];
-    const char *txt[10] = {
+    char lab[13][64];
+    const char *txt[13] = {
         TR("Curseur", "Cursor", "Cursor", "Mauszeiger", "Kursor"),
         TR("Curseur lent, pour viser", "Slow cursor, for aiming", "Cursor lento, para apuntar", "Langsamer Zeiger zum Zielen",
            "Wolny kursor, do celowania"),
@@ -1033,26 +1033,32 @@ void menu_draw_pad_help(uint32_t *px) {
         TR("Réglages (F12)", "Settings (F12)", "Ajustes (F12)", "Einstellungen (F12)", "Ustawienia (F12)"),
         TR("Échap", "Esc", "Esc", "Esc", "Esc"),
         TR("Cette aide", "This help", "Esta ayuda", "Diese Hilfe", "Ta pomoc"),
+        TR("Plein écran (F11)", "Full screen (F11)", "Pantalla completa (F11)", "Vollbild (F11)", "Pełny ekran (F11)"),
+        TR("Sous-titres (F2)", "Subtitles (F2)", "Subtítulos (F2)", "Untertitel (F2)", "Napisy (F2)"),
+        TR("Pack HD (F10)", "HD pack (F10)", "Pack HD (F10)", "HD-Paket (F10)", "Pakiet HD (F10)"),
     };
     const char *title = TR("Manette", "Controller", "Mando", "Controller", "Pad");
     int i, row = 36, h = font_small.height + 10, x0 = 140, x1 = MENU_W - 140, y0 = 120, mid = 420;
     snprintf(lab[0], 64, "%s", TR("Stick gauche", "Left stick", "Stick izquierdo", "Linker Stick", "Lewa gałka"));
-    snprintf(lab[1], 64, "%s", TR("Flèches, stick droit", "D-pad, right stick", "Cruceta, stick derecho",
-                                  "Steuerkreuz, rechter Stick", "Krzyżak, prawa gałka"));
+    snprintf(lab[1], 64, "%s", TR("Stick droit", "Right stick", "Stick derecho", "Rechter Stick", "Prawa gałka"));
     snprintf(lab[2], 64, "%s", l->a);
     snprintf(lab[3], 64, "%s", l->b);
     snprintf(lab[4], 64, "%s%s", l->y, held);
-    snprintf(lab[5], 64, "%s%s", l->x, held);
+    snprintf(lab[5], 64, "%s / %s%s", l->x, l->lt, held);
     snprintf(lab[6], 64, "%s / %s", l->lb, l->rb);
     snprintf(lab[7], 64, "%s", l->start);
     snprintf(lab[8], 64, "%s", l->back);
     snprintf(lab[9], 64, "%s%s", l->back, held);
+    snprintf(lab[10], 64, "%s", TR("Flèche haut", "D-pad up", "Cruceta arriba", "Steuerkreuz oben", "Krzyżak w górę"));
+    snprintf(lab[11], 64, "%s", TR("Flèche bas", "D-pad down", "Cruceta abajo", "Steuerkreuz unten", "Krzyżak w dół"));
+    snprintf(lab[12], 64, "%s", TR("Flèche droite", "D-pad right", "Cruceta derecha", "Steuerkreuz rechts", "Krzyżak w prawo"));
     fb = px;
     memset(px, 0, (size_t)MENU_W * MENU_H * 4);
-    round_rect(x0, y0, x1, y0 + 80 + 10 * row, 18, C_PANEL, 230);
-    outline_rect(x0, y0, x1, y0 + 80 + 10 * row, 18, 2, C_BORDER, 255);
+    y0 = (MENU_H - (80 + 13 * row)) / 2;                   /* 13 lignes : carte centrée dans la hauteur */
+    round_rect(x0, y0, x1, y0 + 80 + 13 * row, 18, C_PANEL, 230);
+    outline_rect(x0, y0, x1, y0 + 80 + 13 * row, 18, 2, C_BORDER, 255);
     text(&font_normal, (MENU_W - text_width(&font_normal, title)) / 2, y0 + 16, title, C_ACCENT, 255);
-    for (i = 0; i < 10; i++) {                             /* bouton à droite de la colonne du milieu, action à gauche */
+    for (i = 0; i < 13; i++) {                             /* bouton à droite de la colonne du milieu, action à gauche */
         int y = y0 + 66 + i * row, w = text_width(&font_small, lab[i]) + 24;
         round_rect(mid - 10 - w, y, mid - 10, y + h, h / 2.f, C_TRACK, 255);
         text(&font_small, mid - 10 - w + 12, y + 5, lab[i], C_TEXT, 255);

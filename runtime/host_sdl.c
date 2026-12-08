@@ -1,6 +1,7 @@
 /* Hôte SDL2 + OpenGL 3.3 : fenêtre, temps réel, souris, clavier, son, menu de réglages.
  * F12 : menu de réglages (le jeu est en pause) ; F11 ou Alt+Entrée : plein écran ; fermer la fenêtre : quitter.
- * Manette (SDL GameController) : curseur au stick, A / B clics gauche / droit, Y roulette des verbes, Start menu F12.
+ * Manette (SDL GameController) : curseur au stick, A / B clics gauche / droit, Y roulette des verbes, Start menu F12,
+ * X ou gâchette gauche (LT, L2, ZL) zones cliquables, croix : haut plein écran (F11), bas sous-titres (F2), droite pack HD (F10).
  * Réglages lus et écrits dans settings.ini (%APPDATA%\DoubleTroubleRecomp\ par défaut, $RECOMPLAUNCHER_DATA sous
  * RecompLauncher, ou --config FICHIER),
  * partagé avec le launcher. Options d'affichage en ligne de commande (valables pour la session, voir docs/SETTINGS.md) :
@@ -109,7 +110,7 @@ static float pad_x, pad_y;                  /* curseur au sous-pixel près, pend
 static uint64_t pad_t;                      /* temps du dernier déplacement calculé */
 #define PAD_DEAD 0.18f                      /* zone morte des sticks */
 #define PAD_FAST 240.f                      /* pixels du jeu par seconde, stick gauche au bout */
-#define PAD_SLOW 50.f                       /* pixels du jeu par seconde, croix ou stick droit au bout */
+#define PAD_SLOW 50.f                       /* pixels du jeu par seconde, stick droit au bout */
 
 static float pad_axis(SDL_GameControllerAxis a) {
     float v = SDL_GameControllerGetAxis(pad, a) / 32767.f;
@@ -470,6 +471,8 @@ int host_init(int argc, char **argv) {
      * l'échelle 3,33) ; settings.ini et la ligne de commande passent devant */
     if (deck) { settings.fullscreen = 1; settings.filter = FILTER_SMOOTH; }
     settings_load(cfg_path);
+    /* RecompLauncher en mode Big Picture (télé, manette) : plein écran pour cette session, sans toucher au fichier */
+    { const char *m = getenv("RECOMPLAUNCHER_MODE"); if (m && !strcmp(m, "bigpicture")) settings_override("fullscreen", "1"); }
     parse_options(argc, argv);
     settings_apply_audio();
     if (rt_cfg.verbose) fprintf(stderr, "[réglages] %s%s\n", cfg_path, deck ? " (Steam Deck)" : "");
@@ -666,6 +669,14 @@ static void toggle_hd(void) {
     hd_set_panel_enabled(settings.hd_pack && settings.hd_panel);
     settings_save(cfg_path);
     host_toast(TXT[settings.hd_pack ? TXT_HD_ON : TXT_HD_OFF]);
+}
+
+/* F11, Alt+Entrée ou croix haut de la manette : plein écran ↔ fenêtre, retenu dans settings.ini */
+static void toggle_fullscreen(void) {
+    settings.fullscreen = !(SDL_GetWindowFlags(win) & SDL_WINDOW_FULLSCREEN_DESKTOP);
+    full_wait = 0;
+    apply_display();
+    settings_save(cfg_path);
 }
 
 /* ------------------------------------------------------------------ menu de réglages (modal : le jeu est en pause) */
@@ -954,6 +965,12 @@ static void pad_button(const SDL_ControllerButtonEvent *b) {
     case SDL_CONTROLLER_BUTTON_LEFTSHOULDER: if (down) pad_inventory(-1); return;
     case SDL_CONTROLLER_BUTTON_RIGHTSHOULDER: if (down) pad_inventory(1); return;
     case SDL_CONTROLLER_BUTTON_START: if (down) menu_modal(); return;
+    /* croix : les touches de fonction du jeu, pour jouer sans clavier ; gauche reste libre */
+    case SDL_CONTROLLER_BUTTON_DPAD_UP: if (down) toggle_fullscreen(); return;            /* F11 */
+    case SDL_CONTROLLER_BUTTON_DPAD_DOWN:                                                 /* F2 : sous-titres, géré par le jeu */
+        if (down) { uint8_t sc = pc_scancode(SDL_SCANCODE_F2); key_push(sc); key_push((uint8_t)(sc | 0x80)); }
+        return;
+    case SDL_CONTROLLER_BUTTON_DPAD_RIGHT: if (down) toggle_hd(); return;                 /* F10 */
     case SDL_CONTROLLER_BUTTON_BACK:                    /* appui court : Échap ; maintenu : carte d'aide */
         if (down) { back_down = SDL_GetTicks() | 1; return; }
         if (help_held) pad_help_hide();
@@ -966,7 +983,21 @@ static void pad_button(const SDL_ControllerButtonEvent *b) {
     else pad_mb &= ~bit;
 }
 
-/* curseur : vitesse des sticks et de la croix × temps écoulé depuis le dernier appel */
+/* gâchette gauche (LT, L2, ZL), comme X ou Espace : zones cliquables tant qu'elle est enfoncée. C'est un axe : seuils
+ * différents à l'appui et au relâchement, pour ne pas clignoter à mi-course */
+static int lt_down;
+static void pad_trigger(const SDL_ControllerAxisEvent *a) {
+    int down;
+    if (a->axis != SDL_CONTROLLER_AXIS_TRIGGERLEFT) return;
+    down = a->value > 16000 ? 1 : a->value < 8000 ? 0 : lt_down;
+    if (down == lt_down) return;
+    lt_down = down;
+    if (down) { input_from(1); if (help_auto) pad_help_hide(); }
+    if (help_held) return;
+    if (settings.hotspots && down != zones_held) { zones_held = down; zones_n = -1; redraw = 1; }
+}
+
+/* curseur : vitesse des sticks × temps écoulé depuis le dernier appel (la croix sert aux touches de fonction) */
 static void pad_move(void) {
     uint64_t now = host_time_us();
     float dt = pad_t && now > pad_t ? (float)(now - pad_t) / 1e6f : 0, lx, ly, n, vx, vy;
@@ -977,8 +1008,6 @@ static void pad_move(void) {
     n = sqrtf(lx * lx + ly * ly);                         /* vitesse en n² : précis près du centre */
     vx = lx * n * PAD_FAST + pad_axis(SDL_CONTROLLER_AXIS_RIGHTX) * PAD_SLOW;
     vy = ly * n * PAD_FAST + pad_axis(SDL_CONTROLLER_AXIS_RIGHTY) * PAD_SLOW;
-    vx += (pad_held(SDL_CONTROLLER_BUTTON_DPAD_RIGHT) - pad_held(SDL_CONTROLLER_BUTTON_DPAD_LEFT)) * PAD_SLOW;
-    vy += (pad_held(SDL_CONTROLLER_BUTTON_DPAD_DOWN) - pad_held(SDL_CONTROLLER_BUTTON_DPAD_UP)) * PAD_SLOW;
     if (vx == 0 && vy == 0) return;
     if ((int)pad_x != mx || (int)pad_y != my) { pad_x = mx + 0.5f; pad_y = my + 0.5f; }   /* la souris a bougé */
     pad_x += vx * dt; pad_y += vy * dt;
@@ -996,6 +1025,7 @@ void host_pump(void) {
         case SDL_CONTROLLERDEVICEADDED: pad_open(e.cdevice.which); break;
         case SDL_CONTROLLERDEVICEREMOVED: pad_close(e.cdevice.which); break;
         case SDL_CONTROLLERBUTTONDOWN: case SDL_CONTROLLERBUTTONUP: pad_button(&e.cbutton); break;
+        case SDL_CONTROLLERAXISMOTION: pad_trigger(&e.caxis); break;
         case SDL_WINDOWEVENT:                             /* exposée, redimensionnée, restaurée… */
             if (e.window.event == SDL_WINDOWEVENT_FOCUS_LOST) zones_held = 0;   /* Espace relâché hors de la fenêtre */
             redraw = 1;
@@ -1013,10 +1043,7 @@ void host_pump(void) {
             uint8_t sc;
             if (e.type == SDL_KEYDOWN) input_from(0);
             if (e.type == SDL_KEYDOWN && is_fullscreen_key(&e.key)) {
-                settings.fullscreen = !(SDL_GetWindowFlags(win) & SDL_WINDOW_FULLSCREEN_DESKTOP);
-                full_wait = 0;
-                apply_display();
-                settings_save(cfg_path);
+                toggle_fullscreen();
                 break;
             }
             if (e.key.keysym.scancode == SDL_SCANCODE_F10) {   /* le jeu ne s'en sert qu'en mode débogage */
