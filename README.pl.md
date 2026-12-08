@@ -12,7 +12,7 @@ modyfikowania i rozpowszechniania oryginalnych plików. **Windows, Linux, Steam 
 > ⚠️ Prace w toku. **Musisz mieć oryginalną grę**: to repozytorium nie zawiera żadnych plików gry ani kodu
 > wygenerowanego z jej plików wykonywalnych.
 
-> 💿 **Obecnie obsługiwana wersja: francuskie CD jako obraz ISO**, ta z [tej strony Abandonware France](https://www.abandonware-france.org/ltf_abandon/ltf_jeu.php?id=662&fic=liens) (sekcja „Version ISO”, tam wszystko jest wyjaśnione). Jak sprawdzić: `TUCKER\TUCKER.EXE` ma **284 677 bajtów**. Wersje angielska, niemiecka, hiszpańska i polska są rozpoznawane i kompilowane, ale wciąż w testach (hiszpańska nie ma głosów: jej kwestie zostają na ekranie na czas czytania) ([szczegóły](docs/TECHNIQUE.en.md#7-game-versions)). Wersje angielska (US), niemiecka, hiszpańska i polska są na [tej stronie MyAbandonware](https://www.myabandonware.com/game/bud-tucker-in-double-trouble-bov#downloads). **Archiwum (`.zip`, `.rar`, `.7z`) nie działa bezpośrednio: najpierw je rozpakuj** (prawy przycisk → *Wyodrębnij wszystkie* albo 7-Zip).
+> 💿 **Potrzebna jest własna kopia gry.** Obecnie obsługiwana wersja: **francuskie CD jako obraz ISO**. Jak sprawdzić: `TUCKER\TUCKER.EXE` ma **284 677 bajtów**. Wersje angielska (US), niemiecka, hiszpańska i polska są rozpoznawane i kompilowane, ale wciąż w testach (hiszpańska nie ma głosów: jej kwestie zostają na ekranie na czas czytania) ([szczegóły](docs/TECHNIQUE.en.md#7-game-versions)). Gra nie jest już sprzedawana; można ją znaleźć na stronach z abandonware. **W naszym launcherze archiwum (`.zip`, `.rar`, `.7z`) nie działa bezpośrednio: najpierw je rozpakuj** (prawy przycisk → *Wyodrębnij wszystkie* albo 7-Zip). RecompLauncher przyjmuje bezpośrednio obraz `.iso` lub `.zip` płyty.
 
 ## Pobieranie
 

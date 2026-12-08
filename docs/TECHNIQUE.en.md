@@ -209,7 +209,7 @@ names, without touching the rest of the code.
 
 ## 7. Game versions
 
-> 💿 **To play today**: the French version as an ISO image, the one on [this Abandonware France page](https://www.abandonware-france.org/ltf_abandon/ltf_jeu.php?id=662&fic=liens) ("ISO version" section). It is the reference version in the table below.
+> 💿 **To play today**: the French version as an ISO image (the game is no longer sold; it can be found on abandonware sites). It is the reference version in the table below.
 
 Survey of the available versions, 2026-12-05:
 
