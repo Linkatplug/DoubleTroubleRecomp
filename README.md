@@ -72,7 +72,7 @@ troubleshooting. On Windows, Linux, Steam Deck and Raspberry Pi.
 | Build with nothing to install: translator in Rust, bundled zig compiler | ✅ |
 | Windows and Linux launcher: build, saves per version, mods, HD pack, updates | ✅ |
 | Linux PC and 64-bit ARM Linux (AppImage, launcher included) | ✅ |
-| Steam Deck: full screen, controller (verb wheel, help card) | ✅ in testing, not yet tried on a real Deck |
+| Steam Deck: full screen, controller (verb wheel, help card) | ✅ tried on a real Deck |
 | Messages outside the launcher in 5 languages (`--langue`) | ✅ |
 | Bug reports (F12 or crash), reporting on GitHub | ✅ |
 

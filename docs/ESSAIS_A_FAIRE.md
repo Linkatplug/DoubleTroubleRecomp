@@ -93,7 +93,7 @@ launcher lancé avec un `APPDATA` temporaire.
 - [ ] Image `.iso` montée par le launcher (`udisksctl`).
 - [ ] Bouton Installer (SDL2 ou libGL manquants) avec `pkexec`.
 - [ ] Corbeille (`gio trash`) pour une partie ou un rapport supprimés.
-- [ ] Steam Deck en mode Bureau : le launcher s'ouvre, défauts plein écran et « lissé » affichés.
+- [x] Steam Deck en mode Bureau : le launcher s'ouvre (vrai Deck, utilisateur, 2026-12-09).
 - [ ] Raspberry Pi / ClockworkPi : launcher aarch64 sur la vraie machine (OpenGL ES pour sa fenêtre).
 
 ## Linux PC x86_64 (AppImage `x86_64`, archive `Linux-x64`)
@@ -114,10 +114,13 @@ launcher lancé avec un `APPDATA` temporaire.
 
 - [~] Plein écran 1280×800, filtre « lissé », manette : **manette virtuelle** de SDL et `SteamDeck=1` dans WSL
       (2026-12-06).
-- [ ] Sur un **vrai Deck**, en mode Bureau : AppImage, choix du dossier (zenity), compilation, lancement.
+- [x] Sur un **vrai Deck**, en mode Bureau : AppImage, choix du dossier, compilation (≈ 1 min), lancement, plein écran,
+      filtres, écran tactile ; aucun bug vu (utilisateur, v0.3.x, 2026-12-09).
 - [ ] En mode Jeu, après « Ajouter à Steam » : plein écran, configuration de commandes de Steam, pavé tactile.
-- [ ] Manette du Deck : curseur, A/B, roulette des verbes (Y), zones (X), inventaire (L1/R1), menu F12 (Start),
-      carte d'aide (Select maintenu).
+- [x] Manette du Deck : boutons OK (utilisateur, 2026-12-09).
+- [ ] Pack HD sur le Deck.
+- [ ] Confort au tactile : un toucher compte comme un clic, glisser fait marcher Bud (idée : glisser sans cliquer,
+      double tap pour cliquer ; à faire plus tard).
 - [ ] Clavier de Steam (Steam + X) pour nommer une sauvegarde.
 
 ## Linux ARM 64 bits (AppImage `aarch64`, archive `Linux-arm64`)

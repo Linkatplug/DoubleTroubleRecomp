@@ -71,7 +71,7 @@ dowolnym narzędziem, w Windows, Linuksie, na Steam Decku i Raspberry Pi.
 | Kompilacja bez instalowania czegokolwiek: tłumacz w Rust, dołączony zig | ✅ |
 | Launcher Windows i Linux: kompilacja, zapisy dla każdej wersji, mody, pakiet HD, aktualizacje | ✅ |
 | Linux PC i 64-bitowy Linux ARM (AppImage, z launcherem) | ✅ |
-| Steam Deck: pełny ekran, kontroler (koło czasowników, karta pomocy) | ✅ w testach, jeszcze nie na prawdziwym Decku |
+| Steam Deck: pełny ekran, kontroler (koło czasowników, karta pomocy) | ✅ sprawdzony na prawdziwym Decku |
 | Komunikaty poza launcherem w 5 językach (`--langue`) | ✅ |
 | Raporty błędów (F12 lub awaria), zgłoszenie na GitHubie | ✅ |
 

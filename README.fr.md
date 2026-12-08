@@ -74,7 +74,7 @@ dépannage. Sous Windows, Linux, sur le Steam Deck et le Raspberry Pi.
 | Launcher Windows et Linux : compilation, sauvegardes par version, mods, pack HD, mises à jour | ✅ |
 | Linux PC et Linux ARM 64 bits (AppImage, launcher compris) | ✅ |
 | Messages hors launcher en 5 langues (`--langue`) | ✅ |
-| Steam Deck : plein écran, manette (roulette des verbes, carte d'aide) | ✅ en test, pas encore essayé sur un vrai Deck |
+| Steam Deck : plein écran, manette (roulette des verbes, carte d'aide) | ✅ essayé sur un vrai Deck |
 | Rapports de bug (F12 ou plantage), signalement sur GitHub | ✅ |
 
 La feuille de route complète est dans [docs/ROADMAP.md](docs/ROADMAP.md).

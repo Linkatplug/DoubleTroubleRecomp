@@ -71,7 +71,7 @@ oder mit dem Werkzeug Ihrer Wahl, unter Windows, Linux, auf dem Steam Deck und d
 | Kompilieren ohne Installation: Übersetzer in Rust, zig mitgeliefert | ✅ |
 | Launcher Windows und Linux: Kompilieren, Spielstände je Version, Mods, HD-Paket, Aktualisierungen | ✅ |
 | Linux-PC und ARM-Linux 64 Bit (AppImage, mit Launcher) | ✅ |
-| Steam Deck: Vollbild, Controller (Verbrad, Hilfekarte) | ✅ im Test, noch nicht auf einem echten Deck |
+| Steam Deck: Vollbild, Controller (Verbrad, Hilfekarte) | ✅ auf einem echten Deck getestet |
 | Meldungen außerhalb des Launchers in 5 Sprachen (`--langue`) | ✅ |
 | Fehlerberichte (F12 oder Absturz), Meldung auf GitHub | ✅ |
 

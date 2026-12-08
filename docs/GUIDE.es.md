@@ -277,8 +277,10 @@ cambies esos ajustes (F12). Se juega por completo con el mando ([sección 9](#9-
 siendo un ratón. Para **poner nombre a una partida**, **Steam + X** abre el teclado de Steam: el juego no tiene
 teclado en pantalla.
 
-> 🧪 La Steam Deck está soportada, pero **todavía no se ha probado en una Deck real**: los ajustes y el mando se
-> comprobaron en un PC. Tus comentarios son bienvenidos ([sección 16](#16-solución-de-problemas)).
+> ✅ **Probado en una Steam Deck real**: compilación en un minuto aproximadamente, launcher, mando, pantalla
+> táctil, pantalla completa y filtros. El pack HD aún no se ha probado allí. Con el dedo, un toque cuenta como un
+> clic: deslizar el dedo por la pantalla hace caminar a Bud. Tus comentarios son bienvenidos
+> ([sección 16](#16-solución-de-problemas)).
 
 ## 8. Linux ARM: Raspberry Pi, ClockworkPi
 
