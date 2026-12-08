@@ -26,11 +26,13 @@ typedef struct {
 
 static jmp_buf exit_jmp;
 static int exit_code;
+static int fatal_hit;                       /* arrêt sur erreur (rt_fatal) : code de sortie 99 */
 
 void rt_fatal(const char *why) {
     fprintf(stderr, "arrêt : %s (esp=%08x ebp=%08x eax=%08x)\n", why, R(4), R(5), R(0));
     crash_fatal(why);                                      /* rapport de bug, si l'hôte l'a activé */
     exit_code = 99;
+    fatal_hit = 1;
     longjmp(exit_jmp, 1);
 }
 
@@ -126,7 +128,9 @@ static int game_main(int argc, char **argv) {
     }
     host_shutdown();
     fprintf(stderr, "fin (code %d)\n", code);
-    return code < 0 ? 1 : code;
+    /* le code DOS de fin (int 21h, 4Ch) est celui que le jeu laisse dans AL, sans signification (souvent 40) :
+     * une fin normale rend 0, pour que le launcher et RecompLauncher n'y voient pas un plantage */
+    return code < 0 ? 1 : fatal_hit ? 99 : 0;
 }
 
 /* Le C traduit empile un appel C par appel x86 : il lui faut une grande pile. Sous Windows, l'éditeur de liens
