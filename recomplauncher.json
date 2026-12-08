@@ -1,0 +1,215 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "Bud Tucker in Double Trouble",
+  "repo": "Linkatplug/DoubleTroubleRecomp",
+  "inputs": [
+    {
+      "id": "game",
+      "label": "Your Bud Tucker in Double Trouble CD: its .iso image, a .zip of the CD, or the CD's folder",
+      "help": "French, English, German, Spanish or Polish version. The game is translated and compiled from it once, on your PC.",
+      "formats": [
+        { "type": "file", "extensions": ["iso", "zip"] },
+        { "type": "folder" }
+      ]
+    }
+  ],
+  "prepare": {
+    "program": ["DoubleTroubleLauncher.exe", "DoubleTroubleRecomp.AppImage", "DoubleTroubleRecomp.sh"],
+    "args": ["--prepare", "--game={input:game}", "--data", "{data}"],
+    "label": "Copying your CD's files, then translating and compiling the game (about a minute)",
+    "done": ["{data}/prepared.txt"],
+    "keeps_copy": true
+  },
+  "start": {
+    "program": ["DoubleTroubleLauncher.exe", "DoubleTroubleRecomp.AppImage", "DoubleTroubleRecomp.sh"],
+    "args": ["--play", "--data", "{data}"]
+  },
+  "saves": [
+    "{data}/saves",
+    "{data}/saves_en",
+    "{data}/saves_de",
+    "{data}/saves_es",
+    "{data}/saves_pl",
+    "{data}/parties",
+    "{data}/settings.ini"
+  ],
+  "config": [
+    { "id": "main", "format": "ini", "file": [{ "path": "{data}/settings.ini" }] }
+  ],
+  "groups": [
+    { "id": "Advanced", "advanced": true }
+  ],
+  "settings": [
+    {
+      "id": "fullscreen", "label": "Full Screen", "group": "Display",
+      "help": "At the desktop's resolution. F11 or Alt+Enter switches in the game.",
+      "choices": [
+        { "label": "Off", "set": { "display/fullscreen": "0" } },
+        { "label": "On", "set": { "display/fullscreen": "1" } }
+      ],
+      "defaults": { "display/fullscreen": "0" }
+    },
+    {
+      "id": "window_scale", "label": "Window Size", "group": "Display",
+      "help": "320×240 pixels times this number, shrunk to fit your screen.",
+      "slider": { "key": "display/window_scale", "min": 1, "max": 8, "step": 1, "format": "%.0f" },
+      "when": { "display/fullscreen": "0" },
+      "defaults": { "display/window_scale": "3" }
+    },
+    {
+      "id": "filter", "label": "Picture", "group": "Display",
+      "help": "Sharp: raw pixels. Smooth: even pixels, soft edges. xBR: rounded outlines. CRT: an old tube screen.",
+      "choices": [
+        { "label": "Sharp", "set": { "display/filter": "nearest" } },
+        { "label": "Smooth", "set": { "display/filter": "smooth" } },
+        { "label": "xBR", "set": { "display/filter": "xbr" } },
+        { "label": "CRT", "set": { "display/filter": "crt" } }
+      ],
+      "defaults": { "display/filter": "nearest" }
+    },
+    {
+      "id": "aspect", "label": "Aspect Ratio", "group": "Display",
+      "help": "4:3 stretches the picture like a 1996 VGA monitor did.",
+      "choices": [
+        { "label": "4:3", "set": { "display/aspect_43": "1" } },
+        { "label": "Square Pixels", "set": { "display/aspect_43": "0" } }
+      ],
+      "defaults": { "display/aspect_43": "1" }
+    },
+    {
+      "id": "wide_fill", "label": "Wide Screen Borders", "group": "Display",
+      "help": "On a wide screen, fill the sides with the blurred picture instead of black bars.",
+      "choices": [
+        { "label": "Black", "set": { "display/wide_fill": "0" } },
+        { "label": "Blurred", "set": { "display/wide_fill": "1" } }
+      ],
+      "defaults": { "display/wide_fill": "1" }
+    },
+    {
+      "id": "vsync", "label": "V-Sync", "group": "Display",
+      "choices": [
+        { "label": "Off", "set": { "display/vsync": "0" } },
+        { "label": "On", "set": { "display/vsync": "1" } }
+      ],
+      "defaults": { "display/vsync": "0" }
+    },
+    {
+      "id": "hd_pack", "label": "HD Pack", "group": "Display",
+      "help": "Uses the HD pictures of a pack in the mods folder, if you have one. F10 switches in the game. To make a pack, open DoubleTroubleLauncher in the game's folder, or see the wiki.",
+      "choices": [
+        { "label": "Off", "set": { "display/hd_pack": "0" } },
+        { "label": "On", "set": { "display/hd_pack": "1" } }
+      ],
+      "defaults": { "display/hd_pack": "1" }
+    },
+    {
+      "id": "master_volume", "label": "Volume", "group": "Sound",
+      "slider": { "key": "audio/master_volume", "min": 0, "max": 100, "step": 5, "format": "%.0f" },
+      "defaults": { "audio/master_volume": "100" }
+    },
+    {
+      "id": "music_volume", "label": "Music", "group": "Sound",
+      "slider": { "key": "audio/music_volume", "min": 0, "max": 100, "step": 5, "format": "%.0f" },
+      "defaults": { "audio/music_volume": "100" }
+    },
+    {
+      "id": "voice_volume", "label": "Voices", "group": "Sound",
+      "slider": { "key": "audio/voice_volume", "min": 0, "max": 100, "step": 5, "format": "%.0f" },
+      "defaults": { "audio/voice_volume": "100" }
+    },
+    {
+      "id": "sfx_volume", "label": "Sound Effects", "group": "Sound",
+      "slider": { "key": "audio/sfx_volume", "min": 0, "max": 100, "step": 5, "format": "%.0f" },
+      "defaults": { "audio/sfx_volume": "100" }
+    },
+    {
+      "id": "subtitles", "label": "Subtitles", "group": "Game",
+      "help": "English, German, Spanish and Polish versions (the French one always shows them). Auto: when there are no voices. F2 switches in the game.",
+      "choices": [
+        { "label": "Auto", "set": { "game/subtitles": "auto" } },
+        { "label": "On", "set": { "game/subtitles": "on" } },
+        { "label": "Off", "set": { "game/subtitles": "off" } }
+      ],
+      "defaults": { "game/subtitles": "auto" }
+    },
+    {
+      "id": "walk_speed", "label": "Bud's Walking Speed", "group": "Game",
+      "help": "Only when you send Bud somewhere, never in scenes.",
+      "choices": [
+        { "label": "Normal", "set": { "game/walk_speed": "normal" } },
+        { "label": "× 1.5", "set": { "game/walk_speed": "fast" } },
+        { "label": "× 2", "set": { "game/walk_speed": "faster" } }
+      ],
+      "defaults": { "game/walk_speed": "normal" }
+    },
+    {
+      "id": "skip_speech", "label": "Skip Lines With a Click", "group": "Game",
+      "help": "A left click during a line skips it. The original game ignores those clicks.",
+      "choices": [
+        { "label": "Off", "set": { "game/skip_speech": "0" } },
+        { "label": "On", "set": { "game/skip_speech": "1" } }
+      ],
+      "defaults": { "game/skip_speech": "0" }
+    },
+    {
+      "id": "hotspots", "label": "Show Hotspots With Space", "group": "Game",
+      "help": "Hold Space to see exits, objects and characters you can click.",
+      "choices": [
+        { "label": "Off", "set": { "display/hotspots": "0" } },
+        { "label": "On", "set": { "display/hotspots": "1" } }
+      ],
+      "defaults": { "display/hotspots": "1" }
+    },
+    {
+      "id": "autosave", "label": "Autosave", "group": "Game",
+      "help": "Saves each time Bud leaves a place. Load it from the F12 menu.",
+      "choices": [
+        { "label": "Off", "set": { "game/autosave": "0" } },
+        { "label": "On", "set": { "game/autosave": "1" } }
+      ],
+      "defaults": { "game/autosave": "1" }
+    },
+    {
+      "id": "mods", "label": "Mods", "group": "Advanced",
+      "help": "Off: no mod is loaded, HD pack included.",
+      "choices": [
+        { "label": "Off", "set": { "mods/enabled": "0" } },
+        { "label": "On", "set": { "mods/enabled": "1" } }
+      ],
+      "defaults": { "mods/enabled": "1" }
+    }
+  ],
+  "folders": {
+    "game": [{ "path": "{data}/cd" }],
+    "install": [{ "path": "{install}" }],
+    "mods": [{ "path": "{install}/mods" }],
+    "logs": [{ "path": "{data}/logs" }],
+    "reports": [{ "path": "{data}/rapports" }],
+    "saves": [{ "path": "{data}/saves" }]
+  },
+  "actions": [
+    {
+      "id": "mods", "label": "Open Mods Folder", "open": "mods",
+      "help": "Put mods and HD packs here. To extract the game's pictures or make an HD pack, open DoubleTroubleLauncher in the game's folder, or see the wiki: https://github.com/Linkatplug/DoubleTroubleRecomp/wiki"
+    },
+    {
+      "id": "install", "label": "Open Game Folder", "open": "install",
+      "help": "DoubleTroubleLauncher is here: HD pack, mods, bug reports. Or add --launcher to the launch options."
+    },
+    { "id": "reports", "label": "Open Bug Reports", "open": "reports", "help": "Written by F12 → Report a bug, or by themselves after a crash." },
+    { "id": "saves", "label": "Open Saves", "open": "saves" }
+  ],
+  "exit_codes": {
+    "2": "The game's own files are missing next to DoubleTroubleLauncher. Reinstall the game.",
+    "3": "The game isn't built yet. Press Set Up on the game's page and pick your CD."
+  },
+  "looks": {
+    "allowed": false,
+    "reason": "The game has its own picture filters (Sharp, Smooth, xBR, CRT) in its settings and its F12 menu."
+  },
+  "system": {
+    "windows": { "version": "10", "graphics": { "opengl": "3.3" } },
+    "linux": { "glibc": "2.28", "graphics": { "opengl": "3.3" } }
+  }
+}
