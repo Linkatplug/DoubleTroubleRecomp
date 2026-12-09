@@ -16,7 +16,7 @@ modyfikowania i rozpowszechniania oryginalnych plików. **Windows, Linux, Steam 
 
 > 🎮 **Zgodne z [RecompLauncher](https://recomplauncher.com)**: instalacja i gra jednym kliknięciem, z pliku `.iso` lub `.zip` płyty. **[Poradnik: gra z RecompLauncherem (po angielsku)](https://github.com/Linkatplug/DoubleTroubleRecomp/wiki/RecompLauncher-EN)**
 
-[![Get it on RecompLauncher](https://recomplauncher.com/assets/press/launcher/badge-dark.svg)](https://recomplauncher.com/)
+[![Get it on RecompLauncher](https://recomplauncher.com/assets/press/launcher/badge-dark.svg)](https://recomplauncher.com/game/doubletroublerecomp)
 
 ## Pobieranie
 
