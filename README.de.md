@@ -16,6 +16,8 @@ Deck und ARM-Linux 64 Bit** (Raspberry Pi, ClockworkPi).
 
 > 🎮 **Kompatibel mit [RecompLauncher](https://recomplauncher.com)**: mit einem Klick installieren und spielen, aus dem `.iso` oder `.zip` Ihrer CD. **[Anleitung: mit RecompLauncher spielen (Englisch)](https://github.com/Linkatplug/DoubleTroubleRecomp/wiki/RecompLauncher-EN)**
 
+[![Get it on RecompLauncher](https://recomplauncher.com/assets/press/launcher/badge-dark.svg)](https://recomplauncher.com/)
+
 ## Herunterladen
 
 Alles finden Sie auf der Seite der [veröffentlichten Versionen](https://github.com/Linkatplug/DoubleTroubleRecomp/releases).

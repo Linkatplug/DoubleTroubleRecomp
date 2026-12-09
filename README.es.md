@@ -16,6 +16,8 @@ mods, sin modificar ni redistribuir nunca los archivos originales. **Windows, Li
 
 > 🎮 **Compatible con [RecompLauncher](https://recomplauncher.com)**: instalar y jugar con un clic, desde el `.iso` o el `.zip` de tu CD. **[Tutorial: jugar con RecompLauncher (inglés)](https://github.com/Linkatplug/DoubleTroubleRecomp/wiki/RecompLauncher-EN)**
 
+[![Get it on RecompLauncher](https://recomplauncher.com/assets/press/launcher/badge-dark.svg)](https://recomplauncher.com/)
+
 ## Descargar
 
 Todo está en la página de [versiones publicadas](https://github.com/Linkatplug/DoubleTroubleRecomp/releases).

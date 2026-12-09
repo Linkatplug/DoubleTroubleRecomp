@@ -16,6 +16,8 @@ Linux** (Raspberry Pi, ClockworkPi).
 
 > 🎮 **Compatible with [RecompLauncher](https://recomplauncher.com)**: install and play in one click, from your CD's `.iso` or `.zip`. **[How-to: playing with RecompLauncher](https://github.com/Linkatplug/DoubleTroubleRecomp/wiki/RecompLauncher-EN)**
 
+[![Get it on RecompLauncher](https://recomplauncher.com/assets/press/launcher/badge-dark.svg)](https://recomplauncher.com/)
+
 ## Download
 
 Everything is on the [releases page](https://github.com/Linkatplug/DoubleTroubleRecomp/releases).

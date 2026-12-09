@@ -16,6 +16,8 @@ sans jamais modifier ni redistribuer les fichiers originaux. **Windows, Linux, S
 
 > 🎮 **Compatible avec [RecompLauncher](https://recomplauncher.com)** : installer et jouer en un clic, à partir de l'`.iso` ou du `.zip` de votre CD. **[Tuto : jouer avec RecompLauncher](https://github.com/Linkatplug/DoubleTroubleRecomp/wiki/RecompLauncher)**
 
+[![Get it on RecompLauncher](https://recomplauncher.com/assets/press/launcher/badge-dark.svg)](https://recomplauncher.com/)
+
 ## Télécharger
 
 Tout se trouve sur la page des [versions publiées](https://github.com/Linkatplug/DoubleTroubleRecomp/releases).
