@@ -9,6 +9,8 @@ L'objectif est de redonner vie au jeu : beau et fluide sur grand écran, de 1080
 sans jamais modifier ni redistribuer les fichiers originaux. **Windows, Linux, Steam Deck et Linux ARM
 64 bits** (Raspberry Pi, ClockworkPi).
 
+<p align="center"><a href="https://www.youtube.com/watch?v=989izNoVbEA"><img src="https://img.youtube.com/vi/989izNoVbEA/maxresdefault.jpg" alt="Voir la vidéo" width="640"></a><br>▶️ <b><a href="https://www.youtube.com/watch?v=989izNoVbEA">Voir la vidéo</a></b></p>
+
 > ⚠️ Projet en cours de développement. **Vous devez posséder le jeu original** : ce dépôt ne
 > contient aucun fichier du jeu, ni aucun code généré à partir de ses exécutables.
 

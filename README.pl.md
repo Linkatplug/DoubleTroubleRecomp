@@ -9,6 +9,8 @@ Celem jest przywrócenie gry do życia: ostra i płynna na dużych ekranach, od 
 modyfikowania i rozpowszechniania oryginalnych plików. **Windows, Linux, Steam Deck i 64-bitowy Linux ARM**
 (Raspberry Pi, ClockworkPi).
 
+<p align="center"><a href="https://www.youtube.com/watch?v=W6_eQepEjxk"><img src="https://img.youtube.com/vi/W6_eQepEjxk/maxresdefault.jpg" alt="Obejrzyj film (po angielsku)" width="640"></a><br>▶️ <b><a href="https://www.youtube.com/watch?v=W6_eQepEjxk">Obejrzyj film (po angielsku)</a></b></p>
+
 > ⚠️ Prace w toku. **Musisz mieć oryginalną grę**: to repozytorium nie zawiera żadnych plików gry ani kodu
 > wygenerowanego z jej plików wykonywalnych.
 

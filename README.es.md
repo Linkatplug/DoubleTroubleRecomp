@@ -9,6 +9,8 @@ objetivo es devolverle la vida al juego: nítido y fluido en pantallas grandes, 
 mods, sin modificar ni redistribuir nunca los archivos originales. **Windows, Linux, Steam Deck y Linux ARM de
 64 bits** (Raspberry Pi, ClockworkPi).
 
+<p align="center"><a href="https://www.youtube.com/watch?v=W6_eQepEjxk"><img src="https://img.youtube.com/vi/W6_eQepEjxk/maxresdefault.jpg" alt="Ver el vídeo (en inglés)" width="640"></a><br>▶️ <b><a href="https://www.youtube.com/watch?v=W6_eQepEjxk">Ver el vídeo (en inglés)</a></b></p>
+
 > ⚠️ En desarrollo. **Necesitas tener el juego original**: este repositorio no contiene ningún archivo del
 > juego ni código generado a partir de sus ejecutables.
 

@@ -9,6 +9,8 @@ goal is to bring the game back to life: beautiful and smooth on big screens, fro
 without ever changing or redistributing the original files. **Windows, Linux, Steam Deck and 64-bit ARM
 Linux** (Raspberry Pi, ClockworkPi).
 
+<p align="center"><a href="https://www.youtube.com/watch?v=W6_eQepEjxk"><img src="https://img.youtube.com/vi/W6_eQepEjxk/maxresdefault.jpg" alt="Watch the video" width="640"></a><br>▶️ <b><a href="https://www.youtube.com/watch?v=W6_eQepEjxk">Watch the video</a></b></p>
+
 > ⚠️ Work in progress. **You must own the original game**: this repository contains no game files and no
 > code generated from its executables.
 

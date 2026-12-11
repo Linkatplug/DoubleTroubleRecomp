@@ -9,6 +9,8 @@ angebunden. Ziel ist es, das Spiel wiederzubeleben: scharf und flüssig auf gro�
 4K, offen für Mods, ohne die Originaldateien jemals zu verändern oder weiterzugeben. **Windows, Linux, Steam
 Deck und ARM-Linux 64 Bit** (Raspberry Pi, ClockworkPi).
 
+<p align="center"><a href="https://www.youtube.com/watch?v=W6_eQepEjxk"><img src="https://img.youtube.com/vi/W6_eQepEjxk/maxresdefault.jpg" alt="Video ansehen (auf Englisch)" width="640"></a><br>▶️ <b><a href="https://www.youtube.com/watch?v=W6_eQepEjxk">Video ansehen (auf Englisch)</a></b></p>
+
 > ⚠️ In Arbeit. **Sie müssen das Originalspiel besitzen**: Dieses Repository enthält keine Spieldateien und
 > keinen aus seinen Programmen erzeugten Code.
 
