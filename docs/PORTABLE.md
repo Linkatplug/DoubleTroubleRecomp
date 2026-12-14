@@ -267,6 +267,19 @@ sh build_zig.sh nogen [VER]   # recompile sans retraduire
   - Raison : le test du catalogue AppImage tourne sur un système sans SDL2. L'AppImage s'y fermait sans
     fenêtre, faute de pouvoir proposer l'installation.
   - Essai (WSL2, `DTR_SDL_LIVREE=1`) : le jeu se lie à la SDL2 livrée (`ldd`), s'ouvre sous X11 et tourne.
+- **Bibliothèques de secours du launcher (`lib-secours/`).** Sous X11, winit (la fenêtre du launcher) exige
+  `libxkbcommon-x11.so.0`. Sans elle, le launcher plante aussitôt (« Library libxkbcommon-x11.so could not be
+  loaded ») : c'est ce qui faisait échouer le test du catalogue AppImage, et un WSL Ubuntu de base n'en a pas.
+  - L'AppImage et l'archive Linux livrent `libxkbcommon-x11.so.0`, `libxkbcommon.so.0` et `libxcb-xkb.so.1` de
+    Debian 10 (paquets 0.8.2-1 et 1.13.1-2, glibc 2.17 au plus, licences MIT dans `lib-secours/licences`).
+    La release les télécharge sur archive.debian.org et vérifie leurs empreintes.
+  - `AppRun` ne s'en sert que si le système n'a pas `libxkbcommon-x11.so.0`. Il les prend alors **toutes les
+    trois** (liens dans `$donnees/lib-secours`, ajouté à `LD_LIBRARY_PATH` du launcher) : `libxkbcommon-x11`
+    de Debian 10 avec une `libxkbcommon` plus récente du système plante.
+  - Si le launcher ne s'ouvre toujours pas, et sans boîte de dialogue, `AppRun` écrit la fin de
+    `launcher.log` dans la console.
+  - Essai (WSL2, sans `libxkbcommon-x11`, X11, AppDir fabriquée par `paquet_appimage.sh`) : avec
+    `lib-secours`, la fenêtre du launcher s'ouvre ; sans, le plantage du catalogue est reproduit.
 - **Cible.** glibc 2.28 (`-target x86_64-linux-gnu.2.28`), cache de zig dans `build/zig-cache-linux`.
 - **Version des en-têtes.** Ceux d'Ubuntu 24.04 sont en SDL 2.30, alors que SteamOS a une SDL 2.30 ou plus
   récente, ou sdl2-compat. Des en-têtes plus anciens que la bibliothèque, c'est sans risque ; l'inverse

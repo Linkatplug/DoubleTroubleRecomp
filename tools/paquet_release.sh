@@ -87,6 +87,12 @@ else
         mkdir -p "$racine/third_party/SDL2-linux/lib"
         cp "$sdl/lib/libSDL2-2.0.so.0" "$racine/third_party/SDL2-linux/lib/"
     fi
+    # bibliothèques de secours de la fenêtre du launcher (DTR_SECOURS, voir tools/paquet_appimage.sh)
+    if [ -n "${DTR_SECOURS:-}" ] && [ -d "$DTR_SECOURS/lib" ]; then
+        mkdir -p "$racine/lib-secours"
+        cp "$DTR_SECOURS"/lib/*.so.* "$racine/lib-secours/"
+        [ ! -d "$DTR_SECOURS/licences" ] || cp -r "$DTR_SECOURS/licences" "$racine/lib-secours/"
+    fi
     cp "$recomp" "$racine/bin/dtr-recomp"
     # même lanceur que l'AppImage : ouvre le launcher (ou demande le CD, compile dans
     # ~/.local/share/DoubleTroubleRecomp et lance)

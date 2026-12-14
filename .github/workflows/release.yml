@@ -170,6 +170,37 @@ jobs:
           tar -xJf dl/zig.tar.xz -C dl
           chmod +x dl/appimagetool
 
+      # bibliothèques de secours de la fenêtre du launcher : libxkbcommon-x11 (et libxkbcommon, libxcb-xkb) de
+      # Debian 10, glibc 2.28 ; AppRun ne s'en sert que si le système ne les a pas (sans elles, winit ne peut pas
+      # ouvrir de fenêtre X11 : systèmes minimaux, test du catalogue AppImage)
+      - name: Bibliothèques de secours du launcher (Debian 10)
+        run: |
+          if [ "$ARCH" = aarch64 ]; then a=arm64; else a=amd64; fi
+          mkdir -p dl/debs dl/secours/lib dl/secours/licences
+          while read -r paquet chemin sha_amd64 sha_arm64; do
+            f="${paquet}_$a.deb"
+            curl -sSfLo "dl/debs/$f" "https://archive.debian.org/debian/pool/main/$chemin/$f"
+            if [ "$a" = arm64 ]; then s=$sha_arm64; else s=$sha_amd64; fi
+            echo "$s  dl/debs/$f" | sha256sum -c
+            rm -rf dl/debs/x && dpkg-deb -x "dl/debs/$f" dl/debs/x
+            for so in $(find dl/debs/x -name '*.so.*' -type f); do
+              cp "$so" "dl/secours/lib/$(basename "$so" | sed -E 's/(\.so\.[0-9]+).*/\1/')"
+            done
+            n=${paquet%%_*}
+            cp "dl/debs/x/usr/share/doc/$n/copyright" "dl/secours/licences/$n.copyright"
+          done <<'EOF'
+          libxkbcommon-x11-0_0.8.2-1 libx/libxkbcommon ba870cd0d5960ca62afa72e41b43ef24aec0f48f33f3f48e64dda6109e150f61 3810dfe35e1da9b14475beb4baaae720b4129504f30cad77a89f30c795072ba0
+          libxkbcommon0_0.8.2-1 libx/libxkbcommon a93729f1d325598ad9c6a7ffe00c464fbe276181a3a124855041c1e303175f0c 1565915758fbef4f34be3ca19c3cee1447ac3848c1ae84ebd5bf139001f94604
+          libxcb-xkb1_1.13.1-2 libx/libxcb 9e5d709c0644ec44b4d73a7fcb48f87e3d0885fc1adaeb419dc6cc2394934754 7bcf9804ad5ec5b96ddcde8fdb7b88e1449273c7b4db062e0cf6f7176ebe94ed
+          EOF
+          ls -la dl/secours/lib
+          for so in dl/secours/lib/*; do
+            v=$(objdump -T "$so" | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -1)
+            echo "$so : $v"
+            [ "$(printf '%s\n' "$v" GLIBC_2.28 | sort -V | tail -1)" = GLIBC_2.28 ] || { echo "$so demande $v (> 2.28)"; exit 1; }
+          done
+          echo "DTR_SECOURS=$PWD/dl/secours" >> "$GITHUB_ENV"
+
       # SDL2 livrée dans l'AppImage et l'archive : glibc 2.28, pilotes chargés à l'exécution (ne dépend que de la
       # libc) ; le jeu la prend quand le système n'a pas de SDL2 (catalogue AppImage, systèmes minimaux)
       - name: Compiler la SDL2 livrée (glibc 2.28)

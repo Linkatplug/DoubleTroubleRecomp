@@ -11,6 +11,8 @@
 #                      sans lui, appimagetool le télécharge ; « "" » pour le laisser vide et donner LAUNCHER
 #   LAUNCHER         : DoubleTroubleLauncher de la même architecture (facultatif) ; AppRun l'ouvre s'il y a un
 #                      écran
+#   DTR_SECOURS      : (variable d'environnement, facultative) dossier lib/ et licences/ des bibliothèques de
+#                      secours du launcher, copiées dans lib-secours/
 # L'architecture visée est celle de ZIG ; RECOMP doit être la même.
 # Résultat : SORTIE/NOM.AppImage. Voir docs/PORTABLE.md (AppImage).
 set -eu
@@ -67,6 +69,16 @@ if [ -f "$sdl/lib/libSDL2-2.0.so.0" ]; then
 fi
 cp "$recomp" "$d/bin/dtr-recomp"
 [ -z "$launcher" ] || { cp "$launcher" "$d/DoubleTroubleLauncher"; chmod +x "$d/DoubleTroubleLauncher"; }
+# bibliothèques de secours de la fenêtre du launcher (DTR_SECOURS/lib : libxkbcommon-x11, libxkbcommon et
+# libxcb-xkb de Debian 10) : AppRun ne s'en sert que si le système ne les a pas
+if [ -n "${DTR_SECOURS:-}" ] && [ -d "$DTR_SECOURS/lib" ]; then
+    mkdir -p "$d/lib-secours"
+    for l in "$DTR_SECOURS"/lib/*.so.*; do
+        [ "$(arch_elf "$l")" = "$arch" ] || err "$l n'est pas une bibliothèque $arch"
+        cp "$l" "$d/lib-secours/"
+    done
+    [ ! -d "$DTR_SECOURS/licences" ] || cp -r "$DTR_SECOURS/licences" "$d/lib-secours/"
+fi
 chmod +x "$d/AppRun" "$d/bin/dtr-recomp" "$d/third_party/zig-linux/zig" "$d/build_zig.sh"
 
 if [ "$outil" = aucun ]; then
