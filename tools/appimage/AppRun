@@ -214,7 +214,13 @@ lib_systeme() {
     done
     return 1
 }
-manque() { m=""; lib_systeme libSDL2-2.0.so.0 || m="$m SDL2"; lib_systeme libGL.so.1 || m="$m OpenGL"; echo "${m# }"; }
+# SDL2 est livrée dans le paquet (third_party/SDL2-linux/lib, glibc 2.28) : il ne manque alors qu'OpenGL au besoin
+manque() {
+    m=""
+    [ -f "$ici/third_party/SDL2-linux/lib/libSDL2-2.0.so.0" ] || lib_systeme libSDL2-2.0.so.0 || m="$m SDL2"
+    lib_systeme libGL.so.1 || m="$m OpenGL"
+    echo "${m# }"
+}
 demander() {   # question oui / non ; vrai si oui
     case $ui in
         zenity) zenity --question --no-markup --title="$titre" --text="$1" --width=520 2>/dev/null ;;

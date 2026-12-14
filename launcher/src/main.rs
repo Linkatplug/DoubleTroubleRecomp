@@ -376,7 +376,14 @@ fn sdl_ok(root: &Path) -> bool {
 fn sdl_ok(root: &Path) -> bool {
     let headers = root.join("third_party/SDL2-linux/include/SDL2/SDL.h").is_file()
         || Path::new("/usr/include/SDL2/SDL.h").is_file();
-    headers && plat::has_lib("libSDL2-2.0.so.0")
+    headers && sdl_lib_ok(root)
+}
+
+/// bibliothèque SDL2 : celle du système, sinon celle livrée avec l'AppImage ou l'archive Linux
+/// (third_party/SDL2-linux/lib, compilée pour la glibc 2.28 ; build_zig.sh s'en sert si le système n'en a pas)
+#[cfg(not(windows))]
+fn sdl_lib_ok(root: &Path) -> bool {
+    plat::has_lib("libSDL2-2.0.so.0") || root.join("third_party/SDL2-linux/lib/libSDL2-2.0.so.0").is_file()
 }
 
 #[cfg(windows)]
@@ -390,13 +397,13 @@ fn gl_ok() -> bool {
 }
 
 #[cfg(windows)]
-fn install_cmd() -> Option<String> {
+fn install_cmd(_root: &Path) -> Option<String> {
     None
 }
 
 #[cfg(not(windows))]
-fn install_cmd() -> Option<String> {
-    if plat::has_lib("libSDL2-2.0.so.0") && plat::has_lib("libGL.so.1") {
+fn install_cmd(root: &Path) -> Option<String> {
+    if sdl_lib_ok(root) && plat::has_lib("libGL.so.1") {
         None
     } else {
         plat::install_command()
@@ -438,7 +445,7 @@ fn run_checks(root: &Path, cfg: &Config) -> Checks {
         vcvars: find_vcvars(),
         sdl: sdl_ok(root),
         gl: gl_ok(),
-        install_cmd: install_cmd(),
+        install_cmd: install_cmd(root),
         game_dir,
         game_error,
         version,

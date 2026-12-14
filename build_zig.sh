@@ -90,7 +90,21 @@ find_lib() {
 }
 LIBDIR=$B/lib-systeme
 mkdir -p "$LIBDIR"
-SDL_SO=$(find_lib libSDL2-2.0.so.0) || err "libSDL2-2.0.so.0 not found: install SDL2 (package sdl2 or libsdl2-2.0-0)"
+# SDL2 : celle du système si elle existe (comme avant) ; sinon celle livrée avec l'AppImage ou l'archive Linux
+# (third_party/SDL2-linux/lib, compilée pour la glibc 2.28 par tools/compiler_sdl2.sh), trouvée au lancement
+# grâce au chemin relatif $ORIGIN/../third_party/SDL2-linux/lib (build/tucker -> third_party). DTR_SDL_LIVREE=1
+# force celle livrée (essais).
+SDL_LIVREE=third_party/SDL2-linux/lib/libSDL2-2.0.so.0
+RPATH=""
+if [ "${DTR_SDL_LIVREE:-0}" != 1 ] && SDL_SO=$(find_lib libSDL2-2.0.so.0); then
+    :
+elif [ -f "$SDL_LIVREE" ]; then
+    SDL_SO=$PWD/$SDL_LIVREE
+    RPATH='$ORIGIN/../third_party/SDL2-linux/lib'
+    echo "SDL2 : celle livrée avec le projet ($SDL_LIVREE)"
+else
+    err "libSDL2-2.0.so.0 not found: install SDL2 (package sdl2 or libsdl2-2.0-0)"
+fi
 GL_SO=$(find_lib libGL.so.1) || err "libGL.so.1 not found: install the OpenGL drivers (Mesa)"
 ln -sf "$SDL_SO" "$LIBDIR/libSDL2.so"
 ln -sf "$GL_SO" "$LIBDIR/libGL.so"
@@ -119,7 +133,9 @@ INC="-Iruntime -I$B/gen_tucker -I$B/gen_intro $DEF -DDTR_COMMIT=\"$COMMIT\""
 
 # shellcheck disable=SC2086
 "$ZIG" build-exe $ZFLAGS --name tucker_headless -femit-bin="$B/tucker_headless" -cflags $CFLAGS -- runtime/host_headless.c $JEU $INC
+set --
+[ -z "$RPATH" ] || set -- -rpath "$RPATH"
 # shellcheck disable=SC2086
-"$ZIG" build-exe $ZFLAGS --name tucker -femit-bin="$B/tucker" -cflags $CFLAGS -- \
+"$ZIG" build-exe $ZFLAGS "$@" --name tucker -femit-bin="$B/tucker" -cflags $CFLAGS -- \
     runtime/host_sdl.c runtime/gfx_gl.c runtime/hd_sprites.c runtime/dxt.c $JEU $INC $SDL_INC -L"$LIBDIR" -lSDL2 -lGL
 echo "OK : $B/tucker et $B/tucker_headless (version $VER, zig, $ARCH, glibc 2.28)"

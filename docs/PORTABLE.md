@@ -257,6 +257,16 @@ sh build_zig.sh nogen [VER]   # recompile sans retraduire
   - Le script cherche `libSDL2-2.0.so.0` et `libGL.so.1` dans les dossiers usuels, puis avec `ldconfig -p`.
   - Il crée des liens `libSDL2.so` et `libGL.so` dans `build/lib-systeme/`, puis lie avec `-lSDL2 -lGL`.
   - Le binaire garde le nom versionné (`NEEDED libSDL2-2.0.so.0`), comme avec gcc.
+- **SDL2 livrée (systèmes sans SDL2).** L'AppImage et l'archive Linux contiennent aussi
+  `third_party/SDL2-linux/lib/libSDL2-2.0.so.0` (SDL 2.32.10, licence zlib, environ 1,9 Mo).
+  - Elle est compilée par `tools/compiler_sdl2.sh`, avec zig, pour la glibc 2.28. X11, Wayland, PulseAudio,
+    PipeWire et ALSA y sont chargés à l'exécution : elle ne dépend que de la libc.
+  - `build_zig.sh` prend toujours la SDL2 du système si elle existe, comme avant. Sinon, il se lie à celle
+    livrée et inscrit le chemin relatif `$ORIGIN/../third_party/SDL2-linux/lib` dans le jeu.
+  - `DTR_SDL_LIVREE=1` force celle livrée (essais). `AppRun` et le launcher ne réclament alors plus qu'OpenGL.
+  - Raison : le test du catalogue AppImage tourne sur un système sans SDL2. L'AppImage s'y fermait sans
+    fenêtre, faute de pouvoir proposer l'installation.
+  - Essai (WSL2, `DTR_SDL_LIVREE=1`) : le jeu se lie à la SDL2 livrée (`ldd`), s'ouvre sous X11 et tourne.
 - **Cible.** glibc 2.28 (`-target x86_64-linux-gnu.2.28`), cache de zig dans `build/zig-cache-linux`.
 - **Version des en-têtes.** Ceux d'Ubuntu 24.04 sont en SDL 2.30, alors que SteamOS a une SDL 2.30 ou plus
   récente, ou sdl2-compat. Des en-têtes plus anciens que la bibliothèque, c'est sans risque ; l'inverse

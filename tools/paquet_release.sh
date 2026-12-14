@@ -82,6 +82,11 @@ else
     mkdir -p "$racine/third_party/SDL2-linux"
     cp -r "$sdl/include" "$racine/third_party/SDL2-linux/"
     for f in copyright LICENSE.txt; do [ -f "$sdl/$f" ] && cp "$sdl/$f" "$racine/third_party/SDL2-linux/"; done
+    # SDL2 compilée pour la glibc 2.28 (tools/compiler_sdl2.sh) : sert quand le système n'en a pas
+    if [ -f "$sdl/lib/libSDL2-2.0.so.0" ]; then
+        mkdir -p "$racine/third_party/SDL2-linux/lib"
+        cp "$sdl/lib/libSDL2-2.0.so.0" "$racine/third_party/SDL2-linux/lib/"
+    fi
     cp "$recomp" "$racine/bin/dtr-recomp"
     # même lanceur que l'AppImage : ouvre le launcher (ou demande le CD, compile dans
     # ~/.local/share/DoubleTroubleRecomp et lance)

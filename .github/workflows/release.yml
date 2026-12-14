@@ -31,6 +31,7 @@ env:
   ZIG_LINUX_AARCH64_SHA256: f7a654acc967864f7a050ddacfaa778c7504a0eca8d2b678839c21eea47c992b
   SDL2_VERSION: "2.32.10"
   SDL2_VC_SHA256: af347939395a58b365846aaea27391e69f9ec9d4dd650d6ac40802159b418a6e
+  SDL2_SRC_SHA256: 5f5993c530f084535c65a6879e9b26ad441169b3e25d789d83287040a9ca5165
   APPIMAGETOOL_VERSION: "1.9.1"
   APPIMAGETOOL_SHA256: ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0
   APPIMAGETOOL_AARCH64_SHA256: f0837e7448a0c1e4e650a93bb3e85802546e60654ef287576f46c71c126a9158
@@ -120,11 +121,15 @@ jobs:
           echo "NAME=$n" >> "$GITHUB_ENV"
 
       # musl-tools : musl-gcc, pour le C de capstone dans le traducteur statique ;
-      # libsdl2-dev : en-têtes seulement (le jeu compilé chez le joueur se lie à la SDL2 de son système)
+      # libsdl2-dev : en-têtes seulement (le jeu compilé chez le joueur se lie à la SDL2 de son système, sinon à
+      # celle livrée) ; les -dev de X11, Wayland, son… : en-têtes pour compiler la SDL2 livrée (tools/compiler_sdl2.sh)
       - name: Paquets
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends musl-tools libsdl2-dev
+          sudo apt-get install -y --no-install-recommends musl-tools libsdl2-dev \
+            libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxss-dev libxfixes-dev libxkbcommon-dev \
+            libwayland-dev wayland-protocols libdecor-0-dev libpulse-dev libasound2-dev libpipewire-0.3-dev \
+            libdbus-1-dev libudev-dev libegl-dev libgles-dev libdrm-dev libgbm-dev
 
       # traducteur en musl statique : aucune dépendance à la glibc du joueur (Debian 11, Raspberry Pi OS Bullseye…)
       - name: Compiler le traducteur (statique, musl)
@@ -164,6 +169,21 @@ jobs:
           echo "$rt_sha  dl/runtime-$ARCH" | sha256sum -c
           tar -xJf dl/zig.tar.xz -C dl
           chmod +x dl/appimagetool
+
+      # SDL2 livrée dans l'AppImage et l'archive : glibc 2.28, pilotes chargés à l'exécution (ne dépend que de la
+      # libc) ; le jeu la prend quand le système n'a pas de SDL2 (catalogue AppImage, systèmes minimaux)
+      - name: Compiler la SDL2 livrée (glibc 2.28)
+        run: |
+          curl -sSfLo dl/sdl-src.tar.gz "https://github.com/libsdl-org/SDL/releases/download/release-$SDL2_VERSION/SDL2-$SDL2_VERSION.tar.gz"
+          echo "$SDL2_SRC_SHA256  dl/sdl-src.tar.gz" | sha256sum -c
+          sh tools/compiler_sdl2.sh dl/sdl-src.tar.gz "dl/zig-$ARCH-linux-$ZIG_VERSION" dl/sdl
+          rm -f dl/sdl/configure.log dl/sdl/config.log
+          s=dl/sdl/lib/libSDL2-2.0.so.0
+          readelf -d "$s" | grep NEEDED
+          readelf -d "$s" | grep NEEDED | grep -vE 'lib(c|m|dl|pthread|rt)\.so' && { echo "la SDL2 livrée dépend d'autre chose que la libc"; exit 1; } || true
+          v=$(objdump -T "$s" | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -1)
+          echo "glibc demandée au plus : $v"
+          [ "$(printf '%s\n' "$v" GLIBC_2.28 | sort -V | tail -1)" = GLIBC_2.28 ] || { echo "la SDL2 demande $v (> 2.28)"; exit 1; }
 
       # launcher lié par zig avec la glibc 2.28 (tools/zig_linker.sh) : il tourne sur Debian 10+, Raspberry Pi OS,
       # SteamOS, et pas seulement sur une distribution aussi récente que la machine de GitHub

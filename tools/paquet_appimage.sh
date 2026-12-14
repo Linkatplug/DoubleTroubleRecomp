@@ -59,6 +59,12 @@ cp -r "$zig" "$d/third_party/zig-linux"
 sh "$depot/tools/alleger_zig.sh" "$d/third_party/zig-linux" "linux-$arch"
 cp -r "$sdl/include" "$d/third_party/SDL2-linux/"
 for f in copyright LICENSE.txt; do [ -f "$sdl/$f" ] && cp "$sdl/$f" "$d/third_party/SDL2-linux/"; done
+# SDL2 compilée pour la glibc 2.28 (tools/compiler_sdl2.sh) : sert quand le système n'en a pas
+if [ -f "$sdl/lib/libSDL2-2.0.so.0" ]; then
+    [ "$(arch_elf "$sdl/lib/libSDL2-2.0.so.0")" = "$arch" ] || err "$sdl/lib/libSDL2-2.0.so.0 n'est pas une bibliothèque $arch"
+    mkdir -p "$d/third_party/SDL2-linux/lib"
+    cp "$sdl/lib/libSDL2-2.0.so.0" "$d/third_party/SDL2-linux/lib/"
+fi
 cp "$recomp" "$d/bin/dtr-recomp"
 [ -z "$launcher" ] || { cp "$launcher" "$d/DoubleTroubleLauncher"; chmod +x "$d/DoubleTroubleLauncher"; }
 chmod +x "$d/AppRun" "$d/bin/dtr-recomp" "$d/third_party/zig-linux/zig" "$d/build_zig.sh"
