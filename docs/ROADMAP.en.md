@@ -152,6 +152,11 @@ It is a game from 1996: it must not bring any machine to its knees, whether Wind
 - [x] Steam Deck: 1280×800 fullscreen and "smooth" filter by default, gamepad (see section 3); Steam's
       keyboard (Steam + X) to name saves, no in-game keyboard. Still to try on a real Deck
 - [x] Packages: x86_64 and aarch64 AppImages (without the game files), added as a "non-Steam game"
+- [x] AppImage catalog ([appimage.github.io](https://appimage.github.io)): test passed with v0.3.3
+      (fallback SDL2 and `libxkbcommon-x11` shipped, see [PORTABLE](PORTABLE.md))
+- [ ] Update information in the AppImage (`.zsync`), for AppImageUpdate and AppImage managers:
+      `appimagetool -u` when building, and the `.zsync` file published next to the AppImage in each
+      Release (suggested by the AppImage catalog)
 - [x] 64-bit ARM Linux (Raspberry Pi, ClockworkPi): OpenGL ES 3.0 fallback, tried on a Raspberry Pi
       Compute Module 5
 

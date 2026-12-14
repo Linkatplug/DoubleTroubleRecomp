@@ -158,6 +158,11 @@ C'est un jeu de 1996 : il ne doit mettre à genoux aucune machine, ni Windows, n
       clavier de Steam (Steam + X) pour nommer les sauvegardes, pas de clavier dans le jeu. Reste à
       essayer sur un vrai Deck
 - [x] Paquets : AppImage x86_64 et aarch64 (sans les fichiers du jeu), ajout comme « jeu non-Steam »
+- [x] Catalogue AppImage ([appimage.github.io](https://appimage.github.io)) : test passé avec la v0.3.3
+      (SDL2 et `libxkbcommon-x11` de secours livrées, voir [PORTABLE](PORTABLE.md))
+- [ ] Information de mise à jour dans l'AppImage (`.zsync`), pour AppImageUpdate et les gestionnaires
+      d'AppImage : `appimagetool -u` à la fabrication, et le fichier `.zsync` publié à côté de l'AppImage
+      dans chaque Release (suggestion du catalogue AppImage)
 - [x] Linux ARM 64 bits (Raspberry Pi, ClockworkPi) : repli OpenGL ES 3.0, essayé sur un Raspberry Pi
       Compute Module 5
 
